@@ -205,6 +205,9 @@ for sh in (17, 18, 19):
                        peakLo=pk[len(pk) // 10], peakHi=pk[len(pk) * 9 // 10])
     print('start', sh, bystart[sh]['n'], bystart[sh]['nOff'], bystart[sh]['on'][11:], pk[len(pk) // 10], pk[len(pk) * 9 // 10])
 hourly = dict(hours=HRS, grp=grp, bystart=bystart)
+_hf = IN / 'hourly_frozen.json'   # 주말 기준선(2024~2025)과 21~23시 합계: 고정 입력이 있으면 그것을 쓴다(시간대 배수는 만들지 않음)
+if _hf.exists():
+    _h = json.load(open(_hf, encoding='utf-8')); hourly['grp']['off'] = _h['off']; hourly['late'] = _h['late']
 # --- 강좌 정원(상한): 수영장 15101610, 스포츠센터 15110953. 기준 달 개설 강좌, 요일 x 시작 시각 ---
 def courses(path, mcol, tcol, ccol, wcol):
     rr = list(csv.reader(open(path, encoding='utf-8', newline='')))[1:]

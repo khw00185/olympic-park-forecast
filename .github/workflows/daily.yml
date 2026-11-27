@@ -1,7 +1,9 @@
 name: daily-build
 on:
   schedule:
-    - cron: '0 20 * * *'   # UTC 20:00 = KST 05:00
+    # 정각을 피해 하루 두 번: KST 03:17(UTC 18:17), KST 15:17(UTC 06:17)
+    - cron: '17 18 * * *'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -9,6 +11,8 @@ concurrency: daily-build
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,15 +24,25 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python -I pipeline/fetchers/fetch_all.py
-      # 아래 단계가 하나라도 실패하면 커밋·배포는 일어나지 않고, 이미 게시된 파일이 그대로 유지된다.
+      # 아래 단계가 하나라도 실패하면 커밋·배포는 일어나지 않고, 이미 게시된 파일(전날 자료)이 그대로 유지된다.
       - name: Build data-v2.js + forecast.json + status.json
         run: python -I pipeline/build.py
       - name: Secret scan
         run: python -I scripts/check_secrets.py
       - name: Commit updated data
+        id: commit
         run: |
-          git config user.name "ollpark-bot"
+          git config user.name "olympicpark-bot"
           git config user.email "noreply@example.com"
           git add public/data-v2.js public/forecast.json public/status.json pipeline/last_good
-          if git diff --cached --quiet; then echo "변경 없음"; else
-            git commit -m "daily build $(date -u +%F)"; git push; fi
+          if git diff --cached --quiet; then echo "변경 없음"; echo "changed=0" >> "$GITHUB_OUTPUT"; else
+            git commit -m "daily build $(date -u +%F)"; git push; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
+  # Actions 가 만든 푸시는 pages 워크플로를 깨우지 않으므로 여기서 직접 부른다.
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == '1'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

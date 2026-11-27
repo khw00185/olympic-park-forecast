@@ -1,5 +1,5 @@
 """커밋 전 점검: 작업 트리와 git 이력에서 키처럼 생긴 문자열과 금지 경로를 찾는다. 걸리면 종료코드 1.
-사용: python -I scripts/check_secrets.py   (저장소 루트 어디서든)"""
+사용: python -I scripts/check_secrets.py [추가로 볼 폴더, 예: dist]   (저장소 루트 어디서든)"""
 import re, subprocess, sys, pathlib, fnmatch
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +24,13 @@ for f in files:
     t = p.read_text(encoding='utf-8', errors='ignore')
     for name, rx in PATTERNS.items():
         if re.search(rx, t): bad.append(f'{name}: {f}')
+# 1-2) 추가 폴더(빌드 결과 dist 등, .gitignore 대상이라 위에서 빠짐)
+for extra in sys.argv[1:]:
+    for p in (ROOT / extra).rglob('*'):
+        if not p.is_file() or p.stat().st_size > 5_000_000: continue
+        t = p.read_text(encoding='utf-8', errors='ignore'); files.append(str(p.relative_to(ROOT)))
+        for name, rx in PATTERNS.items():
+            if re.search(rx, t): bad.append(f'{name}: {p.relative_to(ROOT)}')
 # 2) 이력: 모든 커밋의 경로와 추가된 줄
 if git('rev-parse', '--git-dir').strip():
     paths = set(git('log', '--all', '--name-only', '--pretty=format:').splitlines())

@@ -12,6 +12,7 @@
 | notices_15090715.csv | 508 | data.go.kr 15090715 올림픽공원 핫뉴스 정보 | 최신 공지 3건(제목·날짜·주소) |
 | weather_openmeteo.json | 27,722 | Open-Meteo 과거 일별 기록(송파 좌표, 키 불필요; 시연용) | 강수량·최고/최저 기온 |
 | park_frozen.json | 505 | 올림픽공원 입출차 정보 data.go.kr 15138735(2024-07)에서 낸 시간대별 주차 곡선 | 고정값. 실시간 주차 API 15168686 연동 시 대체 |
+| hourly_frozen.json | 1763 | analysis/export_site_v2.py 결과(서울교통공사 시간대별 승하차 2024~2025) | 돔 공연 주말 대 없는 주말 시간대별 중앙값(명), 21~23시 합계. 2024 시간대 원본이 저장소에 없어 고정 |
 | ../holidays_kr.py | - | 2024~2026 공휴일(코드에 내장) | 공휴일·대체공휴일 |
 
 ## API 수집기(자리표, pipeline/fetchers/fetch_all.py)

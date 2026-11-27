@@ -1,0 +1,26 @@
+// 아이콘: 선 굵기 1.75 한 가지(시안 visual/mock 과 같은 모양). 이모지 없음.
+export const ICONS: Record<string, string> = {
+ "person": "<circle cx=\"12\" cy=\"7\" r=\"3.2\"/><path d=\"M5.5 21a6.5 6.5 0 0 1 13 0\"/>",
+ "crowd": "<circle cx=\"8.5\" cy=\"8\" r=\"2.6\"/><circle cx=\"16.5\" cy=\"9.5\" r=\"2.2\"/><path d=\"M3 20a5.5 5.5 0 0 1 11 0\"/><path d=\"M14.5 14.6a4.6 4.6 0 0 1 6.5 4.4\"/>",
+ "dome": "<path d=\"M3 19h18\"/><path d=\"M5 19a7 7 0 0 1 14 0\"/><path d=\"M12 12V7\"/><path d=\"M12 7l3.5 1.5L12 10\"/>",
+ "hall": "<path d=\"M3.5 20h17\"/><path d=\"M5 20V10l7-5 7 5v10\"/><path d=\"M9.5 20v-6\"/><path d=\"M14.5 20v-6\"/>",
+ "out": "<circle cx=\"12\" cy=\"9\" r=\"5.5\"/><path d=\"M12 21v-9\"/><path d=\"M12 16l3-2.5\"/><path d=\"M7 21h10\"/>",
+ "train": "<rect x=\"5.5\" y=\"3.5\" width=\"13\" height=\"14\" rx=\"3\"/><path d=\"M5.5 11h13\"/><path d=\"M9 14.2h.01\"/><path d=\"M15 14.2h.01\"/><path d=\"M8.5 21l1.5-3.5\"/><path d=\"M15.5 21L14 17.5\"/>",
+ "parking": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4\"/><path d=\"M10 16.5V8h3a2.6 2.6 0 0 1 0 5.2h-3\"/>",
+ "info": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 11v5\"/><path d=\"M12 8h.01\"/>",
+ "alert": "<path d=\"M12 4.5l8.5 15h-17z\"/><path d=\"M12 10.5v4\"/><path d=\"M12 17h.01\"/>",
+ "cal": "<rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14.5\" rx=\"3\"/><path d=\"M4 10.5h16\"/><path d=\"M8.5 3.5v4\"/><path d=\"M15.5 3.5v4\"/>",
+ "clock": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>",
+ "ticket": "<path d=\"M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z\"/><path d=\"M14.5 6.5v11\"/>",
+ "more": "<circle cx=\"5.5\" cy=\"12\" r=\"1.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\"/><circle cx=\"18.5\" cy=\"12\" r=\"1.4\"/>",
+ "in": "<path d=\"M3.5 12h11\"/><path d=\"M10 7.5l4.5 4.5-4.5 4.5\"/><path d=\"M19.5 5v14\"/>",
+ "outgo": "<path d=\"M8.5 12h12\"/><path d=\"M16 7.5l4.5 4.5-4.5 4.5\"/><path d=\"M4.5 5v14\"/>",
+ "check": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
+ "today": "<path d=\"M4.5 16a7.5 7.5 0 0 1 15 0\"/><path d=\"M12 16l4-5.5\"/><path d=\"M4 19.5h16\"/>",
+ "board": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"2\"/>",
+ "result": "<path d=\"M4.5 20V11\"/><path d=\"M10 20V5\"/><path d=\"M15.5 20v-6\"/><path d=\"M3.5 20h17\"/>",
+ "target": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M12 12h.01\"/>",
+ "rain": "<path d=\"M7 15a4.5 4.5 0 1 1 1.2-8.8A5.5 5.5 0 0 1 19 8.5a3.3 3.3 0 0 1-1 6.5z\"/><path d=\"M9 18.5l-1 2\"/><path d=\"M13 18.5l-1 2\"/><path d=\"M17 18.5l-1 2\"/>",
+ "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3.5v2\"/><path d=\"M12 18.5v2\"/><path d=\"M3.5 12h2\"/><path d=\"M18.5 12h2\"/><path d=\"M6 6l1.4 1.4\"/><path d=\"M16.6 16.6L18 18\"/><path d=\"M6 18l1.4-1.4\"/><path d=\"M16.6 7.4L18 6\"/>",
+ "back": "<path d=\"M14.5 5.5L8 12l6.5 6.5\"/>"
+};
