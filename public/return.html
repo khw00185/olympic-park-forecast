@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4f6">
 <title>올팍예보 · 귀가 안내</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
+<body class="h3">
 <div class="shell"><main>
 <div class="pagehead"><div><h1>귀가 안내</h1></div><p>공연이 끝난 뒤 몇 시대에 역이 가장 붐비는지, 어느 역이 덜 붐비는지 알려 드립니다. <b>5호선 기준(9호선 시간대 자료 미확보)</b>.</p>
   <div class="pick"><span id="pickL">공연 시작 시각</span><div class="seg" role="group" aria-labelledby="pickL" id="pick"></div></div></div>
@@ -77,5 +78,6 @@ function render(sh) {
 $('#pick').onclick = (e) => { const b = e.target.closest('button'); if (b) render(+b.dataset.s); };
 render(today);
 </script>
+<script src="status.js"></script>
 </body>
 </html>

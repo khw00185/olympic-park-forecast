@@ -6,7 +6,7 @@
 - `wrangler.toml` 에는 자리표시자만 둔다. 로컬 개발용 `.dev.vars` 는 `.gitignore` 대상이다.
 
 ## 공개하면 안 되는 것
-- `data/raw`(원본 덤프, 약 87MB)와 `pipeline/fetched/`(API 응답 캐시)는 저장소에 넣지 않는다. 파이프라인 입력은 `pipeline/inputs/` 의 집계·추린 파일뿐이며 개인정보가 없다(`pipeline/INPUTS.md`).
+- `data/raw`(원본 덤프, 약 87MB)와 `pipeline/fetched/`(시험용 캐시)는 저장소에 넣지 않는다. 검증을 통과한 API 응답만 `pipeline/last_good/`에 커밋하며, 키는 응답에 포함되지 않는다(점검 스크립트가 확인). 파이프라인 입력은 `pipeline/inputs/` 의 집계·추린 파일뿐이며 개인정보가 없다(`pipeline/INPUTS.md`).
 - 키·`.env`·`*.pem` 은 커밋 금지.
 
 ## 점검

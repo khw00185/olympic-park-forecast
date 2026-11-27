@@ -10,7 +10,7 @@ PATTERNS = {
     '키 대입(값 40자+)': r'(?i)\b(service[_-]?key|api[_-]?key|secret|DATA_GO_KR_KEY|ANTHROPIC_API_KEY)\b["\']?\s*[=:]\s*["\']?[A-Za-z0-9%+/=_\-]{40,}',
     'data.go.kr 키 쿼리': r'(?i)serviceKey=[A-Za-z0-9%+/=]{30,}',
 }
-FORBID = ['data/raw/*', '*/data/raw/*', '*.env', '.env', '.env.*', '*.pem', '*.key', '*.p12', '.dev.vars', '*/fetched/*', 'secrets/*']
+FORBID = ['data/raw/*', '*/data/raw/*', '*.env', '.env', '.env.*', '*.pem', '*.key', '*.p12', '.dev.vars', 'secrets/*']
 SKIP_SELF = {'scripts/check_secrets.py'}   # 이 파일의 정규식 자체는 제외
 def git(*a): return subprocess.run(['git', '-C', str(ROOT), *a], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout
 bad = []

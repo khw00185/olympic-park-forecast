@@ -3,31 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4f6">
 <title>올팍예보 · 오늘의 올림픽공원</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
+<body class="h3">
 <div class="shell"><main>
 <div class="g">
-  <section class="today" id="hero" aria-label="오늘 판정"></section>
+  <section class="sec hero3 l5" id="hero" aria-label="오늘 판정"></section>
 
-  <section class="sec l8"><h2>오늘 몇 시에 몰리나 <small>5호선 올림픽공원역</small></h2>
-    <div class="acts" style="justify-content:space-between;align-items:center;margin-bottom:12px">
-      <div class="seg" role="group" aria-label="방향"><button type="button" id="bArr" aria-pressed="true">도착(하차)</button><button type="button" id="bRet" aria-pressed="false">귀가(승차)</button></div>
-      <div class="legend" style="margin:0"><span><i style="background:var(--s-usual)"></i>공연 없는 주말</span><span><i style="background:var(--s-event)"></i>돔 공연 날</span></div>
-    </div>
-    <div class="chart" id="hours"></div>
-    <p class="meta"><span><b>단위</b>명(한 시간 동안 타거나 내린 사람)</span><span><b>자료</b>서울교통공사 시간대별 승하차, 2025년 중앙값</span></p>
-    <p class="sub" id="hoursMsg" style="margin-top:12px"></p>
-    <p class="foot"><b>5호선 기준</b>(9호선 시간대 자료 미확보). 2025년 한 해 서울교통공사 시간대별 승하차의 중앙값이며 한 시간 단위입니다. '몇 분 뒤'는 이 자료로 말할 수 없습니다.</p></section>
+  <section class="sec hours3 l7" aria-label="오늘 몇 시에 몰리나">
+    <div class="hd"><h2>오늘 몇 시에 몰리나 <small>5호선 올림픽공원역</small></h2>
+      <div class="seg" role="group" aria-label="방향"><button type="button" id="bArr" aria-pressed="true">도착<span class="w">(하차)</span></button><button type="button" id="bRet" aria-pressed="false">귀가<span class="w">(승차)</span></button></div></div>
+    <div class="strip" id="hours"></div>
+    <div class="legend"><span><i class="pk"></i>돔 공연 날</span><span><i class="dash"></i>공연 없는 주말(평소)</span></div>
+    <p class="msg" id="hoursMsg"></p>
+    <p class="tipline">공원 산책은 오전이 한가해요.</p>
+    <details class="why"><summary>단위·자료와 한계</summary>
+      <p class="meta"><span><b>단위</b>명(한 시간 동안 타거나 내린 사람)</span><span><b>자료</b>서울교통공사 시간대별 승하차, 2025년 중앙값</span></p>
+      <p class="foot"><b>5호선 기준</b>(9호선 시간대 자료 미확보). 2025년 한 해 서울교통공사 시간대별 승하차의 중앙값이며 한 시간 단위입니다. '몇 분 뒤'는 이 자료로 말할 수 없습니다.</p></details></section>
+
+  <section class="sec times3 l5" aria-label="몰리는 시간과 바로가기">
+    <div class="tiles"><div class="tile" id="s2"></div><div class="tile" id="s3"></div></div>
+    <p class="acts"><a class="btn pri" href="event.html">오늘 공연 예보 보기</a><a class="btn" href="return.html">귀가 안내</a></p>
+    <details class="why"><summary>이 숫자, 얼마나 믿을 수 있나요</summary>
+      <p class="foot" id="s1"></p><dl class="notes" id="notes"></dl></details></section>
 
   <section class="sec l4"><h2>오늘 공연·행사 <small id="evn"></small></h2><ul class="rows" id="today"></ul>
     <p class="foot">출처: 올림픽공원 홈페이지 공식 일정. 시작 시각은 게시글 문장을 읽은 값이라 예매처에서 다시 확인하세요.</p></section>
 
-  <section class="sec"><h2>이번 주 <small>올림픽공원역 하차 예보 · 공연 없는 같은 요일 대비</small></h2><ul class="week" id="week"></ul>
+  <section class="sec l8"><h2>이번 주 <small>올림픽공원역 하차 예보 · 공연 없는 같은 요일 대비</small></h2><ul class="week" id="week"></ul>
     <p class="meta"><span><b>자료</b>서울시 역별 일별 승하차, 올림픽공원 홈페이지 공식 일정</span><span><b>기준일</b><span id="weekBase"></span></span></p>
     <p class="foot">3단계: 평소 수준(1.1배 미만) · 붐빔(1.1~1.4배) · 매우 붐빔(1.4배 이상). <a class="more" href="score.html">이 예보가 얼마나 맞았나</a></p></section>
 
@@ -45,15 +53,16 @@
   <section class="sec m12 l4"><h2>날씨·준비물 <span class="tag">안내용</span></h2>
     <div class="wx" id="wx"></div>
     <p class="foot">시연 화면이라 Open-Meteo 과거 기록을 보여 줍니다. 서비스에서는 기상청 단기예보로 바뀝니다. 날씨는 인파 예측에 쓰지 않습니다(이전 판 시험에서 넣어도 오차 15.03→14.85%로 거의 그대로).</p></section>
-  <section class="sec m6"><h2>준비 중인 기능</h2>
+  <section class="sec ask l8" id="ask" aria-label="궁금한 것 물어보기"></section>
+  <section class="sec m6 l4"><h2>준비 중인 기능</h2>
     <div class="soon"><span class="chip off">준비 중</span><div><b>지금 주차 대수 · 2시간 뒤</b><span>실시간 주차 API 승인 뒤 켭니다. 13~15시·19~21시에만 보여 줄 예정.</span></div></div>
     <div class="soon"><span class="chip off">준비 중</span><div><b>공연 날 주차·출차 예보</b><span>지금 자료(행사 2일)로는 오차 42.5%. 2025년 입출차 자료를 받은 뒤 다시 시험합니다.</span></div></div></section>
-  <section class="sec m6"><h2>공지 <small>기관 핫뉴스 최근 3건</small></h2><ul class="rows" id="notice"></ul></section>
+  <section class="sec m6 l12"><h2>공지 <small>기관 핫뉴스 최근 3건</small></h2><ul class="rows" id="notice"></ul></section>
 </div>
 </main></div>
 <script src="data-v2.js"></script><script src="v2.js"></script>
 <script>
-const { D, $, n0, man, md, mdw, VEN, LV, esc, short, shell, hourBars, rangeBar } = OP2;
+const { D, $, n0, man, md, mdw, VEN, LV, esc, short, shell } = OP2;
 shell('index.html', 'vis');
 const T = D.forecast[0], dome = T.ev.find((e) => e.v === 'dome'), sh = +dome.t.slice(0, 2), pk = sh + 3;
 const G = D.hourly.grp.off, BS = D.hourly.bystart[sh], HR = D.hourly.hours;
@@ -76,19 +85,17 @@ const QA = [
     a: `내일(${md(D.forecast[1].d)} ${D.forecast[1].wd})도 KSPO DOME 공연(${D.forecast[1].ev.find((e) => e.v === 'dome').t})이 있습니다. 주말 돔 공연 날은 13~16시에 5호선 하차가 평소의 ${arrLo}~${arrHi}배로 몰려요. 오전이나 18시 이후가 덜 붐빕니다.`,
     s: [[`${arrLo}~${arrHi}배`, `주말 돔 공연 날 13~16시 하차 (2025년 ${G.nDome}일)`], [`약 ${man(D.forecast[1].pred)} 명`, `내일 올림픽공원역 하차 예보 (80% 범위 ${man(D.forecast[1].lo)}~${man(D.forecast[1].hi)})`]],
     l: '5호선 기준(9호선 시간대 자료 미확보).' }];
-$('#hero').innerHTML = `<div class="today-g"><div class="today-main">
-  <p class="verdict"><span class="sign lv${T.lvl}">${LV[T.lvl]}</span><span class="when num">${mdw(D.base)} 올림픽공원역</span></p>
-  <h1>오늘 저녁 KSPO DOME 공연.<br>역 인파가 평소 토요일보다 훨씬 많아요. 지하철을 권해요.</h1>
-  <div class="tfigs"><div class="f1" id="s1"></div><div class="f2" id="s2"></div><div class="f3" id="s3"></div></div>
-  ${others.length ? `<p class="sub others"><b>같은 날 행사 ${others.length}곳 더:</b> ${others.map((e) => (e.t || '시각 미정') + ' ' + esc(VEN[e.v]) + ' ' + esc(shortT(e.title))).join(' · ')}</p>` : ''}
-  <p class="sub tsum">공원 산책은 오전이 한가해요.</p>
-  <p class="acts"><a class="btn pri" href="event.html">오늘 공연 예보 보기</a><a class="btn" href="return.html">귀가 안내</a></p>
-  <dl class="notes" id="notes"></dl>
-  </div>
-  <div class="ask unit"><h2>궁금한 것 물어보기 <span class="tag">AI 답변 예시</span></h2>
+$('#hero').className = 'sec hero3 l5 lv' + T.lvl;
+$('#hero').innerHTML = `<p class="vd-when num">${mdw(D.base)} · 올림픽공원역</p>
+  <h1 class="vd-lv"><span class="sr">오늘 올림픽공원역 인파 </span>${LV[T.lvl]}</h1>
+  <p class="vd-x">공연 없는 토요일의 <b class="num">${T.ratio}배</b> · 하차 약 <b class="num">${man(T.pred)}</b> 명</p>
+  <div class="meter" role="img" aria-label="3단계 중 ${T.lvl + 1}단계: ${LV[T.lvl]}">${LV.map((t, i) => `<span class="${i <= T.lvl ? 'on' : ''}${i === T.lvl ? ' cur' : ''}">${t}</span>`).join('')}</div>
+  <p class="vd-say">오늘 저녁 KSPO DOME 공연. 역 인파가 평소 토요일보다 훨씬 많아요. <b>지하철을 권해요.</b></p>
+`;
+$('#ask').innerHTML = `<h2>궁금한 것 물어보기 <span class="tag">AI 답변 예시</span></h2>
     <form class="ask-row" id="askF"><label class="sr" for="askI">질문</label><input id="askI" name="q" placeholder="예: 토요일 7시 돔 공연인데 차 가져가도 돼?" autocomplete="off"><button class="btn pri">묻기</button></form>
     <div class="ex" id="ex">${QA.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${x.q}</button>`).join('')}</div>
-    <div class="ans" id="ans" aria-live="polite"></div></div></div>`;
+    <div class="ans" id="ans" aria-live="polite"></div>`;
 function ans(i, typed) {
   const x = QA[i];
   $('#ans').innerHTML = `<div class="q">${esc(x.q)}</div><p>${x.a}</p>
@@ -100,12 +107,9 @@ ans(0);
 $('#ex').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ans(+b.dataset.i); });
 $('#askF').addEventListener('submit', (e) => { e.preventDefault(); ans(0, true); });
 
-const mx = T.hi * 1.08;
-$('#s1').innerHTML = `<span class="lb">오늘 올림픽공원역 인파</span><span class="v num">${T.ratio}<small>배</small></span>
-  <span class="d">공연 없는 토요일 대비 · 하차 약 <b class="num">${man(T.pred)}</b> 명</span>
-  ${rangeBar(T.lo, T.hi, T.pred, mx)}<div class="range-lb num"><span>${man(T.lo)}</span><span>80% 범위</span><span>${man(T.hi)}</span></div>`;
+$('#s1').innerHTML = `오늘 올림픽공원역 인파는 공연 없는 토요일 대비 <b class="num">${T.ratio}배</b>, 하차 약 <b class="num">${man(T.pred)}</b> 명으로 봅니다. 80% 범위는 <b class="num">${man(T.lo)}~${man(T.hi)}</b> 명입니다.`;
 $('#s2').innerHTML = `<span class="lb">도착이 몰리는 시간</span><span class="v num">13~16<small>시</small></span>
-  <span class="d">5호선 하차가 평소의 <b class="num">${arrLo}~${arrHi}배</b></span>${dayEv ? `<span class="n">낮 페스티벌이 겹쳐 도착 시간이 더 이를 수 있음.</span>` : ``}`;
+  <span class="d">5호선 하차가 평소의 <b class="num">${arrLo}~${arrHi}배</b></span>`;
 $('#s3').innerHTML = `<span class="lb">귀가가 몰리는 시간</span><span class="v num">${pk}<small>시대</small></span>
   <span class="d">공연 시작 ${sh}시 + 3시간 · 5호선 승차</span>`;
 $('#notes').innerHTML = `<dt>인파</dt><dd>돔 공연 날은 범위가 넓습니다. 범위 안에 든 비율: 전체 날 ${Math.round(D.score.cov / D.score.covN * 100)}% · 돔 공연 날 ${Math.round(D.score.domeCov / D.score.domeCovN * 100)}%(목표 80%).</dd>
@@ -119,14 +123,44 @@ $('#week').innerHTML = D.forecast.slice(0, 7).map((f, i) => { const ev = f.ev.fi
   return `<li class="${i ? '' : 'today'}"><div class="dd"><b class="num">${md(f.d).split('/')[1]}</b><span class="${f.dt === 'hol' || f.wd === '일' ? 'hol' : ''}">${f.wd}${f.dt === 'hol' ? '·휴일' : ''}</span>${i ? '' : '<em>오늘</em>'}</div><div class="x num">${f.ratio.toFixed(f.ratio === 1 ? 1 : 2)}배</div><span class="chip lv${f.lvl}">${LV[f.lvl]}</span><div class="e">${big ? big.t + ' ' + VEN[big.v] + (ev.length > 1 ? ` 외 ${ev.length - 1}` : '') : '공연 없음'}${f.mj ? ' · <b>명절 연휴, 범위 넓음</b>' : ''}</div></li>`; }).join('');
 $('#weekBase').textContent = mdw(D.base) + ' (시연용 고정)';
 
+/* 시간대 막대 띠: 막대 = 돔 공연 날, 점선 = 공연 없는 주말(평소). 몰리는 시간만 진하게, 말풍선 하나, 세로축 없음. */
+function peakStrip(el, o) {
+  let last = 0;
+  const draw = () => {
+    const W = Math.floor(el.clientWidth); if (!W || W === last) return; last = W;
+    const T0 = 46, Hb = Math.max(104, Math.min(170, W * 0.3)), B = 50, H = T0 + Hb + B, n = o.hours.length, pw = W / n;
+    const max = Math.max(...o.today, ...o.usual) * 1.02, y = (v) => T0 + Hb * (1 - v / max), bw = Math.max(6, Math.min(30, pw - 5));
+    const step = pw < 26 ? 3 : pw < 40 ? 2 : 1, cx = (i) => i * pw + pw / 2;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`;
+    o.hours.forEach((hr, i) => { const v = o.today[i], yy = Math.min(y(v), T0 + Hb - 3), hl = o.hl.includes(hr);
+      s += `<rect x="${cx(i) - bw / 2}" y="${yy}" width="${bw}" height="${T0 + Hb - yy}" rx="${Math.min(4, bw / 2)}" fill="${hl ? 'var(--accent)' : 'var(--bar)'}"/>`; });
+    s += `<line x1="0" x2="${W}" y1="${T0 + Hb + .5}" y2="${T0 + Hb + .5}" stroke="var(--line-strong)"/>`;
+    s += `<path d="M${o.usual.map((v, i) => `${cx(i)} ${y(v)}`).join('L')}" fill="none" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+    const si = o.hours.indexOf(o.start);
+    o.hours.forEach((hr, i) => { const hl = o.hl.includes(hr), edge = hr === o.hl[0] || hr === o.hl[o.hl.length - 1], near = o.hl.some((x) => x !== hr && !hl && Math.abs(x - hr) < step);
+      if (hl ? (step === 1 || edge) : ((hr - o.hours[0]) % step === 0 && !near)) s += `<text x="${cx(i)}" y="${T0 + Hb + 20}" text-anchor="middle"${hl ? ' class="hl"' : ''}>${hr}시</text>`; });
+    if (si >= 0) s += `<path d="M${cx(si) - 5} ${T0 + Hb + 33}h10l-5 -7z" fill="var(--ink2)"/><text class="st" x="${Math.max(44, Math.min(W - 44, cx(si)))}" y="${H - 2}" text-anchor="middle">공연 시작 ${o.start}시</text>`;
+    const pi = o.hours.indexOf(o.peak), py = y(o.today[pi]);
+    s += `<line x1="${cx(pi)}" x2="${cx(pi)}" y1="32" y2="${Math.max(34, py - 4)}" stroke="var(--line-strong)" stroke-dasharray="2 3"/>`;
+    o.hours.forEach((hr, i) => { s += `<rect data-i="${i}" x="${i * pw}" y="${T0 - 10}" width="${pw}" height="${Hb + 10}" fill="transparent"/>`; });
+    el.innerHTML = s + `</svg><div class="co">${o.call}</div>`;
+    const co = el.querySelector('.co'); co.style.left = Math.max(0, Math.min(W - co.offsetWidth, cx(pi) - co.offsetWidth / 2)) + 'px';
+    el.querySelectorAll('rect[data-i]').forEach((r) => { const i = +r.dataset.i, show = (e) => OP2.tip(e, `<b>${o.hours[i]}시대</b><br>돔 공연 날 ${n0(o.today[i])}명<br>공연 없는 주말 ${n0(o.usual[i])}명${o.usual[i] ? `<br>평소의 ${(o.today[i] / o.usual[i]).toFixed(1)}배` : ''}`);
+      r.addEventListener('pointermove', show); r.addEventListener('pointerdown', show); r.addEventListener('pointerleave', () => OP2.tip()); });
+  };
+  draw(); if (window.ResizeObserver) new ResizeObserver(draw).observe(el);
+}
 function drawHours(ret) {
   $('#bArr').setAttribute('aria-pressed', !ret); $('#bRet').setAttribute('aria-pressed', !!ret);
   const from = HR.indexOf(ret ? 15 : 9), to = HR.indexOf(ret ? 23 : 21) + 1, hrs = HR.slice(from, to);
   const usual = (ret ? G.op_on_none : G.op_off_none).slice(from, to), evv = (ret ? BS.on : G.op_off_dome).slice(from, to);
+  const hl = ret ? [pk] : [13, 14, 15, 16], peak = hl.slice().sort((p, q) => evv[hrs.indexOf(q)] - evv[hrs.indexOf(p)])[0];
   const host = $('#hours'), fresh = host.cloneNode(false); host.replaceWith(fresh);
-  hourBars(fresh, { hours: hrs, hl: ret ? [pk] : [13, 14, 15, 16], label: '시간대별 인원', series: [{ name: '공연 없는 주말', values: usual, color: 'var(--s-usual)' }, { name: '돔 공연 날', values: evv, color: 'var(--s-event)' }] });
-  $('#hoursMsg').innerHTML = ret ? `<b>${pk}시대</b>에 가장 몰리고, 한 시간 뒤에는 ${n0(pkV)}명 → ${n0(nxV)}명으로 줄어듭니다. (${sh}시에 시작한 돔 공연 ${BS.n}일의 중앙값)`
-    : `<b>13~16시</b>에 내리는 사람이 평소의 ${arrLo}~${arrHi}배입니다. 18시부터는 평소와 비슷해져요. (주말 돔 공연 날 ${G.nDome}일의 중앙값)`;
+  peakStrip(fresh, { hours: hrs, today: evv, usual, hl, peak, start: sh, label: '시간대별 인원: 돔 공연 날과 공연 없는 주말',
+    call: ret ? `<b>${pk}시대</b> 가장 붐빔 · ${n0(pkV)}명` : `<b>13~16시</b> 평소의 ${arrLo}~${arrHi}배` });
+  $('#hoursMsg').innerHTML = (ret ? `<b>${pk}시대</b>에 가장 몰리고, 한 시간 뒤에는 ${n0(pkV)}명 → ${n0(nxV)}명으로 줄어듭니다. (${sh}시에 시작한 돔 공연 ${BS.n}일의 중앙값)`
+    : `<b>13~16시</b>에 내리는 사람이 평소의 ${arrLo}~${arrHi}배입니다. 18시부터는 평소와 비슷해져요. (주말 돔 공연 날 ${G.nDome}일의 중앙값)`)
+    + (!ret && dayEv ? ' 낮 페스티벌이 겹쳐 도착 시간이 더 이를 수 있음.' : '');
 }
 drawHours(false);
 $('#bArr').onclick = () => drawHours(false); $('#bRet').onclick = () => drawHours(true);
@@ -135,6 +169,7 @@ $('#carN').textContent = `${n0(D.park.maxEv['2024-07-20'])}·${n0(D.park.maxEv['
 const w = D.weather[D.base];
 $('#wx').innerHTML = `<div class="tmp num">${Math.round(w.tmax)}°<small>최고 / 최저 ${Math.round(w.tmin)}°</small></div><div class="sub">${w.rain >= 1 ? `비 ${w.rain}mm · 우산을 챙기세요.` : '비 소식 없음.'} ${w.tmax >= 28 ? '낮에 야외 대기가 길면 물과 모자를 챙기세요.' : ''} ${w.tmax - w.tmin >= 10 ? '공연이 끝나는 밤에는 선선해 겉옷이 있으면 좋아요.' : ''}</div>`;
 </script>
+<script src="status.js"></script>
 <script src="config.js"></script>
 <script src="ask.js"></script>
 </body>

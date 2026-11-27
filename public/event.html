@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4f6">
 <title>올팍예보 · 공연별 예보</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
+<body class="h3">
 <div class="shell"><main>
 <div class="g">
   <section class="today" id="head" aria-label="공연 정보"></section>
@@ -89,5 +90,6 @@ function render(k) {
 $('#carF').innerHTML = `근거: 2024년 7월 행사 이틀(7/20·21) 최대 주차 <b class="num">${n0(D.park.maxEv['2024-07-20'])}·${n0(D.park.maxEv['2024-07-21'])}대</b> vs 그달 다른 날 최고 <b class="num">${n0(D.park.maxOther)}대</b>. 이틀치뿐이라 주차 대수 예보는 켜지 않았습니다.`;
 render(0);
 </script>
+<script src="status.js"></script>
 </body>
 </html>

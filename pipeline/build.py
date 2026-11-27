@@ -241,9 +241,20 @@ OUT = dict(lag=LAG, base=BASE.isoformat(), cut=cut.isoformat(), T=[T1, T2],
            demand=dem, demTab=demtab, demMax=mx, hol26=sorted(d.isoformat() for d in HOL if d.year == 2026), hourly=hourly, swim=swim, swimN=nsw, swimMon=msw, spc=spc, spcN=nsp, spcMon=msp, weather=weather, notices=notices, park=park,
            mult=1)
 PUB.mkdir(exist_ok=True)
-(PUB / 'data-v2.js').write_text('window.V2=' + json.dumps(OUT, ensure_ascii=False, separators=(',', ':')) + ';', encoding='utf-8', newline='')
+def atomic(path, text):   # 임시 파일에 쓰고 교체: 중간에 죽어도 기존 파일이 반쯤 덮이지 않음
+    tmp = path.with_name(path.name + '.tmp'); tmp.write_text(text, encoding='utf-8', newline=''); os.replace(tmp, path)
+# --- 상태 파일: 자료 기준일과 받기 실패 목록 ---
+lg = IN.parent / 'last_good' / 'status.json'
+api = json.loads(lg.read_text(encoding='utf-8')) if lg.exists() else {}
+asof = {'subway(OA-12914)': max(days).isoformat(), 'subway_hourly(15143845)': max(S[('올림픽공원', '승차')]).isoformat(), 'weather(open-meteo)': max(wx['time']),
+        'notices(15090715)': max(n['d'] for n in notices)}
+for num, v in api.items(): asof['api %s %s' % (num, v['name'])] = (v.get('last_ok') or '')[:10] or None
+failed = [dict(id=num, name=v['name'], error=v.get('error'), http=v.get('http'), data_as_of=(v.get('last_ok') or '')[:10] or None) for num, v in api.items() if v.get('attempted') and not v.get('ok')]
+STATUS = dict(build_time=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), ref=cut.isoformat(), base=BASE.isoformat(), data_as_of=asof, failed=failed)
+atomic(PUB / 'status.json', json.dumps(STATUS, ensure_ascii=False, indent=1))
+atomic(PUB / 'data-v2.js', 'window.V2=' + json.dumps(OUT, ensure_ascii=False, separators=(',', ':')) + ';')
 # 공개 JSON: 예보 + 성적표(챗 릴레이도 이 파일 숫자만 근거로 답함)
 FC = {k: OUT[k] for k in ('lag', 'base', 'cut', 'T', 'forecast', 'cal', 'spikes', 'score')}
 FC['note'] = '하루 올림픽공원역 하차 인원 예측(80% 범위). pred/lo/hi/usual 는 명, ratio 는 공연 없는 같은 요일구분 대비 배수. lvl 0=평소 1=붐빔 2=매우 붐빔.'
-(PUB / 'forecast.json').write_text(json.dumps(FC, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='')
-print('wrote public/data-v2.js, public/forecast.json')
+atomic(PUB / 'forecast.json', json.dumps(FC, ensure_ascii=False, separators=(',', ':')))
+print('wrote public/data-v2.js, forecast.json, status.json; failed sources:', [f['id'] for f in failed])

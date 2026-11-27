@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4f6">
 <title>올팍예보 · 예측 성적표</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
+<body class="h3">
 <div class="shell"><div class="ops-wrap" id="wrap"><main>
 <div class="g">
   <section class="shead" aria-label="시험 결과 요약"><div class="sgrid">
@@ -117,5 +118,6 @@ const ST = [
   ['날씨로 인파 보정', '실제 강수를 넣는 유리한 조건 · 이전 판(15.0%) 모델에서 시험', '14.85%', '15.03% (넣기 전)', 'off', '뺌 · 효과 없음']];
 $('#st tbody').innerHTML = ST.map((r) => `<tr><td class="hd"><b>${r[0]}</b></td><td data-l="시험 자료">${r[1]}</td><td data-l="우리" class="num">${r[2]}</td><td data-l="가장 센 찍기" class="num">${r[3]}</td><td data-l="상태"><span class="chip ${r[4]}">${r[5]}</span></td></tr>`).join('');
 </script>
+<script src="status.js"></script>
 </body>
 </html>

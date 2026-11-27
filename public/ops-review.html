@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4f6">
 <title>올팍예보 운영자 · 사후 성적과 빈 날 우선순위</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body class="ops">
+<body class="ops h3">
 <div class="shell"><div class="ops-wrap"><aside class="side"></aside><main>
 <div class="pagehead"><div><h1>공연별 사후 성적 · 빈 날 우선순위</h1></div><p>공연이 끝나고 4일 뒤 실제 역 인원이 나오면 예보와 견줍니다. 빈 날은 운영자가 넣고, 우리는 그날의 수요 지수로 순서만 매깁니다.</p></div>
 <div class="g">
@@ -70,5 +71,6 @@ drawRank();
 const cf = $('#cf'), calc = () => { const p = +cf.p.value, r = +cf.r.value || 0, n = +cf.n.value || 1; $('#calc').innerHTML = p > 0 ? `${n0(p * (1 - r / 100) * n)}원<small>${n0(p)}원 × (100 − ${r})% × ${n}일 · 입력값으로만 계산</small>` : `<small>기준 대관료를 넣으면 계산합니다.</small>`; };
 cf.addEventListener('input', calc); cf.addEventListener('submit', (e) => e.preventDefault()); calc();
 </script>
+<script src="status.js"></script>
 </body>
 </html>

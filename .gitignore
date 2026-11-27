@@ -10,6 +10,7 @@ secrets/
 data/raw/
 **/raw/
 pipeline/fetched/
+!pipeline/last_good/
 pipeline/cache/
 node_modules/
 __pycache__/
