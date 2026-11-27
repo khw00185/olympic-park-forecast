@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>올팍예보 · 공연별 예보</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="v2.css">
+</head>
+<body>
+<div class="shell"><main>
+<div class="g">
+  <section class="today" id="head" aria-label="공연 정보"></section>
+
+  <div class="stack l7 x8">
+    <section class="sec"><h2>그날 흐름 한눈에 <small id="bandSub"></small></h2>
+      <ol class="steps" id="steps"></ol></section>
+    <section class="sec"><h2>하루 시간대 띠 <small>칸의 숫자 = 공연 없는 주말 대비 배수</small></h2>
+      <div class="band" id="band"></div>
+      <div class="legend" style="margin-top:12px"><span><i class="a1"></i>1.3배 이상</span><span><i class="a2"></i>2배 이상</span><span><i class="a3"></i>3배 이상</span><span><i class="evs"></i>공연 시작</span></div>
+      <p class="meta"><span><b>단위</b>배(공연 없는 주말의 같은 시간대 = 1)</span><span><b>자료</b>서울교통공사 시간대별 승하차, 2025년 중앙값</span></p>
+      <p class="foot"><b>5·8호선 실측 기준</b>(9호선 시간대 자료 미확보). 2025년 서울교통공사 시간대별 승하차 중앙값. 인원은 공연마다 3배 넘게 달라 배수는 '보통 이 정도'로만 봐 주세요.</p></section>
+    <section class="sec"><h2>귀가 시간대별 5호선 승차 <small id="retSub"></small></h2>
+      <div class="legend"><span><i style="background:var(--s-usual)"></i>공연 없는 주말</span><span><i style="background:var(--s-event)"></i>이 공연과 같은 시각에 시작한 돔 공연 날</span></div>
+      <div class="chart" id="ret"></div>
+      <p class="meta"><span><b>단위</b>명(한 시간 동안 탄 사람)</span><span><b>자료</b>서울교통공사 시간대별 승하차, 2025년 중앙값</span></p>
+      <p style="margin-top:12px"><a class="more" href="return.html">어느 역이 덜 붐비는지 보기</a></p></section>
+  </div>
+
+  <div class="stack l5 x4">
+    <section class="sec" id="crowd"></section>
+    <section class="sec"><h2>차로 갈까, 지하철로 갈까 <span class="tag">규칙 · 예측 아님</span></h2>
+      <p class="lead">지하철을 권합니다</p>
+      <p class="sub" style="margin-top:4px">KSPO DOME 공연이 있는 날이라서입니다. 역 인파 예보에서 나온 판단이 아닙니다(차와 지하철은 다른 신호, 상관 -0.14).</p>
+      <p class="foot" id="carF"></p></section>
+    <section class="sec"><h2>날씨·준비물 <span class="tag">안내용</span></h2><div id="wx"></div>
+      <p class="foot">시연용 Open-Meteo 과거 기록. 서비스에서는 기상청 단기예보.</p></section>
+    <section class="sec"><h2>이 예보 붙이기·공유 <small>공연 상세 페이지용 위젯</small></h2>
+      <div class="widget unit" id="widget"></div>
+      <p class="sub" style="margin:16px 0 6px">붙여 넣는 코드 한 줄</p>
+      <pre class="code" id="code"></pre>
+      <p class="foot">배포 전이라 주소는 자리만 잡아 둔 것입니다. 위젯을 기관 공연 상세 페이지에 붙일지는 기관이 정합니다.</p></section>
+  </div>
+</div>
+</main></div>
+<script src="data-v2.js"></script><script src="v2.js"></script>
+<script>
+const { D, $, n0, man, md, mdw, VEN, LV, esc, shell, hourBars, rangeBar } = OP2;
+shell('event.html', 'vis');
+const HR = D.hourly.hours, G = D.hourly.grp.off, ix = (hh) => HR.indexOf(hh);
+const seq = D.forecast[0].ev.find((e) => e.v === 'dome').seq;
+const runs = D.forecast.filter((f) => f.ev.some((e) => e.seq === seq && e.v === 'dome'));
+function render(k) {
+  const F = runs[k], E = F.ev.find((e) => e.seq === seq), sh = +E.t.slice(0, 2), pk = sh + 3, BS = D.hourly.bystart[sh];
+  const on = BS ? BS.on : G.op_on_dome, mc = BS ? BS.mc : G.mc_on_dome, others = F.ev.filter((e) => e.seq !== seq && e.v !== 'muse');
+  $('#head').innerHTML = `<div class="evh"><div>
+    <h1>${esc(E.title)}</h1>
+    <div class="emeta"><span class="chip lv${F.lvl}">${LV[F.lvl]}</span><span>${VEN[E.v]}</span><span>${mdw(F.d)} ${E.t} 시작</span><span class="num" style="color:var(--ink3)">공연별 예보 주소 /e/${seq}</span></div></div>
+    <div class="pick"><span id="runL">회차</span><div class="seg" role="group" aria-labelledby="runL">${runs.map((r, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}">${md(r.d)}(${r.wd}) ${r.ev.find((e) => e.seq === seq).t}</button>`).join('')}</div></div></div>`;
+  $('#head .seg').onclick = (e) => { const b = e.target.closest('button'); if (b) { render(+b.dataset.k); $(`#head .seg [data-k="${b.dataset.k}"]`).focus(); } };
+  const ax = [13, 14, 15, 16].map((hh) => G.op_off_dome[ix(hh)] / G.op_off_none[ix(hh)]);
+  $('#bandSub').textContent = `${md(F.d)}(${F.wd}) ${E.t} 공연`;
+  $('#steps').innerHTML = `<li><span class="k">도착이 몰리는 시간</span><b class="num">13~16시</b><p>5호선 하차가 평소의 ${Math.min(...ax).toFixed(1)}~${Math.max(...ax).toFixed(1)}배. 오전은 이 시간대의 절반 이하예요.</p></li>
+    <li><span class="k">공연</span><b class="num">${E.t} 시작</b><p>${others.length ? '같은 날 ' + others.map((o) => `${o.t} ${VEN[o.v]}`).join(', ') + ' 공연도 있어요.' : '같은 날 다른 큰 공연은 없습니다.'}</p></li>
+    <li><span class="k">귀가가 몰리는 시간</span><b class="num">${pk}시대</b><p>시작 + 3시간 규칙. 한 시간 뒤(${pk + 1}시대)에는 ${n0(on[ix(pk)])}명 → ${n0(on[ix(pk + 1)])}명으로 줄어듭니다.</p></li>`;
+  const hrs = HR.slice(ix(10), ix(23) + 1), cls = (x) => (x >= 3 ? 'a3' : x >= 2 ? 'a2' : x >= 1.3 ? 'a1' : '');
+  const row = (lb, sm, a, b) => `<div class="rl">${lb}<small>${sm}</small></div>` + hrs.map((hh) => { const x = a[ix(hh)] / b[ix(hh)]; return `<div class="c ${cls(x)}" title="${hh}시대 ${n0(a[ix(hh)])}명 (평소 ${n0(b[ix(hh)])}명)">${x >= 1.3 ? x.toFixed(1) : ''}</div>`; }).join('');
+  const band = $('#band'); band.style.setProperty('--n', hrs.length);
+  band.innerHTML = `<div></div>${hrs.map((hh) => `<div class="hh num">${hh}</div>`).join('')}
+    <div class="rl">공연<small>${VEN[E.v]}</small></div>${hrs.map((hh) => `<div class="c ${hh === sh ? 'ev' : ''}">${hh === sh ? '시작' : ''}</div>`).join('')}
+    ${row('도착', '5호선 하차', G.op_off_dome, G.op_off_none)}${row('귀가', '5호선 승차', on, G.op_on_none)}${row('귀가', '8호선 몽촌토성', mc, G.mc_on_none)}`;
+  $('#retSub').textContent = BS ? `${sh}시 시작 돔 공연 ${BS.n}일 중앙값(2025년)` : `시작 시각별 표본이 부족해 주말 돔 공연 날 ${G.nDome}일 전체 중앙값`;
+  const f = ix(16), t = ix(23) + 1, host = $('#ret'), fresh = host.cloneNode(false); host.replaceWith(fresh);
+  hourBars(fresh, { hours: HR.slice(f, t), hl: [pk], label: '귀가 시간대별 승차', series: [{ name: '공연 없는 주말', values: G.op_on_none.slice(f, t), color: 'var(--s-usual)' }, { name: '돔 공연 날', values: on.slice(f, t), color: 'var(--s-event)' }] });
+  $('#crowd').innerHTML = `<h2>그날 올림픽공원역 인파 <small>하루 하차 인원</small></h2>
+    <div class="big num">${F.ratio}<small>배</small></div><p class="sub">공연 없는 ${F.wd}요일 대비 · 약 <b class="num">${n0(F.pred)}</b>명</p>
+    ${rangeBar(F.lo, F.hi, F.pred, F.hi * 1.08)}<div class="range-lb num"><span>${n0(F.lo)}</span><span>80% 범위</span><span>${n0(F.hi)}</span></div>
+    <p class="meta"><span><b>단위</b>명(하루 하차)</span><span><b>자료</b>서울시 역별 일별 승하차</span></p>
+    <p class="foot">돔 공연 날은 공연마다 차이가 커서 범위가 넓습니다. 2026년 돔 공연 날 ${D.score.bycls.dome.n}일의 예측 평균 오차는 <b>${(D.score.bycls.dome.d * 100).toFixed(1)}%</b>로('지난주 같은 요일' ${(D.score.bycls.dome.w * 100).toFixed(1)}%), 다른 날보다 덜 맞습니다. 범위 안에 든 비율: 전체 날 ${Math.round(D.score.cov / D.score.covN * 100)}% · 돔 공연 날 ${Math.round(D.score.domeCov / D.score.domeCovN * 100)}%(목표 80%). <a class="more" href="score.html">성적표</a></p>`;
+  const w = D.weather[F.d];
+  $('#wx').innerHTML = `<div class="wx"><div class="tmp num">${Math.round(w.tmax)}° / ${Math.round(w.tmin)}°</div></div><p class="sub" style="margin-top:4px">${w.rain >= 1 ? `비 ${w.rain}mm, 우산을 챙기세요.` : '비 소식 없음.'} ${w.tmax >= 28 ? '입장 줄이 길면 덥습니다. 물을 챙기세요.' : ''} 공연이 끝나는 ${pk}시쯤에는 선선합니다.</p>`;
+  $('#widget').innerHTML = `<div class="wt"><b style="color:var(--ink)" translate="no">올팍예보</b><span class="num">${md(F.d)}(${F.wd}) ${E.t}</span></div>
+    <div class="wb"><div><b class="num">${F.ratio}배</b><span>역 인파</span></div><div><b class="num">13~16시</b><span>도착 몰림</span></div><div><b class="num">${pk}시대</b><span>귀가 몰림</span></div></div>
+    <div class="wt"><span>지하철 권장 · 5호선 기준</span><span class="more" style="text-decoration:none">자세히</span></div>`;
+  $('#code').textContent = `<iframe src="https://(배포 주소)/e/${seq}?widget=1" width="340" height="150" title="올팍예보 인파 예보" loading="lazy"></iframe>`;
+}
+$('#carF').innerHTML = `근거: 2024년 7월 행사 이틀(7/20·21) 최대 주차 <b class="num">${n0(D.park.maxEv['2024-07-20'])}·${n0(D.park.maxEv['2024-07-21'])}대</b> vs 그달 다른 날 최고 <b class="num">${n0(D.park.maxOther)}대</b>. 이틀치뿐이라 주차 대수 예보는 켜지 않았습니다.`;
+render(0);
+</script>
+</body>
+</html>

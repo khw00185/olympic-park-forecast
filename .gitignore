@@ -1,0 +1,18 @@
+# 비밀·원본·개인정보는 절대 커밋하지 않는다
+.env
+*.env
+.env.*
+.dev.vars
+*.key
+*.pem
+*.p12
+secrets/
+data/raw/
+**/raw/
+pipeline/fetched/
+pipeline/cache/
+node_modules/
+__pycache__/
+*.pyc
+.wrangler/
+screenshots/

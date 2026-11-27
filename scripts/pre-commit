@@ -1,0 +1,2 @@
+#!/bin/sh
+python -I scripts/check_secrets.py
