@@ -37,6 +37,21 @@ jobs:
           fi
           sed -i "s#<KV_NAMESPACE_ID>#$ID#; s#DAILY_CAP = \"300\"#DAILY_CAP = \"$CAP\"#" wrangler.toml
           grep -E 'ALLOWED_ORIGINS|FORECAST_URL|DAILY_CAP|PER_IP|^id' wrangler.toml
+      # workers.dev 하위 주소가 없으면 한 번 등록(무료). 이미 있으면 그대로 쓴다.
+      - name: Ensure workers.dev subdomain
+        run: |
+          set -euo pipefail
+          API=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain
+          CUR=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write((j.result&&j.result.subdomain)||"")}catch{}})')
+          if [ -z "$CUR" ]; then
+            for name in olympic-park-forecast olympic-park-forecast-$RANDOM; do
+              R=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$name\"}" "$API")
+              echo "$R" | grep -q '"success":true' && { CUR=$name; break; }
+              echo "등록 실패($name): $R"
+            done
+          fi
+          echo "workers.dev 하위 주소: $CUR"
+          echo "Worker 주소: https://olympic-park-ask.$CUR.workers.dev"
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
