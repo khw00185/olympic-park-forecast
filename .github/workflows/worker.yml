@@ -1,4 +1,5 @@
 name: worker-deploy
+# (Actions 등록용 갱신)
 # AI 질문 중계(Cloudflare Worker) 배포. 휴대폰에서 Actions 탭 > worker-deploy > Run workflow 로만 실행(자동 실행 없음).
 # 필요한 Secrets: CLOUDFLARE_API_TOKEN(Workers 편집 + KV 편집 권한), CLOUDFLARE_ACCOUNT_ID. ANTHROPIC_API_KEY 는 나중에 넣어도 됨
 # 허용 Origin = https://olympic-park-forecast.pages.dev (wrangler.toml). 배포 뒤: 출력된 workers.dev 주소를 저장소 Variables > ASK_WORKER_URL 에 넣고 pages 워크플로를 한 번 실행.

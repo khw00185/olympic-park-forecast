@@ -1,4 +1,5 @@
 name: daily-build
+# (Actions 등록용 갱신)
 on:
   schedule:
     # 정각을 피해 하루 두 번: KST 03:17(UTC 18:17), KST 15:17(UTC 06:17)
