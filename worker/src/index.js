@@ -1,4 +1,4 @@
-// 올팍예보 질문 상자 AI 중계. 키(ANTHROPIC_API_KEY)는 Worker 비밀값에만 있고 브라우저로 나가지 않는다.
+// 올림픽공원 붐빔예보 질문 상자 AI 중계. 키(ANTHROPIC_API_KEY)는 Worker 비밀값에만 있고 브라우저로 나가지 않는다.
 const SYSTEM = `당신은 올림픽공원 인파 예보 서비스의 안내 도우미입니다.
 규칙:
 1) 아래 <forecast> JSON 에 있는 숫자와 날짜만 사용합니다. 거기 없는 숫자(인원, 시간, 확률, 주차 대수 등)는 절대 만들지 않습니다.
@@ -47,6 +47,8 @@ export default {
     if (!q) return json({ message: '질문을 입력해 주세요.' }, 400, h);
     if (q.length > max) return json({ message: `질문은 ${max}자 이내로 써 주세요.` }, 400, h);
 
+    // AI 키가 아직 없으면(예시 답 대체 모드) 호출 수를 세지 않고 바로 알린다. 사이트는 예시 답 3개로 바꿔 보여 준다.
+    if (!env.ANTHROPIC_API_KEY) return json({ message: '지금은 AI 답변을 쓰지 않습니다.', disabled: true }, 200, h);
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
     const minute = Math.floor(Date.now() / 60e3);
     if ((await bump(env.RATE, `ip:${ip}:${minute}`, 120)) > parseInt(env.PER_IP_PER_MIN || '3', 10))

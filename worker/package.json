@@ -1,1 +1,1 @@
-{ "name": "ollpark-ask", "private": true, "type": "module", "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4" } }
+{ "name": "olympic-park-ask", "private": true, "type": "module", "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "^4" } }

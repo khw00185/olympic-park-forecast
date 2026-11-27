@@ -1,4 +1,6 @@
 name: pages
+# 사이트 배포: Cloudflare Pages(무료) 프로젝트 olympic-park-forecast → https://olympic-park-forecast.pages.dev
+# 필요한 Secrets: CLOUDFLARE_API_TOKEN(Pages 편집 권한), CLOUDFLARE_ACCOUNT_ID
 on:
   push:
     branches: [main]
@@ -7,13 +9,13 @@ on:
   workflow_call:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       # 브랜치 끝(방금 커밋된 자료 포함)을 받는다
       - uses: actions/checkout@v4
@@ -30,10 +32,12 @@ jobs:
           if [ -n "$ASK_WORKER_URL" ]; then
             printf "window.OLLPARK = { ASK_WORKER_URL: '%s' };\n" "$ASK_WORKER_URL" > dist/config.js
           fi
-      - name: Secret scan (빌드 결과)
+      - name: Secret scan (저장소 + 빌드 결과)
         run: python3 -I scripts/check_secrets.py dist
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: dist }
-      - id: d
-        uses: actions/deploy-pages@v4
+      - name: Create Pages project if missing (무료 플랜, 이미 있으면 통과)
+        run: npx --yes wrangler@4 pages project create olympic-park-forecast --production-branch main || echo "이미 있음"
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name olympic-park-forecast --branch main --commit-dirty=true

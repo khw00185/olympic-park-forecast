@@ -35,15 +35,15 @@
 4. `pipeline/build.py`가 `pipeline/inputs/`의 입력으로 `public/data-v2.js`와 `public/forecast.json`을 다시 만든다. 키 없이도 같은 결과(바이트 동일)가 나온다.
    - 함께 `public/status.json`(build_time, 자료별 기준일, 받기 실패 목록)을 씁니다. 모든 화면 맨 위에 `status.js`가 '자료 기준일 M/D'를 보여 주고, 실패한 자료가 있으면 '일부 자료를 받아오지 못해 M/D 자료로 표시'를 덧붙입니다.
    - 빌드가 오류로 끝나면 이후 단계(점검·커밋)가 실행되지 않아 푸시·배포가 없고, 이미 게시된 파일이 그대로 유지됩니다. 파일은 임시 파일로 쓴 뒤 교체합니다.
-5. `scripts/check_secrets.py`로 점검한 뒤 바뀐 `public/` 데이터와 `pipeline/last_good/`만 커밋한다. `public/`이 바뀌면 `pages.yml`이 GitHub Pages로 배포한다(Actions가 만든 푸시는 다른 워크플로를 자동으로 깨우지 않으므로, 배포가 안 되면 `pages.yml`을 수동 실행하거나 daily에서 pages를 직접 호출하도록 고쳐야 합니다. 첫 배포 때 확인하세요).
+5. `scripts/check_secrets.py`로 점검한 뒤 바뀐 `public/` 데이터와 `pipeline/last_good/`만 커밋한다.
 
-자료가 바뀌면 같은 실행에서 `pages` 워크플로를 직접 불러 `npm run build` 결과(`dist/`)를 GitHub Pages 로 배포한다. 모든 주소는 상대 경로라 `https://<계정>.github.io/<저장소>/` 하위 경로에서 동작한다. 글꼴(Pretendard)만 jsDelivr CDN에서 받는다.
+자료가 바뀌면 같은 실행에서 `pages` 워크플로를 직접 불러 `npm run build` 결과(`dist/`)를 **Cloudflare Pages**(무료, 프로젝트 `olympic-park-forecast` → https://olympic-park-forecast.pages.dev)로 배포한다. 저장소는 비공개. 관람객 `/`, 운영자 `/ops/`(`public/_redirects`가 `/ops`→`/ops/`), 화면 이동은 `#/…` 주소라 따로 되돌리기 규칙이 필요 없다. 매일 바뀌는 자료 파일은 `public/_headers`로 캐시하지 않는다. 글꼴(Pretendard)만 jsDelivr CDN에서 받는다.
 
 ## 배포 순서 (소유자 또는 봇이 나중에 수행)
-1. GitHub에 공개 저장소를 만들고 이 폴더를 push (push 전 `python -I scripts/check_secrets.py`).
-2. Settings > Pages > Source를 "GitHub Actions"로 설정, `pages` 워크플로 실행(Node 20, `npm ci && npm run build`).
+1. GitHub 비공개 저장소(khw00185/olympic-park-forecast)에 push (push 전 `python -I scripts/check_secrets.py`).
+2. Secrets `CLOUDFLARE_API_TOKEN`(Pages·Workers·KV 편집), `CLOUDFLARE_ACCOUNT_ID` 를 넣고 `pages` 워크플로 실행(Pages 프로젝트가 없으면 만든다).
 3. Settings > Secrets and variables > Actions에 `DATA_GO_KR_KEY` 추가(없어도 고정 입력으로 동작).
-4. AI 중계 Worker: Actions > `worker-deploy` 실행 → 출력된 workers.dev 주소를 Variables `ASK_WORKER_URL` 에 넣고 `pages` 재실행. 비워 두면 질문 칸은 예시 답 3개.
+4. AI 중계 Worker: Actions > `worker-deploy` 실행 → 출력된 workers.dev 주소를 Variables `ASK_WORKER_URL` 에 넣고 `pages` 재실행. 허용 Origin 은 `https://olympic-park-forecast.pages.dev`. `ANTHROPIC_API_KEY` 가 없으면 Worker 는 '쓰지 않음'으로 답하고 사이트는 예시 답 3개로 대체한다.
 
 ## 러너가 막혔을 때의 대비책
 data.go.kr나 서울 열린데이터가 해외(GitHub 러너) IP를 막으면 Job summary의 호스트 점검과 API 수집 결과에 `FAIL`/타임아웃이 찍힙니다. 이때는:

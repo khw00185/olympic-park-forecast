@@ -1,7 +1,7 @@
 name: worker-deploy
 # AI 질문 중계(Cloudflare Worker) 배포. 휴대폰에서 Actions 탭 > worker-deploy > Run workflow 로만 실행(자동 실행 없음).
 # 필요한 Secrets: CLOUDFLARE_API_TOKEN(Workers 편집 + KV 편집 권한), CLOUDFLARE_ACCOUNT_ID. ANTHROPIC_API_KEY 는 나중에 넣어도 됨
-# 배포 뒤: 출력된 workers.dev 주소를 저장소 Variables > ASK_WORKER_URL 에 넣고 pages 워크플로를 한 번 실행.
+# 허용 Origin = https://olympic-park-forecast.pages.dev (wrangler.toml). 배포 뒤: 출력된 workers.dev 주소를 저장소 Variables > ASK_WORKER_URL 에 넣고 pages 워크플로를 한 번 실행.
 on:
   workflow_dispatch:
     inputs:
@@ -24,21 +24,18 @@ jobs:
       - name: Fill wrangler.toml (러너 안에서만, 저장소 파일은 그대로)
         working-directory: worker
         env:
-          OWNER: ${{ github.repository_owner }}
-          REPO: ${{ github.event.repository.name }}
           CAP: ${{ inputs.daily_cap }}
         run: |
           set -euo pipefail
           npm i --no-audit --no-fund
-          # 사용량 제한용 KV: 이미 있으면 그 id, 없으면 만든다
+          # 사용량 제한용 KV: 이미 있으면 그 id, 없으면 만든다(무료 플랜)
           ID=$(npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);const x=a.find(n=>n.title.endsWith("RATE"));process.stdout.write(x?x.id:"")})')
           if [ -z "$ID" ]; then
             npx wrangler kv namespace create RATE | tee kv.txt
             ID=$(grep -oE '[0-9a-f]{32}' kv.txt | head -1)
           fi
-          OWNER_L=$(echo "$OWNER" | tr 'A-Z' 'a-z')
-          sed -i "s#<KV_NAMESPACE_ID>#$ID#; s#https://<OWNER>.github.io/<REPO>/forecast.json#https://$OWNER_L.github.io/$REPO/forecast.json#; s#https://<OWNER>.github.io#https://$OWNER_L.github.io#; s#DAILY_CAP = \"300\"#DAILY_CAP = \"$CAP\"#" wrangler.toml
-          grep -E 'ALLOWED_ORIGINS|FORECAST_URL|DAILY_CAP|PER_IP' wrangler.toml
+          sed -i "s#<KV_NAMESPACE_ID>#$ID#; s#DAILY_CAP = \"300\"#DAILY_CAP = \"$CAP\"#" wrangler.toml
+          grep -E 'ALLOWED_ORIGINS|FORECAST_URL|DAILY_CAP|PER_IP|^id' wrangler.toml
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
