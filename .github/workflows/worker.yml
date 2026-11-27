@@ -46,7 +46,7 @@ jobs:
           if [ -z "$CUR" ]; then
             for name in olympic-park-forecast olympic-park-forecast-$RANDOM; do
               R=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$name\"}" "$API")
-              echo "$R" | grep -q '"success":true' && { CUR=$name; break; }
+              echo "$R" | grep -qE '"success": ?true' && { CUR=$name; break; }
               echo "등록 실패($name): $R"
             done
           fi
