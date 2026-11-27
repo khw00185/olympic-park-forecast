@@ -28,7 +28,7 @@ export default function Today() {
   const info = (
     <Info>
       <b>{LV[d.lvl]}</b> = 올림픽공원역 하루 하차 예상 {num(d.pred)}명 (80% 범위 {num(d.lo)}~{num(d.hi)}명)<br />
-      {usualName(d.dt)} 평소 {num(d.usual)}명의 {d.ratio}배<br />
+      {d.ratio}배 = 예상 ÷ 기준 {num(d.usual)}명. 기준 = 2024~25년 같은 달 {usualName(d.dt)}(공연·행사 없는 날) 하차 가운데값에 최근 8주 보정<br />
       예보 평균 오차 {pct(S.d)}% (지난 {S.n}일)<br />
       {p && <>시간대 = {p.basis}의 가운데값(5호선 올림픽공원역){!p.exact && ` · 오늘 시작 ${p.start}시와 가장 가까운 자료`}<br /></>}
       주차 = 실시간 자료 연결 전(참고: 2024년 7월 행사 날 최대 {num(park)}대, 예보 아님)
@@ -40,7 +40,7 @@ export default function Today() {
         <section className={'hero ' + lvClass(d.lvl)} aria-label={`오늘 혼잡: ${LV[d.lvl]}`}>
           <div className="r1"><Meter lvl={d.lvl} h={40} className="big" /><span className="lv">{LV[d.lvl]}</span></div>
           <Persons ratio={d.ratio} />
-          <div className="isolab"><span>{usualName(d.dt)}</span><b className="num">{d.ratio}배</b></div>
+          <div className="isolab"><span>{usualName(d.dt)} 대비</span><b className="num">{d.ratio}배</b></div>
           <p className="say">{todayLine(V, d)}</p>
         </section>
 

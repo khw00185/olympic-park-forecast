@@ -53,7 +53,7 @@ export default function Board() {
                   <span className="vh"><Ic n={VENUE[v].icon} s={18} />{VENUE[v].name}</span>
                   {F.map((d) => {
                     const es = sortEv(d.ev.filter((e) => e.v === v)); const o = overlaps(d.ev);
-                    return <span key={d.d} className={'cell' + (es.length ? (v === 'dome' ? ' dome' : ' ev') : '') + (o ? ' ov' : '')}>{es.slice(0, 1).map((e) => <span key={e.seq} title={e.title}><b className="num">{e.t}</b><small>{shortTitle(e.title)}</small></span>)}</span>;
+                    return <span key={d.d} className={'cell' + (es.length ? (v === 'dome' ? ' dome' : ' ev') : '') + (o && es.length ? ' ov' : '')}>{es.slice(0, 1).map((e) => <span key={e.seq} title={e.title}><b className="num">{e.t}</b><small>{shortTitle(e.title)}</small></span>)}</span>;
                   })}
                 </div>
               ))}
