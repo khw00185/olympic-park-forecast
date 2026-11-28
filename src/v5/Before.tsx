@@ -55,10 +55,16 @@ export default function Before() {
           <b>{calmStn ? '몽촌토성역(8호선) 도착' : '올림픽공원역 도착'}</b>
           <span>{calmStn ? '공연 날에도 평소보다 덜 붐비는 역' : ''}{calmStn ? ' · ' : ''}5호선 올림픽공원역은 이 시간 {fmt(at(X, P.off, a))}명 내림 · {LVN[lv(at(X, P.off, a))]}</span>
         </div></div></div>
-        {others.map((e) => { const started = mins(e.t) < a * 60; return (
-          <div className="x-ti" key={e.seq}><div className="dot g" /><div className="box"><div className="tm num">{e.t}{started ? '~' : ''}</div><div className="w">
-            <b>{nice(e)}</b><span>{e.venue} · {kindOf(e)}{started ? ' · 끝나는 시각은 공고에 없어요' : ''}</span>
-          </div><span className="x-real">실제 일정</span></div></div>); })}
+        {/* 도착 전에 시작한 일정은 '도착했을 때 열려 있는 것'으로 도착 바로 아래에 묶는다(시각이 거꾸로 읽히지 않게) */}
+        {others.some((e) => mins(e.t) < a * 60) && <div className="x-tlsec">도착했을 때 열려 있는 것</div>}
+        {others.filter((e) => mins(e.t) < a * 60).map((e) => (
+          <div className="x-ti" key={e.seq}><div className="dot g" /><div className="box"><div className="tm now">진행 중</div><div className="w">
+            <b>{nice(e)}</b><span>{e.venue} · {kindOf(e)} · {e.t} 시작 · 끝나는 시각은 공고에 없어요</span>
+          </div><span className="x-real">실제 일정</span></div></div>))}
+        {others.filter((e) => mins(e.t) >= a * 60).map((e) => (
+          <div className="x-ti" key={e.seq}><div className="dot g" /><div className="box"><div className="tm num">{e.t}</div><div className="w">
+            <b>{nice(e)}</b><span>{e.venue} · {kindOf(e)}</span>
+          </div><span className="x-real">실제 일정</span></div></div>))}
         <div className="x-ti plain"><div className="dot o" /><div className="box"><div className="tm num">{show.t}</div><div className="w"><b>공연 시작</b><span>{show.venue}</span></div></div></div>
       </div>
       <div className="x-card" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px' }}>

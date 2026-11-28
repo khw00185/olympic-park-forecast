@@ -95,3 +95,5 @@ body:has(.v5){background:#F6F4EE}
   .v5c{max-width:560px}
   .x-h1{font-size:30px}
 }
+.x-tlsec{font-size:12px;font-weight:700;color:var(--green);margin:2px 0 6px}
+.x-ti .tm.now{font-size:12px;font-weight:800;color:var(--green);width:46px;flex:none;line-height:1.2}
