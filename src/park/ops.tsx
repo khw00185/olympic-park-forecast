@@ -14,7 +14,6 @@ function App() {
   useEffect(() => { loadPark().then((x) => { setP(x); setSel(x.upcoming[0]?.id || ''); }); }, []);
   if (!p) return <div className="app wide" />;
   const s = p.upcoming.find((u) => u.id === sel);
-  const mx = Math.max(...p.upcoming.map((u) => u.pred), 1);
   return (
     <div className="app wide">
       <div className="top"><span className="ttl">올팍 주차 운영</span><span className="sub">계산 {p.built}</span></div>
@@ -25,8 +24,9 @@ function App() {
       {tab === 'up' ? (
         <div className="ops-grid">
           <div className="scroll-x">
-            <table className="ops-table">
-              <thead><tr><th>날짜</th><th>공연</th><th>퇴장 때 공원 주차</th><th>배치</th></tr></thead>
+            <table className="ops-table fixed">
+              <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 92 }} /></colgroup>
+              <thead><tr><th>날짜</th><th>공연</th><th className="n">퇴장 때 주차</th></tr></thead>
               <tbody>
                 {p.upcoming.map((u) => {
                   const lv = level(p, u.pred);
@@ -34,8 +34,7 @@ function App() {
                     <tr key={u.id} className={u.id === sel ? 'sel' : ''} onClick={() => setSel(u.id)}>
                       <td>{md(u.date)}<br /><span className="fine">{u.wd}</span></td>
                       <td><div className="t">{u.title}</div><span className="fine">{u.venue} {u.start} · 퇴장 {u.surge}{u.others ? ` · 동시 ${u.others + 1}개` : ''}</span></td>
-                      <td><div className="mini"><i style={{ width: `${(36 * u.pred) / mx}px`, background: `var(--${lv})` }} /><span className="fine">{fmt(u.range[0])}~{fmt(u.range[1])}</span></div></td>
-                      <td><span className={'tag ' + lv}>{ACTION[lv]}</span></td>
+                      <td className="n"><span className={'tag ' + lv}>{ACTION[lv]}</span><div className="fine" style={{ marginTop: 4 }}>{fmt(u.range[0])}~{fmt(u.range[1])}대</div></td>
                     </tr>
                   );
                 })}

@@ -143,3 +143,8 @@ details.more[open] summary::after { content: '–'; }
 
 .ops-table td:first-child { white-space: nowrap; }
 @media (min-width: 860px) { .ops-table .t { max-width: 240px; } }
+.ops-table.fixed { table-layout: fixed; }
+.ops-table.fixed .t { max-width: 100%; }
+.ops-table th.n, .ops-table td.n { text-align: right; }
+.ops-grid > * { min-width: 0; }
+@media (min-width: 1200px) { .wide { max-width: 1120px; } }
