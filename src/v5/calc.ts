@@ -95,7 +95,7 @@ export const STN = [
 /** 줄어들면 여유, 2,000명 미만 늘면 보통, 그 이상 붐빔. 늘어난 역에는 '여유'를 붙이지 않는다 */
 export const stnLevel = (extra: number): L3 => (extra <= 0 ? 0 : extra < 2000 ? 1 : 2);
 /** 귀가 시각 h 한 시간 동안 평소(같은 요일구분 돔·핸드볼 없는 날)보다 더 타는 사람: 5호선 올림픽공원 vs 8호선 몽촌토성(OA-12921 2024~25 가운데값).
- * 몽촌토성 증가가 5호선보다 작을 때만 '몽촌토성 방향' 안내를 낸다. */
+ * 화면은 권유 없이 두 역 숫자와 도보 시간만 나란히 보여 준다(retPair). */
 export function ret8(X: V5, P: DayP, h: number) {
   if (!P.base || !P.mcOn || !P.base.mcOn) return null;
   const d5 = at(X, P.on, h) - at(X, P.base.on, h), d8 = at(X, P.mcOn, h) - at(X, P.base.mcOn, h);
