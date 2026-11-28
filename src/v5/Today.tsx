@@ -35,7 +35,7 @@ export default function Today() {
 
   return (
     <Shell title="오늘 공원에서 할 것" doc={`${SITE.name} - 오늘 올림픽공원에서 할 것`} foot={<>
-      칩: 일정 시작 1시간 전 한 시간 동안 {opName(X)}에서 내리는 사람 · {CUT[0]}명 미만 한산, {CUT[1]}명 이상 붐빔{P && <> · {P.label}</>}<br />
+      칩: 일정마다 시작 1시간 전 한 시간(예: 15시 시작이면 14~15시)에 {opName(X)}에서 내리는 사람 · {CUT[0]}명 미만 한산, {CUT[1]}명 이상 붐빔{P && <> · 시각별 값은 이날과 같은 종류의 날({P.label})에서 그 시각 값</>}<br />
       {wx && X.weather && <>날씨: {X.weather.src}, {+X.weather.base.slice(5, 7)}/{+X.weather.base.slice(8, 10)} {+X.weather.base.slice(11, 13)}시 발표 · 9~21시 기준 · 격자는 올림픽공원 중심 좌표에서 계산<br /></>}
       일정: 국민체육진흥공단 올림픽공원 공연정보(월별 공개 목록) · 잔디마당: 잔디시설정보(15143220) · 역 정보는 '언제 갈까'
     </>}>

@@ -13,6 +13,8 @@ export interface V5 {
   courses: { pool: { src: string; link: string; months: Record<string, Course[]> }; center: { src: string; month: string; rows: Course[] } };
   /** 기상청 단기예보(올림픽공원 격자). 파이프라인이 못 받았으면 없음 */
   weather?: { nx: number; ny: number; base: string; src: string; grid_src: string; days: WxDay[] };
+  /** 공연정보 API 요일·달 회차(공연이 몰리는 때 기준선). 파이프라인이 못 받았으면 없음 */
+  perfSeason?: { wd: number[]; mo: number[]; nWd: number; nMo: number; nShow: number; y0: number | null; y1: number | null; total: number; src: string };
   lawn: { src: string; rows: { n: string; rng: string; always: boolean; link: string }[]; closed: { n: string; rng: string } | null };
 }
 

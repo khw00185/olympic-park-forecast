@@ -38,6 +38,7 @@ export default function When() {
   return (
     <Shell title="언제 갈까" foot={<>
       그래프: {opName(X)} 시간별 내리는 사람, {P.label}{P.base && <> · 가로선은 같은 요일구분 돔·핸드볼 없는 날 {P.baseN}일 가운데값</>}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921). {r9Note(X)}
+      {X.perfSeason && <><br />공연 요일: {X.perfSeason.src} {X.perfSeason.total.toLocaleString('ko-KR')}건 중 요일이 적힌 {X.perfSeason.nWd.toLocaleString('ko-KR')}회차를 셈(연도는 제목에 적힌 해 기준, 매일 빌드 때 다시 계산).</>}
       {P.dome && <><br />역: 서울 열린데이터 역별 승하차(OA-12914) 2026, 돔 공연 토·일 {V.stxWe.l5.n}일의 하루 타는 사람을 같은 요일 돔·핸드볼 없는 토·일(토 {V.stxWe.l5.nb.sat ?? 0}일·일 {V.stxWe.l5.nb.sun ?? 0}일, 비교일이 적어 흔들릴 수 있음) 가운데값과 비교.</>}
     </>}>
       <div className="x-top"><Place>{longDate(d)} · {tag}</Place><DayChips /></div>
@@ -53,6 +54,7 @@ export default function When() {
           {P.base && <span><i style={{ background: '#16202E', opacity: 0.55, height: 3, verticalAlign: 3 }} />돔 공연 없는 날</span>}
         </div>
       </div>
+      {X.perfSeason && <PerfWeek S={X.perfSeason} />}
       {P.dome && (
         <div className="x-card" style={{ padding: '14px 18px 10px' }}>
           <div className="x-cap" style={{ marginBottom: 4 }}>어느 역으로 · 돔 공연 토·일 보통 (하루 타는 사람)</div>
@@ -69,5 +71,21 @@ export default function When() {
         </div>
       )}
     </Shell>
+  );
+}
+
+/** 공연이 몰리는 요일: 공사 공연정보 회차 비율 막대 하나 + 많은 달 */
+function PerfWeek({ S }: { S: NonNullable<V5['perfSeason']> }) {
+  const W = '월화수목금토일'; const top = S.wd.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => x[1]);
+  const mos = S.mo.map((v, i) => [v, i + 1]).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]).sort((a, b) => a - b);
+  const yr = S.y0 && S.y1 ? (S.y0 === S.y1 ? `${S.y1}년` : `${S.y0}~${S.y1}년`) : '';
+  return (
+    <div className="x-card" style={{ padding: '14px 18px 12px' }}>
+      <div className="x-cap">공연이 몰리는 요일 · {yr} 공사 공연정보 기준</div>
+      <div className="x-pw" role="img" aria-label={S.wd.map((v, i) => `${W[i]} ${Math.round((v / S.nWd) * 100)}%`).join(', ')}>
+        {S.wd.map((v, i) => <i key={i} className={top.includes(i) ? 'on' : ''} style={{ flexGrow: Math.max(v, 1) }}><span>{W[i]}</span></i>)}
+      </div>
+      <div className="x-lg" style={{ marginTop: 6 }}><span>{top.map((i) => `${W[i]} ${Math.round((S.wd[i] / S.nWd) * 100)}%`).join(' · ')}</span>{S.nMo > 0 && <span>많은 달 {mos.join('·')}월</span>}</div>
+    </div>
   );
 }

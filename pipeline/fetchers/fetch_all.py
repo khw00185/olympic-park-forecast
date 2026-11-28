@@ -11,7 +11,7 @@
  입장객 3074924·월회원 15059122 은 경영백서 쪽 주소뿐 숫자 칸이 없다. 그래서 파서는 '올해 이후 날짜가 있는 행'만 화면으로 넘기고,
  없으면 화면은 기존 원천(홈페이지 월별 목록·고정 입력)을 그대로 쓴다.
 시험용: 환경변수 FETCH_URL_<번호> 로 주소를, LAST_GOOD_DIR 로 저장 폴더를 덮어쓸 수 있다."""
-import os, re, sys, json, math, time, pathlib, tempfile, datetime as dt, urllib.parse, urllib.request, urllib.error
+import os, re, sys, json, math, collections, time, pathlib, tempfile, datetime as dt, urllib.parse, urllib.request, urllib.error
 import xml.etree.ElementTree as ET
 sys.stdout.reconfigure(encoding='utf-8')
 HERE = pathlib.Path(__file__).resolve().parent
@@ -112,7 +112,29 @@ def parse_perf(rows):
             for v in EL.venue(r.get('spatial', '') + ' ' + r.get('subjectKeyword', '')):
                 out.append(dict(date=d.isoformat(), venue=v, start_time=ts[0] if ts else '', run_days='1', evtSeq=f'api3037877-{i}', title=r.get('title', '')))
     latest = max([x['date'] for x in out] or [None]) if out else (f'{max(years)}' if years else None)
-    return dict(rows=out), latest
+    return dict(rows=out, season=season(rows)), latest
+
+
+MD = re.compile(r'(?<![\d.])(?:(20\d\d)\s*[.년]\s*)?(\d{1,2})\s*[.월]\s*(\d{1,2})(?![\d:])\s*일?\s*(?:[(（]\s*([월화수목금토일]))?')
+WDM = re.compile(r'[(（]\s*([월화수목금토일])\s*[)）]')
+
+
+def season(rows):
+    """공연이 어느 요일·달에 몰리나(기준선). temporalCoverage 의 '(토)' 같은 요일 표시를 회차로, 'M.D' 날짜를 달로 센다(연도가 없어도 셀 수 있음).
+    같은 공연 안 같은 날짜·요일은 한 번. 연도 범위는 센 공연 제목의 연도(3건 이상인 해부터)로 적는다."""
+    wd = [0] * 7; mo = [0] * 12; nshow = 0; ys = collections.Counter()
+    for r in rows:
+        tm = r.get('temporalCoverage', '')
+        if tm in ('', '.', '-') or '주간행사' in r.get('title', ''): continue
+        ds = {(int(m), int(d)) for _, m, d, _ in MD.findall(tm) if 1 <= int(m) <= 12 and 1 <= int(d) <= 31}
+        ws = WDM.findall(tm)
+        if not ds and not ws: continue
+        nshow += 1; ys.update(set(int(y) for y in YEAR.findall(r.get('title', ''))))
+        for m, _ in ds: mo[m - 1] += 1
+        for w in ws: wd['월화수목금토일'.index(w)] += 1     # 같은 요일이 여러 번(주말 2주 등)이면 그만큼 회차
+    yy = sorted(y for y, n in ys.items() if n >= 3)
+    return dict(wd=wd, mo=mo, nWd=sum(wd), nMo=sum(mo), nShow=nshow, y0=yy[0] if yy else None, y1=yy[-1] if yy else None, total=len(rows),
+                src='국민체육진흥공단 올림픽공원 공연정보 오픈API(data.go.kr 3037877, api.kcisa.kr)')
 
 
 def parse_rental(rows):

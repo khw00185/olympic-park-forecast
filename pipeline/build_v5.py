@@ -25,6 +25,11 @@ if WX.exists():
     w = json.loads(WX.read_text(encoding='utf-8'))
     out['weather'] = {k: w[k] for k in ('nx', 'ny', 'base', 'days', 'src', 'grid_src')}
     print('weather', w['base'], [d['d'] for d in w['days']])
+# 공연정보 API(last_good/3037877.json season): 공연이 몰리는 요일·달 기준선(매 빌드 때 API 행에서 다시 센 것)
+PF = R / 'last_good' / '3037877.json'
+if PF.exists():
+    sea = json.loads(PF.read_text(encoding='utf-8')).get('season')
+    if sea and sea.get('nWd'): out['perfSeason'] = sea; print('perfSeason', sea['y0'], sea['y1'], sea['nWd'], sea['wd'])
 dst = R.parent / 'public' / 'v5.json'
 tmp = dst.with_name(dst.name + '.tmp')
 tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='')

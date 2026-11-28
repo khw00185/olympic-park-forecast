@@ -108,3 +108,6 @@ body:has(.v5){background:#F6F4EE}
 .x-pbar{display:block;height:5px;border-radius:3px;background:#EEF0F3;margin-top:7px;overflow:hidden}
 .x-pbar i{display:block;height:100%;border-radius:3px}
 .x-pbar i.l0{background:var(--green)}.x-pbar i.l1{background:#9AA1AD}.x-pbar i.l2{background:var(--orange)}
+.x-pw{display:flex;gap:2px;height:26px;margin-top:8px;border-radius:8px;overflow:hidden}
+.x-pw i{display:grid;place-items:center;background:#E8ECF5;min-width:0}.x-pw i.on{background:var(--navy)}
+.x-pw span{font-size:11px;font-weight:700;color:var(--sub);font-style:normal}.x-pw i.on span{color:#fff}
