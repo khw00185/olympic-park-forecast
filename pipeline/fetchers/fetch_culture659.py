@@ -19,7 +19,13 @@ URL = 'https://api.kcisa.kr/openapi/API_CPM_008/request'
 DESC = re.compile(r'입구\s*:\s*(?P<gi>[^,]*),\s*입차시간\s*:\s*(?P<ti>[\d\- :]+),\s*출구\s*:\s*(?P<go>[^,]*),\s*출차시간\s*:\s*(?P<to>[\d\- :]+)')
 MAIN = ('KSPO DOME', '올림픽홀', '핸드볼(티켓링크 라이브 아레나)')
 KEY = (os.environ.get('CULTURE_SERVICE_KEY') or '').strip()
-MAX_REQ = int(os.environ.get('MAX_REQ') or 300)
+def _max_req():
+    try: n = int(str(os.environ.get('MAX_REQ') or '300').strip())
+    except ValueError: n = 300
+    return max(1, min(n, 1000))   # 개발 계정 하루 1,000건을 넘기지 않음
+
+
+MAX_REQ = _max_req()
 GAP = 3.0
 _req = 0
 _last = 0.0
@@ -188,6 +194,39 @@ def main():
     finally:
         if st: save_state(st)
         print('culture659: 이번 실행 요청', _req, '캐시 페이지', len(list(CACHE.glob('page_*.json.gz'))))
+        report(st)
+
+
+def report(st):
+    """실행 요약: 로그와 GITHUB_STEP_SUMMARY 에 같은 표. 키는 넣지 않는다."""
+    days = show_days_2025()
+    done = [d for d in st.get('days_done', []) if d in set(days)]
+    order = st.get('order', '아직 모름')
+    pages = st.get('pages')
+    cached = len(list(CACHE.glob('page_*.json.gz')))
+    if order not in ('asc', 'desc') and pages:   # 차례로 받는 경우: 받은 페이지 기준
+        prog = f"{max(0, st.get('next_page', 1) - 1)}/{pages}쪽 (시간순 아님 → 1쪽부터 차례로)"
+    else:
+        prog = f'{len(done)}/{len(days)}일'
+    lines = [
+        ('numOfRows', st.get('rows', '아직 모름')),
+        ('총 행 수', st.get('total', '아직 모름')),
+        ('총 페이지', pages or '아직 모름'),
+        ('시간순', order),
+        ('이번 실행 요청', f'{_req} / 상한 {MAX_REQ}'),
+        ('캐시 페이지', cached),
+        ('2025 큰 공연장 공연 날 받음', prog),
+        ('남은 공연 날', len(days) - len(done)),
+    ]
+    for k, v in lines: print(f'culture659: {k} = {v}')
+    out = os.environ.get('GITHUB_STEP_SUMMARY')
+    if out:
+        try:
+            with open(out, 'a', encoding='utf-8') as f:
+                f.write('### 659 입출차 수집(15159093)\n\n| 항목 | 값 |\n|---|---|\n')
+                for k, v in lines: f.write(f'| {k} | {v} |\n')
+                f.write('\n')
+        except OSError: pass
 
 
 if __name__ == '__main__':

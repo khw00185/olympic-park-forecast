@@ -6,6 +6,11 @@ on:
     - cron: '17 18 * * *'
     - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      max_req:
+        description: '659 수집기 이번 실행 요청 상한(개발 계정 하루 1,000건)'
+        required: false
+        default: '300'
 permissions:
   contents: write
 concurrency: daily-build
@@ -42,7 +47,8 @@ jobs:
         continue-on-error: true
         env:
           CULTURE_SERVICE_KEY: ${{ secrets.CULTURE_SERVICE_KEY }}
-          MAX_REQ: '300'
+          # 수동 실행은 입력값, 예약 실행은 300
+          MAX_REQ: ${{ github.event.inputs.max_req || '300' }}
         run: python -I pipeline/fetchers/fetch_culture659.py
       - name: Copy 실시간 주차 기록(parking-log 브랜치, 15168686 30분 간격)
         continue-on-error: true
