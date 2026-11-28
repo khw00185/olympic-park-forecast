@@ -43,6 +43,8 @@ export const at = (X: V5, arr: number[], h: number) => arr[X.hourly.hours.indexO
 /** KSPO DOME에서 역까지 걸어서(OpenStreetMap 도보 경로, routing.openstreetmap.de, 2026-11-28 1회씩 측정. 돔 건물 지점 기준이라 출구에 따라 다름) */
 export const WALK = { mc: { min: 25, km: 1.9 }, op: { min: 10, km: 0.7 } };
 export const walkLine = `도보: 몽촌토성역(8호선) 약 ${WALK.mc.min}분(${WALK.mc.km}km) · 올림픽공원역(5·9호선) 약 ${WALK.op.min}분(${WALK.op.km}km)`;
+/** 귀가 시각 두 역 나란히(권유 없이 숫자만): '20시 5호선 +970명 · 도보 10분 / 몽촌토성 +28명 · 도보 25분' */
+export const retPair = (h: number, d5: number, d8: number) => `${h}시 5호선 ${sg(d5)}명 · 도보 ${WALK.op.min}분 / 몽촌토성 ${sg(d8)}명 · 도보 ${WALK.mc.min}분`;
 export const walkSrc = 'KSPO DOME에서 역까지 도보 시간: OpenStreetMap 도보 경로(routing.openstreetmap.de) 기준, 출구·걸음에 따라 다름.';
 export const retHour = (start: number) => Math.min(23, start + 3);
 
