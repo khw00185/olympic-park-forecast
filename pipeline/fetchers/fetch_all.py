@@ -16,7 +16,7 @@ ENDPOINTS = {   # 번호: (이름, 요청 주소 - TODO: 활용신청 후 확인
     '3074924': ('입장객', 'https://api.kcisa.kr/openapi/service/rest/meta12/getKSCD0801', {'numOfRows': '100', 'pageNo': '1'}, 'DATA_GO_KR_KEY_VISITORS'),
     '15168686': ('실시간 주차', 'https://apis.data.go.kr/TODO-15168686', {}, None),   # 키 없는 공사 주소로 대신 수집(fetch_parking.py)
     '15015212': ('대관', 'https://api.kcisa.kr/openapi/service/rest/meta12/getKSCD0803', {'numOfRows': '100', 'pageNo': '1'}, 'DATA_GO_KR_KEY_RENTAL'),
-    'members': ('스포츠센터 월회원 이용현황', 'https://apis.data.go.kr/TODO-members', {}, 'DATA_GO_KR_KEY_MEMBERS'),
+    '15059122': ('스포츠센터 월회원 이용현황', 'https://api.kcisa.kr/openapi/service/rest/meta12/getKSCD0802', {'numOfRows': '100', 'pageNo': '1'}, 'DATA_GO_KR_KEY_MEMBERS'),
     'weather': ('기상청 단기예보', 'https://apis.data.go.kr/TODO-weather', {}, 'DATA_GO_KR_KEY_WEATHER'),
 }
 
