@@ -3,7 +3,7 @@ import { useApp, usePageTitle } from '../ui/shell';
 import { sortEv } from '../logic';
 import { DayChips, useDay, useV5 } from './shell';
 import { HourBars } from './When';
-import { dayProf, at, fmt, longDate, nice, kindOf, rng, type V5, type DayP } from './calc';
+import { calm8, dayProf, at, fmt, longDate, nice, kindOf, rng, type V5, type DayP } from './calc';
 
 /** 돔 공연 날 평소(같은 요일구분 돔·핸드볼 없는 날)보다 더 내리는/타는 사람 */
 function extra(X: V5, P: DayP) {
@@ -63,8 +63,8 @@ export default function Ops() {
             <span>도착이 가장 많은 시간 · 평소보다 +{fmt(E.peakAv)}명{park.length ? ` · ${nice(park[0])} ${park[0].t} 시작` : ''}</span>
           </div></div>
           <div className="x-sug"><div className="when num" style={{ color: 'var(--orange)' }}>{E.ret}시</div><div className="what">
-            <b>귀가 안내 {V.stx.l8.extra <= 0 ? '몽촌토성역 방향' : '역 분산'}</b>
-            <span>귀가 몰림 · 평소보다 +{fmt(E.retV)}명 탐{V.stx.l8.extra <= 0 ? ` · 몽촌토성역은 공연 날 하루 ${fmt(-V.stx.l8.extra)}명 덜 탐` : ''}</span>
+            <b>귀가 안내 {calm8(V) ? '몽촌토성역 방향' : '역 분산'}</b>
+            <span>귀가 몰림 · 평소보다 +{fmt(E.retV)}명 탐{calm8(V) ? ` · 몽촌토성역은 공연 토·일 하루 +${fmt(V.stxWe.l8.extra)}명(5호선 +${fmt(V.stxWe.l5.extra)}명)` : ''}</span>
           </div></div>
         </div>
       </> : P ? (
@@ -74,7 +74,7 @@ export default function Ops() {
         </div>
       ) : <div className="x-empty"><b>이날 시간대 자료가 없어요</b></div>}
       <div className="x-opsnav"><Link to="/board">알림판</Link><Link to="/calendar">달력</Link><Link to="/review">공연 날 결과</Link><Link to="/score">예측 오차</Link><Link to="/menu">더보기</Link></div>
-      <p className="v5foot">서울교통공사 시간대별 승하차(15143845) 올림픽공원역 5호선. {P?.label}{P?.base ? ` − 같은 요일구분 돔·핸드볼 없는 날 ${P.baseN}일 가운데값` : ''}. 9호선은 시간대 자료가 없어 빠져 실제는 더 많음. 역별 하루: 서울 열린데이터 OA-12914(2026). 일정: 올림픽공원 공연정보.</p>
+      <p className="v5foot">서울교통공사 시간대별 승하차(15143845) 올림픽공원역 5호선. {P?.label}{P?.base ? ` − 같은 요일구분 돔·핸드볼 없는 날 ${P.baseN}일 가운데값` : ''}. 9호선은 시간대 자료가 없어 빠져 실제는 더 많음. 역별 하루: 서울 열린데이터 OA-12914(2026, 돔 공연 토·일 vs 돔·핸드볼 없는 토·일). 일정: 올림픽공원 공연정보.</p>
     </div></div>
   );
 }

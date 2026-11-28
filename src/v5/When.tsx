@@ -38,7 +38,7 @@ export default function When() {
   return (
     <Shell title="언제 갈까" foot={<>
       그래프: 올림픽공원역(5호선) 시간별 내리는 사람, {P.label}{P.base && <> · 가로선은 같은 요일구분 돔·핸드볼 없는 날 {P.baseN}일 가운데값</>}. 출처 서울교통공사 시간대별 승하차(15143845). 9호선은 시간대 자료가 없어 빠져 있어요.
-      {P.dome && <><br />역: 서울 열린데이터 역별 승하차(OA-12914) 2026, 돔 공연 날 하루 타는 사람 가운데값을 공연 없는 날과 비교.</>}
+      {P.dome && <><br />역: 서울 열린데이터 역별 승하차(OA-12914) 2026, 돔 공연 토·일 {V.stxWe.l5.n}일의 하루 타는 사람을 같은 요일 돔·핸드볼 없는 토·일(토 {V.stxWe.l5.nb.sat ?? 0}일·일 {V.stxWe.l5.nb.sun ?? 0}일, 비교일이 적어 흔들릴 수 있음) 가운데값과 비교.</>}
     </>}>
       <div className="x-top"><Place>{longDate(d)} · {tag}</Place><DayChips /></div>
       <div className="x-say">
@@ -55,14 +55,14 @@ export default function When() {
       </div>
       {P.dome && (
         <div className="x-card" style={{ padding: '14px 18px 10px' }}>
-          <div className="x-cap" style={{ marginBottom: 4 }}>어느 역으로 · 돔 공연 날 보통 (하루 타는 사람)</div>
+          <div className="x-cap" style={{ marginBottom: 4 }}>어느 역으로 · 돔 공연 토·일 보통 (하루 타는 사람)</div>
           {STN.map((s) => {
-            const e = V.stx[s.k].extra; const l = stnLevel(e);
+            const e = V.stxWe[s.k].extra; const l = stnLevel(e);
             return (
               <div className="x-st" key={s.k}>
                 <span className="x-ln" style={{ background: s.color }}>{s.line}</span><b>{s.name}</b>
                 <span className="m num">{e > 0 ? `평소보다 ${fmt(e)}명 더` : `평소보다 ${fmt(-e)}명 덜`}</span>
-                <span className={'x-pill l' + l}>{STL[l]}</span>
+                {l === 2 || e <= 0 ? <span className={'x-pill l' + l}>{STL[l]}</span> : null}
               </div>
             );
           })}

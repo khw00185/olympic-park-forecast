@@ -153,6 +153,18 @@ for k, s in board.items():
     ex = [s[d] - st.median(g[dtp(d)]) for d in va if cls(d) == 'dome']
     stx[k] = dict(extra=round(st.median(ex)), mean=round(st.mean(s[d] for d in va)))
 print(stx)
+# 토·일만: 돔 공연 토·일 vs 돔·핸드볼 없는 토·일(같은 요일 가운데값, 공휴일 제외). 평일 출퇴근이 섞이지 않게(v5 '어느 역으로').
+# 2026 공연 전혀 없는 토·일은 이틀뿐이라 비교일은 시간대 그림과 같은 기준(돔·핸드볼 없는 날, 소형 공연은 포함)
+stxWe = {}
+for k, s in board.items():
+    g = collections.defaultdict(list)
+    for d in va:
+        if cls(d) in ('none', 'small') and dtp(d) in ('sat', 'sun'): g[dtp(d)].append(s[d])
+    dd = [d for d in va if cls(d) == 'dome' and dtp(d) in ('sat', 'sun') and g[dtp(d)]]
+    ex = [s[d] - st.median(g[dtp(d)]) for d in dd]
+    kk = 'l5' if k == K5 else 'l9' if k == K9 else 'l8' if k == K8 else 'hs'
+    stxWe[kk] = dict(extra=round(st.median(ex)), n=len(dd), nb={w: len(v) for w, v in g.items()})
+print('stxWe', stxWe)
 # --- 빈 날 우선순위용 수요 지수: 같은 요일구분x달 돔 공연 날의 역 추가 하차(전 기간, 기준일에 보이는 자료) ---
 seen = [d for d in days if d <= cut]
 nbm = collections.defaultdict(list); dmm = collections.defaultdict(list)
@@ -240,7 +252,7 @@ pK = {d: const for d in va}; print('늘 같은 값 %.1f%% %d' % (mape(pK) * 100,
 OUT = dict(lag=LAG, base=BASE.isoformat(), cut=cut.isoformat(), T=[T1, T2],
            score=dict(n=len(va), mean=round(st.mean(op[d] for d in va)), d=mape(pD), dMae=mae(pD), b=mape(pB), bMae=mae(pB), w=mape(pW), wMae=mae(pW), k=mape(pK), kMae=mae(pK), cov=cov, covN=n, chu=chu, domeCov=dcov, domeCovN=dn, bycls=bycls, bymon=bymon, week=mape(pD8), domeHol=dict(n=len(hdm), d=mape(pD, hdm), w=mape(pW, hdm)), domeNon=dict(n=len(nh), d=mape(pD, nh), w=mape(pW, nh)),
                      mults={k: [round(st.median(cl[('dome', k)]), 2), len(cl[('dome', k)])] for k in ('wd', 'fri', 'sat', 'sun', 'hol')}),
-           forecast=fc, cal=cal, daily=daily, spikes=spikes, post=post, stx={('l5' if k == K5 else 'l9' if k == K9 else 'l8' if k == K8 else 'hs'): v for k, v in stx.items()},
+           forecast=fc, cal=cal, daily=daily, spikes=spikes, post=post, stxWe=stxWe, stx={('l5' if k == K5 else 'l9' if k == K9 else 'l8' if k == K8 else 'hs'): v for k, v in stx.items()},
            demand=dem, demTab=demtab, demMax=mx, hol26=sorted(d.isoformat() for d in HOL if d.year == 2026), hourly=hourly, swim=swim, swimN=nsw, swimMon=msw, spc=spc, spcN=nsp, spcMon=msp, weather=weather, notices=notices, park=park,
            mult=1)
 PUB.mkdir(exist_ok=True)

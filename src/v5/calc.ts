@@ -77,14 +77,17 @@ export function lawnsOpen(X: V5, iso: string) {
   return X.lawn.rows.filter((r) => { if (r.always) return true; const m = r.rng.match(/(\d\d-\d\d)\s*~\s*(\d\d-\d\d)/); return !!m && md >= m[1] && md <= m[2]; });
 }
 
-/** 공연 날 역별 하루 타는 사람(2026, 공연 없는 날 대비 더/덜): data-v2 stx */
+/** 돔 공연 토·일 역별 하루 타는 사람(2026, 돔·핸드볼 없는 토·일 대비): data-v2 stxWe */
 export const STN = [
   { k: 'l8', line: '8', name: '몽촌토성', color: '#E6186C' },
   { k: 'hs', line: '9', name: '한성백제', color: '#A8926A' },
-  { k: 'l5', line: '5', name: '올림픽공원', color: '#8B50A4' },
-  { k: 'l9', line: '9', name: '올림픽공원', color: '#A8926A' },
+  { k: 'l5', line: '5', name: '올림픽공원 5호선', color: '#8B50A4' },
+  { k: 'l9', line: '9', name: '올림픽공원 9호선', color: '#A8926A' },
 ] as const;
+/** 줄어들면 여유, 2,000명 미만 늘면 보통, 그 이상 붐빔. 늘어난 역에는 '여유'를 붙이지 않는다 */
 export const stnLevel = (extra: number): L3 => (extra <= 0 ? 0 : extra < 2000 ? 1 : 2);
+/** 몽촌토성(8호선)이 5호선보다 확실히 덜 늘어나나(절반 미만) */
+export const calm8 = (V: V2) => V.stxWe.l8.extra < V.stxWe.l5.extra / 2;
 export const STL = ['여유', '보통', '붐빔'] as const;
 
 export const nextMonth = (iso: string) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
