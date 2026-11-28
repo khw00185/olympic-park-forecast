@@ -3,6 +3,7 @@ name: keycheck
 on:
   workflow_dispatch:
     inputs:
+      scan: { description: '공사 API 4개 내용 훑기(필드·연도 분포)', type: boolean, default: false }
       samples: { description: '첫·마지막 쪽 3행 값 찍기(공개 자료)', type: boolean, default: false }
 permissions:
   contents: read
@@ -22,4 +23,5 @@ jobs:
           DATA_GO_KR_KEY_MEMBERS: ${{ secrets.DATA_GO_KR_KEY_MEMBERS }}
           DATA_GO_KR_KEY_WEATHER: ${{ secrets.DATA_GO_KR_KEY_WEATHER }}
           KEYCHECK_SAMPLES: ${{ inputs.samples && '1' || '' }}
-        run: python -I scripts/check_keys.py
+          KEYCHECK_SCAN: ${{ inputs.scan && '1' || '' }}
+        run: python -I scripts/check_keys.py && if [ -n "$KEYCHECK_SCAN" ]; then python -I scripts/scan_apis.py; fi
