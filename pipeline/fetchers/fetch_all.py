@@ -162,7 +162,7 @@ def parse_weather(rows, nx, ny, bd, bt):
     days = []
     for d, hrs in sorted(by.items()):
         day = [hrs[h] for h in sorted(hrs) if 9 <= h <= 21]   # 공원에 있을 낮 시간
-        if not day: continue
+        if len(day) < 13: continue          # 9~21시가 다 들어 있는 날만(발표 범위 끝 날은 일부 시각만 있어 최저·최고가 틀림)
         tmp = [float(x['TMP']) for x in hrs.values() if x.get('TMP')]
         tmn = next((float(x['TMN']) for x in hrs.values() if x.get('TMN')), min(tmp) if tmp else None)
         tmx = next((float(x['TMX']) for x in hrs.values() if x.get('TMX')), max(tmp) if tmp else None)
@@ -206,7 +206,8 @@ def fetch(num, key):
     for old in OUT.glob(f'{num}.*'):
         if old.suffix not in ('.json', '.tmp'): old.unlink()          # 예전 원본(xml) 정리
     os.replace(tmp, OUT / f'{num}.json')           # 검증·파싱을 통과한 뒤에만 last-good 교체
-    usable = len(data['rows']) if num == '3037877' else len(data['days']) if num == 'weather' else len(data.get('values', [])) if 'values' in data else 0
+    # usable: 공연정보는 오늘(한국 시간) 이후 날짜 행 수, 기상청은 하루 전체가 있는 날 수, 통계는 숫자 칸 수
+    usable = sum(r['date'] >= kst_now().date().isoformat() for r in data['rows']) if num == '3037877' else len(data['days']) if num == 'weather' else len(data.get('values', [])) if 'values' in data else 0
     st.update(ok=True, last_ok=st['last_try'], rows=len(rows), total=data.get('total', len(rows)), latest=latest, usable=usable); return st
 
 
