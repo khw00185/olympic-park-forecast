@@ -71,7 +71,7 @@ export const VNAV: NavItem[] = [
 
 /** 운영자 화면 틀: 넓으면 옆 메뉴, 좁으면 아래 메뉴 4칸 */
 export const ONAV: NavItem[] = [
-  { to: '/', label: '알림판', icon: 'board', end: true },
+  { to: '/board', label: '알림판', icon: 'board' },
   { to: '/calendar', label: '달력', icon: 'cal' },
   { to: '/review', label: '결과', icon: 'result' },
   { to: '/score', label: '오차', icon: 'target' },

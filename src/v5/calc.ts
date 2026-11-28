@@ -1,0 +1,93 @@
+// v5 화면 계산. 자료: public/v5.json(시간대 사람 수·강좌·잔디시설) + data-v2.js(예보 날짜·일정·역 자료).
+// 시간대는 사람 수(명/시간)만 쓴다. 배수는 만들지 않는다.
+import type { V2, FcDay, Ev } from '../data';
+import { sortEv, shortTitle } from '../logic';
+
+export interface Prof { n: number; off: number[]; on: number[] }
+export interface Course { k: string; n: string; t: string; cap: number; w: string; who: string; won: number; m?: string }
+export interface V5 {
+  hourly: { hours: number[]; years: string; src: string; g: Record<'we' | 'hol' | 'wd', Record<string, Prof>> };
+  courses: { pool: { src: string; link: string; months: Record<string, Course[]> }; center: { src: string; month: string; rows: Course[] } };
+  lawn: { src: string; rows: { n: string; rng: string; always: boolean; link: string }[]; closed: { n: string; rng: string } | null };
+}
+
+export const SHOW_H = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+/** 한 시간에 올림픽공원역(5호선)에서 내리는 사람: 300명 미만 한산, 500명 미만 보통, 그 이상 붐빔 */
+export const CUT = [300, 500];
+export const LVN = ['한산', '보통', '붐빔'] as const;
+export type L3 = 0 | 1 | 2;
+export const lv = (v: number): L3 => (v < CUT[0] ? 0 : v < CUT[1] ? 1 : 2);
+
+const GN = { we: '토·일', hol: '평일 공휴일', wd: '평일' } as const;
+export const grpOf = (d: FcDay): 'we' | 'hol' | 'wd' => (d.dt === 'sat' || d.dt === 'sun' ? 'we' : d.dt === 'hol' ? 'hol' : 'wd');
+export const hh = (t: string) => (t ? parseInt(t.slice(0, 2), 10) : NaN);
+export const mins = (t: string) => (t ? parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5) || '0', 10) : NaN);
+export const domeOf = (d: FcDay) => sortEv(d.ev.filter((e) => e.v === 'dome'))[0];
+
+export interface DayP { off: number[]; on: number[]; n: number; label: string; base: Prof | null; baseN: number; dome: Ev | undefined; start: number | null }
+
+/** 그날 쓸 시간대 묶음: 같은 요일구분에서 돔 공연 시작 시각이 같은 날(10일 이상) > 돔 공연 날 전체 > 돔·핸드볼 없는 날 */
+export function dayProf(X: V5, d: FcDay): DayP | null {
+  const H = X.hourly; const gk = grpOf(d); let g = H.g[gk]; let gname: string = GN[gk];
+  const dome = domeOf(d); const start = dome ? hh(dome.t) : null;
+  if (dome && !g.dome && gk === 'hol') { g = H.g.we; gname = GN.we; }
+  const pick = (k: string) => (g[k] ? { p: g[k], k } : null);
+  const sel = dome ? (pick('dome' + String(start).padStart(2, '0')) || pick('dome')) : pick('base');
+  if (!sel) return null;
+  const base = dome ? (g.base || null) : null;
+  const what = !dome ? '돔·핸드볼 공연 없는 날' : sel.k === 'dome' ? '돔 공연 날' : `${start}시 시작 돔 공연 날`;
+  return { off: sel.p.off, on: sel.p.on, n: sel.p.n, label: `${H.years} ${gname} 중 ${what} ${sel.p.n}일 가운데값`, base, baseN: base ? base.n : 0, dome, start };
+}
+export const at = (X: V5, arr: number[], h: number) => arr[X.hourly.hours.indexOf(h)] ?? 0;
+
+/** 일정 칩: 시작 1시간 전 한 시간 동안 내리는 사람으로 정한 붐빔 */
+export function evLevel(X: V5, P: DayP, e: Ev): { h: number; v: number; l: L3 } | null {
+  const m = mins(e.t); if (Number.isNaN(m)) return null;
+  const h = Math.floor((m - 60) / 60); if (h < X.hourly.hours[0]) return null;
+  const v = at(X, P.off, h); return { h, v, l: lv(v) };
+}
+
+/** 붐비는 시간 덩어리(가장 많은 시각을 포함하는 '붐빔' 연속 구간), 한산한 아침(10시부터 이어지는 '한산') */
+export function peakRun(X: V5, arr: number[]) {
+  const vs = SHOW_H.map((h) => at(X, arr, h)); const mx = Math.max(...vs); const i = vs.indexOf(mx);
+  let a = i, b = i;
+  if (lv(mx) === 2) { while (a > 0 && lv(vs[a - 1]) === 2) a--; while (b < vs.length - 1 && lv(vs[b + 1]) === 2) b++; }
+  return { from: SHOW_H[a], to: SHOW_H[b], max: mx, at: SHOW_H[i], busy: lv(mx) === 2 };
+}
+export function quietUntil(X: V5, arr: number[]): number | null {
+  let k = 0; while (k < SHOW_H.length && lv(at(X, arr, SHOW_H[k])) === 0) k++;
+  return k === 0 ? null : SHOW_H[k] ?? null;
+}
+export const rng = (a: number, b: number) => (a === b ? `${a}시` : `${a}~${b}시`);
+
+/** 일정 분류: 88잔디마당 등 야외에서 제목에 축제·페스티벌이 있으면 축제, 나머지는 공연 */
+export const kindOf = (e: Ev) => (/페스티벌|축제|festival/i.test(e.title) ? '축제' : '공연');
+export const nice = (e: Ev) => shortTitle(e.title);
+/** 같은 일정이 다음 날에도 있나(예보·달력 자료) */
+export function alsoNext(V: V2, d: FcDay, e: Ev): boolean {
+  const nx = new Date(d.d + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
+  const iso = `${nx.getFullYear()}-${String(nx.getMonth() + 1).padStart(2, '0')}-${String(nx.getDate()).padStart(2, '0')}`;
+  const day = V.forecast.find((x) => x.d === iso) || V.cal.find((x) => x.d === iso);
+  return !!day && day.ev.some((x) => x.seq === e.seq);
+}
+
+/** 그날 열려 있는 잔디시설(15143220 개방 기간) */
+export function lawnsOpen(X: V5, iso: string) {
+  const md = iso.slice(5);
+  return X.lawn.rows.filter((r) => { if (r.always) return true; const m = r.rng.match(/(\d\d-\d\d)\s*~\s*(\d\d-\d\d)/); return !!m && md >= m[1] && md <= m[2]; });
+}
+
+/** 공연 날 역별 하루 타는 사람(2026, 공연 없는 날 대비 더/덜): data-v2 stx */
+export const STN = [
+  { k: 'l8', line: '8', name: '몽촌토성', color: '#E6186C' },
+  { k: 'hs', line: '9', name: '한성백제', color: '#A8926A' },
+  { k: 'l5', line: '5', name: '올림픽공원', color: '#8B50A4' },
+  { k: 'l9', line: '9', name: '올림픽공원', color: '#A8926A' },
+] as const;
+export const stnLevel = (extra: number): L3 => (extra <= 0 ? 0 : extra < 2000 ? 1 : 2);
+export const STL = ['여유', '보통', '붐빔'] as const;
+
+export const nextMonth = (iso: string) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
+export const won = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}만원` : `${n.toLocaleString('ko-KR')}원`);
+export const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
+export const longDate = (d: FcDay) => `${+d.d.slice(5, 7)}월 ${+d.d.slice(8)}일 ${d.wd}`;
