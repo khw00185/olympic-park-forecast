@@ -8,6 +8,17 @@ IN = R / 'inputs'
 out = {'hourly': json.loads((IN / 'hourly_v5.json').read_text(encoding='utf-8')),
        'courses': json.loads((IN / 'courses_v5.json').read_text(encoding='utf-8')),
        'lawn': json.loads((IN / 'lawn_15143220.json').read_text(encoding='utf-8'))}
+# 9호선(OA-12252 월별 시간대 합계, fetchers/fetch_seoul9.py 가 키 있을 때 받음): 시간마다 9호선/5호선 비율.
+# 일별 자료가 아니라 돔 공연 날만 따로 못 나누므로, 화면은 5호선 가운데값에 (1+비율)을 곱한 추정으로 더한다. 파일이 없으면 r9 없음(5호선만).
+S9 = IN / 'seoul_hourly_op'
+rows9 = [r for f in sorted(S9.glob('*.json')) for r in json.loads(f.read_text(encoding='utf-8'))] if S9.exists() else []
+mm = sorted({r['mm'] for r in rows9 if r['line'] == '9'} & {r['mm'] for r in rows9 if r['line'] == '5'})
+if mm:
+    hrs = out['hourly']['hours']
+    def tot(line, k, h): return sum(r[k][h] for r in rows9 if r['line'] == line and r['mm'] in mm)
+    out['hourly']['r9'] = dict(on=[round(tot('9', 'on', h) / max(1, tot('5', 'on', h)), 3) for h in hrs], off=[round(tot('9', 'off', h) / max(1, tot('5', 'off', h)), 3) for h in hrs],
+                               months=len(mm), first=mm[0], last=mm[-1], src='서울 열린데이터 지하철 호선별 역별 시간대별 승하차(OA-12252) 올림픽공원역 9호선/5호선 월 합계 비율')
+    print('r9', out['hourly']['r9'])
 dst = R.parent / 'public' / 'v5.json'
 tmp = dst.with_name(dst.name + '.tmp')
 tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='')

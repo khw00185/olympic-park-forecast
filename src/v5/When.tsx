@@ -1,6 +1,6 @@
 import { useApp } from '../ui/shell';
 import { Shell, DayChips, useDay, useV5, Place } from './shell';
-import { CUT, dayProf, SHOW_H, at, lv, peakRun, quietUntil, rng, STN, stnLevel, STL, fmt, longDate, type V5, type DayP } from './calc';
+import { CUT, dayProf, SHOW_H, at, lv, peakRun, quietUntil, rng, STN, stnLevel, STL, fmt, longDate, type V5, type DayP, opName, r9Note } from './calc';
 
 const COL = ['#1E7A55', '#9AA1AD', '#E2672B'];
 
@@ -37,7 +37,7 @@ export default function When() {
   const tag = P.dome ? `돔 ${P.start}시 공연 있는 날` : d.ev.length ? '돔 공연 없는 날' : '공연 없는 날';
   return (
     <Shell title="언제 갈까" foot={<>
-      그래프: 올림픽공원역(5호선) 시간별 내리는 사람, {P.label}{P.base && <> · 가로선은 같은 요일구분 돔·핸드볼 없는 날 {P.baseN}일 가운데값</>}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921). 9호선은 시간대 자료가 없어 빠져 있어요.
+      그래프: {opName(X)} 시간별 내리는 사람, {P.label}{P.base && <> · 가로선은 같은 요일구분 돔·핸드볼 없는 날 {P.baseN}일 가운데값</>}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921). {r9Note(X)}
       {P.dome && <><br />역: 서울 열린데이터 역별 승하차(OA-12914) 2026, 돔 공연 토·일 {V.stxWe.l5.n}일의 하루 타는 사람을 같은 요일 돔·핸드볼 없는 토·일(토 {V.stxWe.l5.nb.sat ?? 0}일·일 {V.stxWe.l5.nb.sun ?? 0}일, 비교일이 적어 흔들릴 수 있음) 가운데값과 비교.</>}
     </>}>
       <div className="x-top"><Place>{longDate(d)} · {tag}</Place><DayChips /></div>
@@ -46,7 +46,7 @@ export default function When() {
         {pk.busy ? <><em>{rng(pk.from, pk.to)}</em>가 제일 붐벼요</> : <>제일 많은 때도 <span className="g">{pk.at}시 {fmt(pk.max)}명</span></>}
       </div>
       <div className="x-card">
-        <div className="x-cap">올림픽공원역(5호선) 내리는 사람 · 한 시간</div>
+        <div className="x-cap">{opName(X)} 내리는 사람 · 한 시간</div>
         <HourBars X={X} P={P} />
         <div className="x-lg">
           <span><i style={{ background: COL[0] }} />{CUT[0]}명 미만</span><span><i style={{ background: COL[1] }} />{CUT[0]}~{CUT[1] - 1}</span><span><i style={{ background: COL[2] }} />{CUT[1]}명 이상</span>

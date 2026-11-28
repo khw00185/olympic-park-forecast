@@ -3,7 +3,7 @@ import { usePageTitle } from '../ui/shell';
 import { sortEv } from '../logic';
 import { DayChips, useDay, useV5 } from './shell';
 import { HourBars } from './When';
-import { ret8, retHour, retPair, walkLine, walkSrc, dayProf, at, fmt, sg, longDate, nice, kindOf, rng, type V5, type DayP } from './calc';
+import { ret8, retHour, retPair, walkLine, walkSrc, dayProf, at, fmt, sg, longDate, nice, kindOf, rng, type V5, type DayP, opName, opLines, r9Note } from './calc';
 
 /** 돔 공연 날 평소(같은 요일구분 돔·핸드볼 없는 날)보다 더 내리는/타는 사람 */
 function extra(X: V5, P: DayP) {
@@ -51,7 +51,7 @@ export default function Ops() {
       </div>
       {E && P ? <>
         <div className="x-card">
-          <div className="x-cap">평소보다 더 내리는 사람 (올림픽공원역 5호선)</div>
+          <div className="x-cap">평소보다 더 내리는 사람 (올림픽공원역 {opLines(X)})</div>
           <div style={{ marginTop: 6 }}><span className="x-big num" style={{ fontSize: 36 }}>+{fmt(E.arrSum)}</span><span style={{ fontSize: 14, color: 'var(--sub)', fontWeight: 700 }}> 명 · {rng(E.a, E.b)}</span></div>
           <div style={{ fontSize: 11, color: 'var(--mute)', fontWeight: 600, marginTop: 4 }}>{nice(P.dome!)} {P.dome!.t} · {X.hourly.years} 가운데값 · 해마다 차이 큼</div>
           <ExtraBars E={E} />
@@ -64,17 +64,17 @@ export default function Ops() {
           </div></div>
           <div className="x-sug"><div className="when num" style={{ color: 'var(--orange)' }}>{E.ret}시</div><div className="what">
             <b>{E.ret}시 올림픽공원역 5호선 승강장 쪽 안내 인력</b>
-            <span>귀가 몰림(공연 시작+3시간) · 평소보다 더 타는 사람<br />{R8 ? retPair(E.ret, E.retV, R8.d8) : `5호선 +${fmt(E.retV)}명 · ${walkLine}`}</span>
+            <span>귀가 몰림(공연 시작+3시간) · 평소보다 더 타는 사람<br />{R8 ? retPair(E.ret, E.retV, R8.d8, opLines(X)) : `${opLines(X)} +${fmt(E.retV)}명 · ${walkLine}`}</span>
           </div></div>
         </div>
       </> : P ? (
         <div className="x-card">
-          <div className="x-cap">올림픽공원역(5호선) 내리는 사람 · 한 시간</div>
+          <div className="x-cap">{opName(X)} 내리는 사람 · 한 시간</div>
           <HourBars X={X} P={P} />
         </div>
       ) : <div className="x-empty"><b>이날 시간대 자료가 없어요</b></div>}
       <div className="x-opsnav"><Link to="/board">알림판</Link><Link to="/calendar">달력</Link><Link to="/review">공연 날 결과</Link><Link to="/score">예측 오차</Link><Link to="/menu">더보기</Link></div>
-      <p className="v5foot">{E && P && <>+{fmt(E.arrSum)} = {rng(E.a, E.b)} 올림픽공원역 5호선 내리는 사람 합계, +{fmt(E.retV)} = {E.ret}시 한 시간 5호선 타는 사람{R8 ? `, ${sg(R8.d8)} = 같은 ${E.ret}시 몽촌토성 8호선 타는 사람` : ''}, 모두 {P.dome!.t} 시작 돔 공연 날 − 비교일. </>}서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921) 올림픽공원역 5호선·몽촌토성역 8호선. {walkSrc} {P?.label}{P?.base ? ` − 같은 요일구분 돔·핸드볼 없는 날 ${P.baseN}일 가운데값` : ''}. 9호선은 시간대 자료가 없어 빠져 실제는 더 많음. 일정: 올림픽공원 공연정보.</p>
+      <p className="v5foot">{E && P && <>+{fmt(E.arrSum)} = {rng(E.a, E.b)} 올림픽공원역 {opLines(X)} 내리는 사람 합계, +{fmt(E.retV)} = {E.ret}시 한 시간 {opLines(X)} 타는 사람{R8 ? `, ${sg(R8.d8)} = 같은 ${E.ret}시 몽촌토성 8호선 타는 사람` : ''}, 모두 {P.dome!.t} 시작 돔 공연 날 − 비교일. </>}서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921) 올림픽공원역 5호선·몽촌토성역 8호선. {walkSrc} {P?.label}{P?.base ? ` − 같은 요일구분 돔·핸드볼 없는 날 ${P.baseN}일 가운데값` : ''}. {r9Note(X)} 일정: 올림픽공원 공연정보.</p>
     </div></div>
   );
 }

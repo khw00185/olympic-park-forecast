@@ -3,7 +3,7 @@ import { useApp } from '../ui/shell';
 import { sortEv, todayKST, addDays, dayAt } from '../logic';
 import type { Ev } from '../data';
 import { Shell, DayChips, useDay, useV5, Lv, Svg, Link } from './shell';
-import { dayProf, evLevel, kindOf, nice, alsoNext, lawnsOpen, LVN, CUT, longDate, peakRun, rng } from './calc';
+import { dayProf, evLevel, kindOf, nice, alsoNext, lawnsOpen, LVN, CUT, longDate, peakRun, rng, opName } from './calc';
 import { SITE } from '../ui/shell';
 
 const IC = {
@@ -33,7 +33,7 @@ export default function Today() {
 
   return (
     <Shell title="오늘 공원에서 할 것" doc={`${SITE.name} - 오늘 올림픽공원에서 할 것`} foot={<>
-      칩: 일정 시작 1시간 전 한 시간 동안 올림픽공원역(5호선)에서 내리는 사람 · {CUT[0]}명 미만 한산, {CUT[1]}명 이상 붐빔{P && <> · {P.label}</>}<br />
+      칩: 일정 시작 1시간 전 한 시간 동안 {opName(X)}에서 내리는 사람 · {CUT[0]}명 미만 한산, {CUT[1]}명 이상 붐빔{P && <> · {P.label}</>}<br />
       일정: 국민체육진흥공단 올림픽공원 공연정보(월별 공개 목록) · 잔디마당: 잔디시설정보(15143220) · 역 정보는 '언제 갈까'
     </>}>
       <div className="x-top">

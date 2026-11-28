@@ -7,8 +7,9 @@ PATTERNS = {
     'Anthropic 키': r'sk-ant-[A-Za-z0-9_\-]{20,}', 'OpenAI류 키': r'sk-[A-Za-z0-9]{32,}', 'GitHub 토큰': r'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}',
     'AWS 키': r'AKIA[0-9A-Z]{16}', 'Google 키': r'AIza[0-9A-Za-z_\-]{35}', 'Cloudflare 토큰 대입': r'(?i)cloudflare[_-]?(api[_-]?)?token\s*[=:]\s*["\']?[A-Za-z0-9_\-]{30,}',
     '개인키': r'-----BEGIN [A-Z ]*PRIVATE KEY-----',
-    '키 대입(값 40자+)': r'(?i)\b(service[_-]?key|api[_-]?key|secret|DATA_GO_KR_KEY|ANTHROPIC_API_KEY)\b["\']?\s*[=:]\s*["\']?[A-Za-z0-9%+/=_\-]{40,}',
+    '키 대입(값 40자+)': r'(?i)\b(service[_-]?key|api[_-]?key|secret|DATA_GO_KR_KEY|SEOUL_DATA_KEY|ANTHROPIC_API_KEY)\b["\']?\s*[=:]\s*["\']?[A-Za-z0-9%+/=_\-]{40,}',
     'data.go.kr 키 쿼리': r'(?i)serviceKey=[A-Za-z0-9%+/=]{30,}',
+    '서울 열린데이터 키 주소': r'openapi\.seoul\.go\.kr:8088/(?!sample/)(?!\{)[A-Za-z0-9]{20,}/',
 }
 FORBID = ['data/raw/*', '*/data/raw/*', '*.env', '.env', '.env.*', '*.pem', '*.key', '*.p12', '.dev.vars', 'secrets/*']
 SKIP_SELF = {'scripts/check_secrets.py'}   # 이 파일의 정규식 자체는 제외

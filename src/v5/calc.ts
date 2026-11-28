@@ -6,8 +6,9 @@ import { CONFIG } from '../config';
 
 export interface Prof { n: number; off: number[]; on: number[]; mcOn?: number[] }
 export interface Course { k: string; n: string; t: string; cap: number; w: string; who: string; won: number; m?: string }
+export interface R9 { on: number[]; off: number[]; months: number; first: string; last: string; src: string }
 export interface V5 {
-  hourly: { hours: number[]; years: string; src: string; g: Record<'we' | 'hol' | 'wd', Record<string, Prof>> };
+  hourly: { hours: number[]; years: string; src: string; g: Record<'we' | 'hol' | 'wd', Record<string, Prof>>; r9?: R9 };
   courses: { pool: { src: string; link: string; months: Record<string, Course[]> }; center: { src: string; month: string; rows: Course[] } };
   lawn: { src: string; rows: { n: string; rng: string; always: boolean; link: string }[]; closed: { n: string; rng: string } | null };
 }
@@ -35,17 +36,27 @@ export function dayProf(X: V5, d: FcDay): DayP | null {
   const pick = (k: string) => (g[k] ? { p: g[k], k } : null);
   const sel = dome ? (pick('dome' + String(start).padStart(2, '0')) || pick('dome')) : pick('base');
   if (!sel) return null;
-  const base = dome ? (g.base || null) : null;
+  const base0 = dome ? (g.base || null) : null;
+  // 9호선 자료(r9)가 있으면 5호선 가운데값에 시간마다 (1+9호선/5호선 비율)을 곱해 더한다(몽촌토성 mcOn 은 그대로)
+  const r9 = H.r9; const add = (a: number[], r: number[]) => (r9 ? a.map((v, i) => Math.round(v * (1 + (r[i] || 0)))) : a);
+  const p = { ...sel.p, off: add(sel.p.off, r9?.off || []), on: add(sel.p.on, r9?.on || []) };
+  const base = base0 && { ...base0, off: add(base0.off, r9?.off || []), on: add(base0.on, r9?.on || []) };
+  sel.p = p;
   const what = !dome ? '돔·핸드볼 공연 없는 날' : sel.k === 'dome' ? '돔 공연 날' : `${start}시 시작 돔 공연 날`;
   return { off: sel.p.off, on: sel.p.on, mcOn: sel.p.mcOn, n: sel.p.n, label: `${H.years} ${gname} 중 ${what} ${sel.p.n}일 가운데값`, base, baseN: base ? base.n : 0, dome, start };
 }
 export const at = (X: V5, arr: number[], h: number) => arr[X.hourly.hours.indexOf(h)] ?? 0;
+/** 올림픽공원역 이름: 9호선 자료가 붙었으면 '5·9호선' */
+export const opLines = (X: V5) => (X.hourly.r9 ? '5·9호선' : '5호선');
+export const opName = (X: V5) => `올림픽공원역(${opLines(X)})`;
+/** 9호선 각주: 붙었을 때는 추정 방법, 없을 때는 빠졌다는 안내 */
+export const r9Note = (X: V5) => (X.hourly.r9 ? `9호선은 ${X.hourly.r9.src}(${X.hourly.r9.first.slice(0, 4)}.${X.hourly.r9.first.slice(4)}~${X.hourly.r9.last.slice(0, 4)}.${X.hourly.r9.last.slice(4)}, ${X.hourly.r9.months}개월)를 5호선 숫자에 곱해 더한 추정이에요(월 합계라 돔 공연 날만 따로 못 나눔).` : '9호선은 시간대 자료가 없어 빠져 있어요.');
 /** 귀가 시각: 돔 공연 시작 + 3시간(2025 검증에서 5호선 승차가 가장 몰린 시각 규칙, 40일 중 28일 정확·40일 모두 1시간 안쪽). 23시를 넘지 않음 */
 /** KSPO DOME에서 역까지 걸어서(OpenStreetMap 도보 경로, routing.openstreetmap.de, 2026-11-28 1회씩 측정. 돔 건물 지점 기준이라 출구에 따라 다름) */
 export const WALK = CONFIG.WALK;
 export const walkLine = `도보: 몽촌토성역(8호선) 약 ${WALK.mc.min}분(${WALK.mc.km}km) · 올림픽공원역(5·9호선) 약 ${WALK.op.min}분(${WALK.op.km}km)`;
 /** 귀가 시각 두 역 나란히(권유 없이 숫자만): '<시>시 5호선 +<명>명 · 도보 <분>분 / 몽촌토성 +<명>명 · 도보 <분>분' */
-export const retPair = (h: number, d5: number, d8: number) => `${h}시 5호선 ${sg(d5)}명 · 도보 ${WALK.op.min}분 / 몽촌토성 ${sg(d8)}명 · 도보 ${WALK.mc.min}분`;
+export const retPair = (h: number, d5: number, d8: number, l5 = '5호선') => `${h}시 ${l5} ${sg(d5)}명 · 도보 ${WALK.op.min}분 / 몽촌토성 ${sg(d8)}명 · 도보 ${WALK.mc.min}분`;
 export const walkSrc = 'KSPO DOME에서 역까지 도보 시간: OpenStreetMap 도보 경로(routing.openstreetmap.de) 기준, 출구·걸음에 따라 다름.';
 export const retHour = (start: number) => Math.min(23, start + CONFIG.RET_OFFSET_H);
 
