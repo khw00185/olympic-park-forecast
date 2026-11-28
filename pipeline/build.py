@@ -3,7 +3,7 @@
 # 모델은 원본 analysis/export_site_v2.py 와 같은 계산(G5 공연 규모 승수 5그룹 + 8주 보정, 자료 4일 지연). 입출력 경로만 바뀜.
 import os, csv, sys, glob, json, re, math, datetime as dt, statistics as st, collections
 sys.stdout.reconfigure(encoding='utf-8')
-BASE = dt.date.fromisoformat(os.environ.get('BASE_DATE', '2026-09-19'))   # 시연 기준일(공개 역 자료가 2026-10-31까지라 그 안에서 고름)
+BASE = dt.date.fromisoformat(os.environ.get('BASE_DATE') or json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site.config.json'), encoding='utf-8'))['exampleDate'])   # 큰 공연 날 예시 = 모델 기준일(site.config.json)
 LAG = 4
 import pathlib, os
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent; IN = HERE / 'inputs'; PUB = ROOT / 'public'
@@ -36,9 +36,7 @@ def cls(d):
     if e.get('hb'): return 'hb'
     if e.get('hall') or e.get('art') or e.get('out'): return 'small'
     return 'none'
-# 명절 연휴(설·추석, 대체 포함; 개천절·한글날 등 이어진 다른 공휴일은 제외)
-MJ = {dt.date(*a) for a in [(2024, 2, 9), (2024, 2, 10), (2024, 2, 11), (2024, 2, 12), (2024, 9, 16), (2024, 9, 17), (2024, 9, 18), (2025, 1, 27), (2025, 1, 28), (2025, 1, 29), (2025, 1, 30),
-      (2025, 10, 5), (2025, 10, 6), (2025, 10, 7), (2025, 10, 8), (2026, 2, 16), (2026, 2, 17), (2026, 2, 18), (2026, 9, 24), (2026, 9, 25), (2026, 9, 26)]}
+from holidays_kr import MJ   # 명절 연휴(설·추석, 대체 포함) 목록은 holidays_kr.py 한 곳에
 mjtag = lambda d: int(d in MJ and cls(d) != 'dome')
 tr = [d for d in days if d.year < 2026]; va = [d for d in days if d.year == 2026]
 def mk_base(train, mask=None):
@@ -117,16 +115,16 @@ def fc_day(d):
                 mj=mjtag(d), ratio=round(p / usual, 2), rlo=round(p * b[0] / usual, 2), rhi=round(p * b[1] / usual, 2),
                 lvl=LV(d), ev=evlist(d))
 fc = [fc_day(BASE + dt.timedelta(i)) for i in range(8)]
-# 화면이 진짜 오늘(한국 시간)로 열 수 있게: 2026-09-01부터 오늘+45일까지 날마다 같은 형식(일정·요일구분). 큰 공연 날 예시(BASE)도 포함.
+# 화면이 진짜 오늘(한국 시간)로 열 수 있게: 예시일이 있는 달 1일부터 오늘+45일까지 날마다 같은 형식(일정·요일구분). 큰 공연 날 예시(BASE)도 포함.
 TODAY = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
-_d = dt.date(2026, 9, 1); alld = []
+_d = BASE.replace(day=1); alld = []
 while _d <= max(TODAY, BASE) + dt.timedelta(45): alld.append(fc_day(_d)); _d += dt.timedelta(1)
 print('days', alld[0]['d'], '~', alld[-1]['d'], '오늘', TODAY, '오늘 일정', [(e['venue'], e['t'], e['title'][:20]) for e in next(x for x in alld if x['d'] == TODAY.isoformat())['ev']])
 for x in fc: print(x['d'], x['wd'], x['cls'], x['pred'], x['lo'], x['hi'], x['usual'], x['ratio'], x['lvl'], op.get(dt.date.fromisoformat(x['d'])))
-# 달력(10월 전체): 날마다 구분·예측·단계
+# 달력(기준일이 있는 달 전체): 날마다 구분·예측·단계
 cal = []
-d = dt.date(2026, 9, 1)
-while d <= dt.date(2026, 9, 30):
+d = BASE.replace(day=1); _calEnd = (d + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(1)
+while d <= _calEnd:
     if d <= cut: p = pD[d]; x = dict(d=d.isoformat(), cls=cls(d), pred=round(p), actual=op[d], lvl=LV(d), past=1, over=int(any(r['d'] == d.isoformat() and 'hi' in r and r['a'] > r['hi'] for r in daily)), hol=int(d in HOL), mj=mjtag(d), ev=evlist(d))
     else:
         y = fc_day(d); x = dict(d=d.isoformat(), cls=y['cls'], pred=y['pred'], lvl=y['lvl'], past=0, hol=int(d in HOL), mj=mjtag(d), ev=y['ev'])
@@ -186,9 +184,11 @@ def demand(d):
     v = dmm[(key, d.month)]; basis = '같은 달'
     if len(v) < 3: v = dmm[(key, 0)]; basis = '전체 달'
     return dict(d=d.isoformat(), wd=WD[d.weekday()], key=key, n=len(v), basis=basis, extra=round(st.median(v) - st.median(nbm[key])), none=round(st.median(nbm[key])))
-cand = [dt.date(2026, 9, 22), dt.date(2026, 9, 30), dt.date(2026, 10, 2), dt.date(2026, 10, 13), dt.date(2026, 10, 16), dt.date(2026, 11, 7), dt.date(2026, 11, 15), dt.date(2026, 11, 25)]
-cand = [d for d in cand if cls(d) != 'dome']   # 실제 일정(월별 공개 목록)으로 돔 공연이 잡힌 날은 빈 날 후보에서 뺀다
-dem = [demand(d) for d in cand]; mx = max(x['extra'] for x in [demand(dt.date(2026, m, dd)) for m in range(1, 13) for dd in (3, 4, 5, 6, 7, 8, 9)])
+# 빈 날 후보: 기준일 다음 날부터 70일 중 돔·핸드볼 공연이 없는 날, 수요(같은 요일구분x달 돔 날 추가 하차)가 큰 순 8일
+_pool = [BASE + dt.timedelta(i) for i in range(1, 71)]
+cand = sorted([d for d in _pool if cls(d) in ('none', 'small')], key=lambda d: (-demand(d)['extra'], d))[:8]
+cand.sort()
+dem = [demand(d) for d in cand]; mx = max(x['extra'] for x in [demand(dt.date(BASE.year, m, dd)) for m in range(1, 13) for dd in (3, 4, 5, 6, 7, 8, 9)])
 for x in dem: x['idx'] = round(100 * x['extra'] / mx); print(x)
 demtab = {}
 for key in ('off', 'fri', 'wd'):

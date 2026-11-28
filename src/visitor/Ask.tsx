@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useApp, VPage } from '../ui/shell';
 import { Card, Info, Tag, Ic } from '../ui/kit';
-import { num, md, dayOf, profileFor, peakRun, runLabel, LV } from '../logic';
+import { num, md, dayOf, profileFor, peakRun, runLabel, LV, RUSH } from '../logic';
 import type { V2 } from '../data';
 
 interface QA { q: string; a: string; s: [string, string][]; keys: RegExp }
@@ -17,8 +17,8 @@ function examples(V: V2, date: string): QA[] {
   out.push({
     q: '오늘 몇 시에 가면 덜 붐벼?', keys: /몇 ?시|시간|언제|덜/,
     a: ar ? `${md(d.d)}(${d.wd})에는 ${runLabel(ar)}에 올림픽공원역 하차가 몰립니다(가장 많은 ${ar.at}시 약 ${num(ar.max)}명). 그 앞 오전이나 몰리는 시간이 끝난 뒤가 덜 붐빕니다.`
-      : `${md(d.d)}(${d.wd})에는 한 시간 500명 넘게 몰리는 때가 없을 것으로 봅니다.`,
-    s: ar ? [[runLabel(ar), '도착 몰리는 시간(5호선 하차 500명/시간 이상)'], [`${num(d.pred)}명`, `하루 하차 예상 (80% 범위 ${num(d.lo)}~${num(d.hi)})`]] : [[`${num(d.pred)}명`, '하루 하차 예상']],
+      : `${md(d.d)}(${d.wd})에는 한 시간 ${RUSH}명 넘게 몰리는 때가 없을 것으로 봅니다.`,
+    s: ar ? [[runLabel(ar), `도착 몰리는 시간(5호선 하차 ${RUSH}명/시간 이상)`], [`${num(d.pred)}명`, `하루 하차 예상 (80% 범위 ${num(d.lo)}~${num(d.hi)})`]] : [[`${num(d.pred)}명`, '하루 하차 예상']],
   });
   out.push({
     q: '공연 끝나고 어느 역이 나아?', keys: /역|귀가|집|돌아|지하철/,

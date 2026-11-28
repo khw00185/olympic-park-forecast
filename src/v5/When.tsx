@@ -1,6 +1,6 @@
 import { useApp } from '../ui/shell';
 import { Shell, DayChips, useDay, useV5, Place } from './shell';
-import { dayProf, SHOW_H, at, lv, peakRun, quietUntil, rng, STN, stnLevel, STL, fmt, longDate, type V5, type DayP } from './calc';
+import { CUT, dayProf, SHOW_H, at, lv, peakRun, quietUntil, rng, STN, stnLevel, STL, fmt, longDate, type V5, type DayP } from './calc';
 
 const COL = ['#1E7A55', '#9AA1AD', '#E2672B'];
 
@@ -49,7 +49,7 @@ export default function When() {
         <div className="x-cap">올림픽공원역(5호선) 내리는 사람 · 한 시간</div>
         <HourBars X={X} P={P} />
         <div className="x-lg">
-          <span><i style={{ background: COL[0] }} />300명 미만</span><span><i style={{ background: COL[1] }} />300~499</span><span><i style={{ background: COL[2] }} />500명 이상</span>
+          <span><i style={{ background: COL[0] }} />{CUT[0]}명 미만</span><span><i style={{ background: COL[1] }} />{CUT[0]}~{CUT[1] - 1}</span><span><i style={{ background: COL[2] }} />{CUT[1]}명 이상</span>
           {P.base && <span><i style={{ background: '#16202E', opacity: 0.55, height: 3, verticalAlign: 3 }} />돔 공연 없는 날</span>}
         </div>
       </div>

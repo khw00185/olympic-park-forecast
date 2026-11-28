@@ -25,7 +25,7 @@ export interface Score {
 }
 export interface V2 {
   lag: number; base: string; cut: string;
-  /** 2026-09-01부터 빌드일+45일까지 날마다(일정·요일구분). 화면은 진짜 오늘(한국 시간)로 연다 */
+  /** 예시일(site.config.json exampleDate)이 있는 달 1일부터 빌드일+45일까지 날마다(일정·요일구분). 화면은 진짜 오늘(한국 시간)로 연다 */
   days?: FcDay[]; today?: string; hol26?: string[]; T: number[]; score: Score; forecast: FcDay[]; cal: CalDay[]; daily: Daily[]; spikes: Spike[]; post: Post[];
   stx: Record<'l5' | 'l8' | 'l9' | 'hs', { extra: number; mean: number }>;
   /** 토·일만: 2026 돔 공연 토·일 하루 승차 - 같은 요일 돔·핸드볼 없는 토·일 가운데값(가운데값). n=돔 날 수, nb=비교일 수 */

@@ -1,4 +1,5 @@
 import type { V2, FcDay, Ev, Lvl, Hourly } from './data';
+import { CONFIG } from './config';
 
 export const LV = ['평소', '붐빔', '매우 붐빔'] as const;
 export const LVC = ['good', 'warn', 'crit'] as const;
@@ -66,7 +67,7 @@ export function profileFor(V: V2, d: FcDay | { dt: string; ev: Ev[] }): DayProfi
   return { arr: gn('op_off_none')!, ret: gn('op_on_none')!, mcRet: gn('mc_on_none'), usualArr: null, usualRet: null, basis: `돔 공연 없는 ${weekend ? '주말' : '금요일'} ${g.nNone}일`, key: null, exact: true, start: null };
 }
 
-export const RUSH = 500; // 한 시간 500명 이상이면 '몰림'
+export const RUSH = CONFIG.RUSH; // 한 시간 이만큼 이상이면 '몰림'(src/config.ts)
 
 /** 가장 많은 시각을 포함해 500명 이상이 이어지는 구간. 없으면 null */
 export function peakRun(hours: number[], v: number[]): { from: number; to: number; max: number; at: number } | null {

@@ -1,5 +1,7 @@
 {
   "name": "올팍예보",
   "shortName": "붐빔예보",
-  "opsSuffix": "운영"
+  "opsSuffix": "운영",
+  "exampleDate": "2026-09-19",
+  "exampleDateNote": "큰 공연 날 예시 날짜(공개 역 자료가 2026-10-31까지라 그 안의 돔 공연 토요일). 예보 모델 기준일로도 쓴다(pipeline/build.py BASE)."
 }

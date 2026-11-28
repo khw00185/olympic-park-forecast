@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../ui/shell';
 import { sortEv, todayKST, addDays, dayAt } from '../logic';
 import { Shell, DayChips, useDay, useV5, Place } from './shell';
-import { ret8, retHour, retPair, walkLine, walkSrc, dayProf, at, lv, LVN, mins, nice, fmt, sg, longDate, kindOf } from './calc';
+import { CUT, ret8, retHour, retPair, walkLine, walkSrc, dayProf, at, lv, LVN, mins, nice, fmt, sg, longDate, kindOf } from './calc';
 
 /** 3. 공연 전 남는 시간: 도착 시각 고르기 → 남는 시간 → 그 사이 공원 실제 일정 → 돌아갈 때 */
 export default function Before() {
@@ -36,7 +36,7 @@ export default function Before() {
   const rv = at(X, P.on, rh); const R8 = ret8(X, P, rh); const rb = P.base ? at(X, P.base.on, rh) : null;
   return (
     <Shell title="공연 전" foot={<>
-      도착 시각 아래 색: 그 시각 한 시간 올림픽공원역(5호선) 내리는 사람(300명 미만 한산, 500명 이상 붐빔). {P.label}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921).
+      도착 시각 아래 색: 그 시각 한 시간 올림픽공원역(5호선) 내리는 사람({CUT[0]}명 미만 한산, {CUT[1]}명 이상 붐빔). {P.label}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921).
       돌아갈 때: 공연 시작+3시간인 {rh}시 한 시간 올림픽공원역 5호선 타는 사람 {fmt(rv)}명{rb !== null ? `(비교일 ${fmt(rb)}명)` : ''}, {P.label}.{R8 && <> 같은 {rh}시 평소보다 더 타는 사람: 몽촌토성 8호선 {sg(R8.d8)}명, 올림픽공원 5호선 {sg(R8.d5)}명.</>} {walkSrc} 일정: 올림픽공원 공연정보.
     </>}>
       <div className="x-top">

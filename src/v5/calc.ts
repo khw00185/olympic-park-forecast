@@ -2,6 +2,7 @@
 // 시간대는 사람 수(명/시간)만 쓴다. 배수는 만들지 않는다.
 import type { V2, FcDay, Ev } from '../data';
 import { sortEv, shortTitle, dayOf } from '../logic';
+import { CONFIG } from '../config';
 
 export interface Prof { n: number; off: number[]; on: number[]; mcOn?: number[] }
 export interface Course { k: string; n: string; t: string; cap: number; w: string; who: string; won: number; m?: string }
@@ -13,7 +14,7 @@ export interface V5 {
 
 export const SHOW_H = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 /** 한 시간에 올림픽공원역(5호선)에서 내리는 사람: 300명 미만 한산, 500명 미만 보통, 그 이상 붐빔 */
-export const CUT = [300, 500];
+export const CUT = CONFIG.CUT;
 export const LVN = ['한산', '보통', '붐빔'] as const;
 export type L3 = 0 | 1 | 2;
 export const lv = (v: number): L3 => (v < CUT[0] ? 0 : v < CUT[1] ? 1 : 2);
@@ -41,12 +42,12 @@ export function dayProf(X: V5, d: FcDay): DayP | null {
 export const at = (X: V5, arr: number[], h: number) => arr[X.hourly.hours.indexOf(h)] ?? 0;
 /** 귀가 시각: 돔 공연 시작 + 3시간(2025 검증에서 5호선 승차가 가장 몰린 시각 규칙, 40일 중 28일 정확·40일 모두 1시간 안쪽). 23시를 넘지 않음 */
 /** KSPO DOME에서 역까지 걸어서(OpenStreetMap 도보 경로, routing.openstreetmap.de, 2026-11-28 1회씩 측정. 돔 건물 지점 기준이라 출구에 따라 다름) */
-export const WALK = { mc: { min: 25, km: 1.9 }, op: { min: 10, km: 0.7 } };
+export const WALK = CONFIG.WALK;
 export const walkLine = `도보: 몽촌토성역(8호선) 약 ${WALK.mc.min}분(${WALK.mc.km}km) · 올림픽공원역(5·9호선) 약 ${WALK.op.min}분(${WALK.op.km}km)`;
-/** 귀가 시각 두 역 나란히(권유 없이 숫자만): '20시 5호선 +970명 · 도보 10분 / 몽촌토성 +28명 · 도보 25분' */
+/** 귀가 시각 두 역 나란히(권유 없이 숫자만): '<시>시 5호선 +<명>명 · 도보 <분>분 / 몽촌토성 +<명>명 · 도보 <분>분' */
 export const retPair = (h: number, d5: number, d8: number) => `${h}시 5호선 ${sg(d5)}명 · 도보 ${WALK.op.min}분 / 몽촌토성 ${sg(d8)}명 · 도보 ${WALK.mc.min}분`;
 export const walkSrc = 'KSPO DOME에서 역까지 도보 시간: OpenStreetMap 도보 경로(routing.openstreetmap.de) 기준, 출구·걸음에 따라 다름.';
-export const retHour = (start: number) => Math.min(23, start + 3);
+export const retHour = (start: number) => Math.min(23, start + CONFIG.RET_OFFSET_H);
 
 /** 일정 칩: 시작 1시간 전 한 시간 동안 내리는 사람으로 정한 붐빔 */
 export function evLevel(X: V5, P: DayP, e: Ev): { h: number; v: number; l: L3 } | null {
@@ -93,7 +94,7 @@ export const STN = [
   { k: 'l9', line: '9', name: '올림픽공원 9호선', color: '#A8926A' },
 ] as const;
 /** 줄어들면 여유, 2,000명 미만 늘면 보통, 그 이상 붐빔. 늘어난 역에는 '여유'를 붙이지 않는다 */
-export const stnLevel = (extra: number): L3 => (extra <= 0 ? 0 : extra < 2000 ? 1 : 2);
+export const stnLevel = (extra: number): L3 => (extra <= 0 ? 0 : extra < CONFIG.STN_BUSY ? 1 : 2);
 /** 귀가 시각 h 한 시간 동안 평소(같은 요일구분 돔·핸드볼 없는 날)보다 더 타는 사람: 5호선 올림픽공원 vs 8호선 몽촌토성(OA-12921 2024~25 가운데값).
  * 화면은 권유 없이 두 역 숫자와 도보 시간만 나란히 보여 준다(retPair). */
 export function ret8(X: V5, P: DayP, h: number) {
@@ -106,6 +107,6 @@ export const STL = ['여유', '보통', '붐빔'] as const;
 export const nextMonth = (iso: string) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 export const won = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}만원` : `${n.toLocaleString('ko-KR')}원`);
 export const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
-/** 부호 붙인 사람 수: +970, -1 */
+/** 부호 붙인 사람 수: +1,234 / -1 */
 export const sg = (n: number) => (n >= 0 ? '+' : '-') + fmt(Math.abs(n));
 export const longDate = (d: FcDay) => `${+d.d.slice(5, 7)}월 ${+d.d.slice(8)}일 ${d.wd}`;

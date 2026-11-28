@@ -25,13 +25,14 @@ export default function Today() {
   const dome = !!domeEv(d);
   const S = V.score;
   const park = Math.max(...Object.values(V.park.maxEv));
+  const parkWhen = (() => { const k = Object.keys(V.park.maxEv).sort()[0] || ''; return k ? `${+k.slice(0, 4)}년 ${+k.slice(5, 7)}월` : ''; })();
   const info = (
     <Info>
       <b>{LV[d.lvl]}</b> = 올림픽공원역 하루 하차 예상 {num(d.pred)}명 (80% 범위 {num(d.lo)}~{num(d.hi)}명)<br />
       {d.ratio}배 = 예상 ÷ 기준 {num(d.usual)}명. 기준 = 2024~25년 같은 달 {usualName(d.dt)}(공연·행사 없는 날) 하차 가운데값에 최근 8주 보정<br />
       예보 평균 오차 {pct(S.d)}% (지난 {S.n}일)<br />
       {p && <>시간대 = {p.basis}의 가운데값(5호선 올림픽공원역){!p.exact && ` · 오늘 시작 ${p.start}시와 가장 가까운 자료`}<br /></>}
-      주차 = 실시간 자료 연결 전(참고: 2024년 7월 행사 날 최대 {num(park)}대, 예보 아님)
+      주차 = 실시간 자료 연결 전(참고: {parkWhen} 행사 날 최대 {num(park)}대, 예보 아님)
     </Info>
   );
   return (
@@ -54,7 +55,7 @@ export default function Today() {
 
         <div className="two">
           <Card className="a-stn" to="/return" title="지하철" icon="train"><StationMap V={V} dome={dome} /></Card>
-          <Card className="a-park" title="주차" icon="parking" info={<Info label="주차 자세히">실시간 주차 자료 연결 뒤 켭니다.<br />참고: 2024년 7월 행사 날 동시 주차 최대 {num(park)}대, 다른 날 최대 {num(V.park.maxOther)}대 — <b>참고, 예보 아님</b></Info>}>
+          <Card className="a-park" title="주차" icon="parking" info={<Info label="주차 자세히">실시간 주차 자료 연결 뒤 켭니다.<br />참고: {parkWhen} 행사 날 동시 주차 최대 {num(park)}대, 다른 날 최대 {num(V.park.maxOther)}대 — <b>참고, 예보 아님</b></Info>}>
             <div className="pk off"><div className="pkbar"><i /></div><Tag>준비 중</Tag></div>
           </Card>
         </div>

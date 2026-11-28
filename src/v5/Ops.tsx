@@ -53,7 +53,7 @@ export default function Ops() {
         <div className="x-card">
           <div className="x-cap">평소보다 더 내리는 사람 (올림픽공원역 5호선)</div>
           <div style={{ marginTop: 6 }}><span className="x-big num" style={{ fontSize: 36 }}>+{fmt(E.arrSum)}</span><span style={{ fontSize: 14, color: 'var(--sub)', fontWeight: 700 }}> 명 · {rng(E.a, E.b)}</span></div>
-          <div style={{ fontSize: 11, color: 'var(--mute)', fontWeight: 600, marginTop: 4 }}>{nice(P.dome!)} {P.dome!.t} · 2024~25 가운데값 · 해마다 차이 큼</div>
+          <div style={{ fontSize: 11, color: 'var(--mute)', fontWeight: 600, marginTop: 4 }}>{nice(P.dome!)} {P.dome!.t} · {X.hourly.years} 가운데값 · 해마다 차이 큼</div>
           <ExtraBars E={E} />
         </div>
         <div className="x-card" style={{ padding: '14px 18px' }}>

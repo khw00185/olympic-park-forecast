@@ -1,7 +1,7 @@
 import { useApp, VPage } from '../ui/shell';
 import { Card, Info, Ic, Tag } from '../ui/kit';
 import { HourBars } from '../ui/charts';
-import { num, profileFor, peakRun, runLabel, dayOf, domeEv, venueOf } from '../logic';
+import { num, profileFor, peakRun, runLabel, dayOf, domeEv, venueOf, RUSH } from '../logic';
 
 export default function Hours() {
   const { V, date } = useApp();
@@ -19,8 +19,8 @@ export default function Hours() {
     <Info>
       단위: 한 시간에 역에서 내리거나(도착) 타는(귀가) 사람 수, <b>5호선 올림픽공원역 기준</b>(9호선 시간대 자료 없음).<br />
       막대 = {p.basis}의 가운데값(2025년){!p.exact && ` · 오늘 시작 ${p.start}시와 가장 가까운 자료`}.<br />
-      {p.usualArr && <>점선 = 돔 공연 없는 주말 {g.nNone}일({g.years || '2024~2025'}). 막대와 기준 해가 다릅니다.<br /></>}
-      진한 막대 = 한 시간 500명 이상.<br />
+      {p.usualArr && <>점선 = 돔 공연 없는 주말 {g.nNone}일{g.years ? `(${g.years})` : ''}. 막대와 기준 해가 다릅니다.<br /></>}
+      진한 막대 = 한 시간 {RUSH}명 이상.<br />
       {p.peakLo !== undefined && rr && <>귀가 {rr.at}시 승차는 날마다 차이가 큽니다(80% 범위 {num(p.peakLo)}~{num(p.peakHi!)}명). 도착이 낮 행사와 겹치면 더 이를 수 있습니다.</>}
     </Info>
   );

@@ -4,6 +4,7 @@ import { useApp, usePageTitle } from '../ui/shell';
 import { Loading } from '../ui/kit';
 import type { FcDay } from '../data';
 import { dayAt, todayKST, addDays } from '../logic';
+import { CONFIG } from '../config';
 import type { V5 } from './calc';
 import './v5.css';
 
@@ -59,7 +60,7 @@ export function Shell({ title, children, foot, doc }: { title: string; children:
 }
 
 /** 날짜 칩: 오늘(한국 시간)부터 8일, 일정 있는 날은 점 + 큰 공연 날 예시(시연 기준일) 버튼 하나 */
-export function DayChips({ max = 8 }: { max?: number }) {
+export function DayChips({ max = CONFIG.DAY_CHIPS }: { max?: number }) {
   const { V, date, setDate } = useApp(); const days = useWeek(max); const t = todayKST();
   const ex = V.base && !days.some((d) => d.d === V.base) ? V.base : null;
   return (<>
