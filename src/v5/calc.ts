@@ -40,6 +40,10 @@ export function dayProf(X: V5, d: FcDay): DayP | null {
 }
 export const at = (X: V5, arr: number[], h: number) => arr[X.hourly.hours.indexOf(h)] ?? 0;
 /** 귀가 시각: 돔 공연 시작 + 3시간(2025 검증에서 5호선 승차가 가장 몰린 시각 규칙, 40일 중 28일 정확·40일 모두 1시간 안쪽). 23시를 넘지 않음 */
+/** KSPO DOME에서 역까지 걸어서(OpenStreetMap 도보 경로, routing.openstreetmap.de, 2026-11-28 1회씩 측정. 돔 건물 지점 기준이라 출구에 따라 다름) */
+export const WALK = { mc: { min: 25, km: 1.9 }, op: { min: 10, km: 0.7 } };
+export const walkLine = `도보: 몽촌토성역(8호선) 약 ${WALK.mc.min}분(${WALK.mc.km}km) · 올림픽공원역(5·9호선) 약 ${WALK.op.min}분(${WALK.op.km}km)`;
+export const walkSrc = 'KSPO DOME에서 역까지 도보 시간: OpenStreetMap 도보 경로(routing.openstreetmap.de) 기준, 출구·걸음에 따라 다름.';
 export const retHour = (start: number) => Math.min(23, start + 3);
 
 /** 일정 칩: 시작 1시간 전 한 시간 동안 내리는 사람으로 정한 붐빔 */
