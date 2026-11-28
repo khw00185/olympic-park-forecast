@@ -19,6 +19,12 @@ if mm:
     out['hourly']['r9'] = dict(on=[round(tot('9', 'on', h) / max(1, tot('5', 'on', h)), 3) for h in hrs], off=[round(tot('9', 'off', h) / max(1, tot('5', 'off', h)), 3) for h in hrs],
                                months=len(mm), first=mm[0], last=mm[-1], src='서울 열린데이터 지하철 호선별 역별 시간대별 승하차(OA-12252) 올림픽공원역 9호선/5호선 월 합계 비율')
     print('r9', out['hourly']['r9'])
+# 기상청 단기예보(fetchers/fetch_all.py -> last_good/weather.json): 올림픽공원 격자 날별 하늘·기온·강수확률. 없으면 칸을 안 보임.
+WX = R / 'last_good' / 'weather.json'
+if WX.exists():
+    w = json.loads(WX.read_text(encoding='utf-8'))
+    out['weather'] = {k: w[k] for k in ('nx', 'ny', 'base', 'days', 'src', 'grid_src')}
+    print('weather', w['base'], [d['d'] for d in w['days']])
 dst = R.parent / 'public' / 'v5.json'
 tmp = dst.with_name(dst.name + '.tmp')
 tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='')

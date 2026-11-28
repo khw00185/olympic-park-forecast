@@ -27,6 +27,17 @@ EVR = list(csv.DictReader(open(IN / 'events_2024_2026.csv', encoding='utf-8')))
 import events_live
 _evEnd = dt.date.fromisoformat(max(r['date'] for r in EVR))
 EVR += events_live.rows(IN / 'events_live', _evEnd)
+# 공연정보 오픈API(3037877, fetchers/fetch_all.py 가 last_good/3037877.json 으로 추림): 고정 CSV 끝 뒤 날짜만, 홈페이지 목록과 같은 날·같은 공연장·비슷한 제목이면 뺀다.
+# 2026-11 현재 이 API 는 2024년 공연까지라 더해지는 행이 없다(자료가 새로 올라오면 자동으로 더해짐).
+def _nt(t): return re.sub(r'[^0-9a-z가-힣]', '', t.lower())
+def _dup(a, rows):
+    na = _nt(a['title'])
+    return any(r['date'] == a['date'] and r['venue'] == a['venue'] and (na[:8] == _nt(r['title'])[:8] or na in _nt(r['title']) or _nt(r['title']) in na) for r in rows)
+_api = IN.parent / 'last_good' / '3037877.json'
+API_EV = [r for r in (json.loads(_api.read_text(encoding='utf-8')).get('rows', []) if _api.exists() else []) if r['date'] > _evEnd.isoformat() and r['venue'] in V]
+API_ADD = [r for r in API_EV if not _dup(r, EVR)]
+print('공연정보 API 행: 창 안', len(API_EV), '중복 아님', len(API_ADD))
+EVR += API_ADD
 ev = collections.defaultdict(lambda: collections.defaultdict(int)); evrows = collections.defaultdict(list)
 for r in EVR:
     d = dt.date.fromisoformat(r['date']); ev[d][V[r['venue']]] += 1; evrows[d].append(r)
@@ -272,9 +283,11 @@ lg = IN.parent / 'last_good' / 'status.json'
 api = json.loads(lg.read_text(encoding='utf-8')) if lg.exists() else {}
 asof = {'subway(OA-12914)': max(days).isoformat(), 'subway_hourly(15143845)': max(S[('올림픽공원', '승차')]).isoformat(), 'weather(open-meteo)': max(wx['time']),
         'notices(15090715)': max(n['d'] for n in notices)}
-for num, v in api.items(): asof['api %s %s' % (num, v['name'])] = (v.get('last_ok') or '')[:10] or None
+# API 기준일 = 받은 자료 안에서 가장 늦은 날짜·연도(latest). 받은 시각(last_ok)과 따로 적는다.
+for num, v in api.items(): asof['api %s %s' % (num, v['name'])] = v.get('latest')
+apis = {num: dict(name=v['name'], ok=v.get('ok'), fetched=(v.get('last_ok') or '')[:16] or None, latest=v.get('latest'), usable=v.get('usable'), total=v.get('total')) for num, v in api.items() if v.get('attempted')}
 failed = [dict(id=num, name=v['name'], error=v.get('error'), http=v.get('http'), data_as_of=(v.get('last_ok') or '')[:10] or None) for num, v in api.items() if v.get('attempted') and not v.get('ok')]
-STATUS = dict(build_time=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), ref=cut.isoformat(), base=BASE.isoformat(), data_as_of=asof, failed=failed)
+STATUS = dict(build_time=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), ref=cut.isoformat(), base=BASE.isoformat(), data_as_of=asof, apis=apis, failed=failed)
 atomic(PUB / 'status.json', json.dumps(STATUS, ensure_ascii=False, indent=1))
 atomic(PUB / 'data-v2.js', 'window.V2=' + json.dumps(OUT, ensure_ascii=False, separators=(',', ':')) + ';')
 # 공개 JSON: 예보 + 성적표(챗 릴레이도 이 파일 숫자만 근거로 답함)

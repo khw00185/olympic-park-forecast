@@ -7,9 +7,12 @@ import { CONFIG } from '../config';
 export interface Prof { n: number; off: number[]; on: number[]; mcOn?: number[] }
 export interface Course { k: string; n: string; t: string; cap: number; w: string; who: string; won: number; m?: string }
 export interface R9 { on: number[]; off: number[]; months: number; first: string; last: string; src: string }
+export interface WxDay { d: string; sky: string; rain: string | null; tmn: number | null; tmx: number | null; pop: number; rainH: number[] }
 export interface V5 {
   hourly: { hours: number[]; years: string; src: string; g: Record<'we' | 'hol' | 'wd', Record<string, Prof>>; r9?: R9 };
   courses: { pool: { src: string; link: string; months: Record<string, Course[]> }; center: { src: string; month: string; rows: Course[] } };
+  /** 기상청 단기예보(올림픽공원 격자). 파이프라인이 못 받았으면 없음 */
+  weather?: { nx: number; ny: number; base: string; src: string; grid_src: string; days: WxDay[] };
   lawn: { src: string; rows: { n: string; rng: string; always: boolean; link: string }[]; closed: { n: string; rng: string } | null };
 }
 
@@ -121,3 +124,8 @@ export const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
 /** 부호 붙인 사람 수: +1,234 / -1 */
 export const sg = (n: number) => (n >= 0 ? '+' : '-') + fmt(Math.abs(n));
 export const longDate = (d: FcDay) => `${+d.d.slice(5, 7)}월 ${+d.d.slice(8)}일 ${d.wd}`;
+
+/** 그날 날씨(기상청 단기예보에 그 날짜가 있을 때만) */
+export const wxOf = (X: V5, iso: string) => X.weather?.days.find((w) => w.d === iso) || null;
+/** 비 오는 시각 덩어리: [15,16,17] -> '15~17시' */
+export const rainSpan = (hs: number[]) => (hs.length ? rng(hs[0], hs[hs.length - 1]) : '');

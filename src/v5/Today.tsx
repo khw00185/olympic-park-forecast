@@ -3,7 +3,7 @@ import { useApp } from '../ui/shell';
 import { sortEv, todayKST, addDays, dayAt } from '../logic';
 import type { Ev } from '../data';
 import { Shell, DayChips, useDay, useV5, Lv, Svg, Link } from './shell';
-import { dayProf, evLevel, kindOf, nice, alsoNext, lawnsOpen, LVN, CUT, longDate, peakRun, rng, opName } from './calc';
+import { dayProf, evLevel, kindOf, nice, alsoNext, lawnsOpen, LVN, CUT, longDate, peakRun, rng, opName, wxOf, rainSpan, type WxDay } from './calc';
 import { SITE } from '../ui/shell';
 import { ParkNow, parkOn } from './Park';
 
@@ -31,14 +31,16 @@ export default function Today() {
   const nextUp = ev.length ? [] : Array.from({ length: 7 }, (_, i) => dayAt(V, addDays(d.d, i + 1))).filter((x) => x.ev.length).slice(0, 3);
   const show = (k: string) => f === '전체' || f === k;
   const pk = P ? peakRun(X, P.off) : null;
+  const wx = wxOf(X, d.d);
 
   return (
     <Shell title="오늘 공원에서 할 것" doc={`${SITE.name} - 오늘 올림픽공원에서 할 것`} foot={<>
       칩: 일정 시작 1시간 전 한 시간 동안 {opName(X)}에서 내리는 사람 · {CUT[0]}명 미만 한산, {CUT[1]}명 이상 붐빔{P && <> · {P.label}</>}<br />
+      {wx && X.weather && <>날씨: {X.weather.src}, {+X.weather.base.slice(5, 7)}/{+X.weather.base.slice(8, 10)} {+X.weather.base.slice(11, 13)}시 발표 · 9~21시 기준 · 격자는 올림픽공원 중심 좌표에서 계산<br /></>}
       일정: 국민체육진흥공단 올림픽공원 공연정보(월별 공개 목록) · 잔디마당: 잔디시설정보(15143220) · 역 정보는 '언제 갈까'
     </>}>
       <div className="x-top">
-        <div className="x-place">올림픽공원</div>
+        <div className="x-place">올림픽공원{wx && <Wx w={wx} />}</div>
         <h1 className="x-h1">{isToday ? '오늘' : longDate(d)} 공원에서 할 것</h1>
         <DayChips />
       </div>
@@ -100,6 +102,22 @@ export default function Today() {
         </>}
       </div>
     </Shell>
+  );
+}
+
+const WXI: Record<string, string> = {
+  맑음: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z M12 2.5v2 M12 19.5v2 M2.5 12h2 M19.5 12h2 M5.3 5.3l1.4 1.4 M17.3 17.3l1.4 1.4 M5.3 18.7l1.4-1.4 M17.3 6.7l1.4-1.4',
+  구름: 'M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.2 3.2 0 0 0 7 18z',
+  비: 'M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.2 3.2 0 0 0 7 15z M9 18l-1 2.5 M13 18l-1 2.5 M17 18l-1 2.5',
+};
+/** 그날 날씨 한 줄: 아이콘 · 하늘 · 최저~최고 · 비 확률(비 오는 시각) */
+function Wx({ w }: { w: WxDay }) {
+  const ic = w.rain ? WXI.비 : w.sky === '맑음' ? WXI.맑음 : WXI.구름;
+  const t = w.tmn != null && w.tmx != null ? `${Math.round(w.tmn)}~${Math.round(w.tmx)}°` : '';
+  return (
+    <span className={'x-wx' + (w.rain ? ' r' : '')} aria-label="날씨">
+      <Svg d={ic} s={15} />{w.sky}{t && <b className="num">{t}</b>}{w.rain ? <em>{rainSpan(w.rainH)} {w.rain} {w.pop}%</em> : w.pop >= 30 ? <em>비 {w.pop}%</em> : null}
+    </span>
   );
 }
 

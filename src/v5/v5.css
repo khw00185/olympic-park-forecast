@@ -6,6 +6,8 @@ body:has(.v5){background:#F6F4EE}
 .v5 a{color:inherit}
 .x-top{padding:8px 20px 0}
 .x-place{font-size:13px;color:var(--sub);font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.x-wx{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding-left:8px;border-left:1px solid var(--line);color:var(--sub);font-weight:600}
+.x-wx b{color:var(--ink);font-weight:700}.x-wx em{font-style:normal;color:#2563A8;font-weight:700}
 .x-h1{font-size:26px;font-weight:800;letter-spacing:-.8px;margin-top:4px;line-height:1.25}
 .x-days{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .x-days::-webkit-scrollbar{display:none}

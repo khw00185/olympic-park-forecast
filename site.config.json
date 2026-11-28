@@ -3,5 +3,10 @@
   "shortName": "붐빔예보",
   "opsSuffix": "운영",
   "exampleDate": "2026-09-19",
-  "exampleDateNote": "큰 공연 날 예시 날짜(공개 역 자료가 2026-10-31까지라 그 안의 돔 공연 토요일). 예보 모델 기준일로도 쓴다(pipeline/build.py BASE)."
+  "exampleDateNote": "큰 공연 날 예시 날짜(공개 역 자료가 2026-10-31까지라 그 안의 돔 공연 토요일). 예보 모델 기준일로도 쓴다(pipeline/build.py BASE).",
+  "park": {
+    "lat": 37.5206,
+    "lon": 127.1214,
+    "src": "올림픽공원 중심 좌표(OpenStreetMap 올림픽공원 영역 기준, 소수 넷째 자리). 기상청 격자는 이 좌표를 기상청 단기예보 활용가이드의 람베르트 정각원추도법(5km 격자)으로 바꿔 계산"
+  }
 }
