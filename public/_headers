@@ -1,14 +1,6 @@
 # 매일 바뀌는 자료는 캐시하지 않는다(빌드 해시가 붙은 assets/ 는 오래 캐시)
-/data-v2.js
-  Cache-Control: no-cache
-/status.json
-  Cache-Control: no-cache
-/forecast.json
+/park.json
   Cache-Control: no-cache
   Access-Control-Allow-Origin: *
-/config.js
-  Cache-Control: no-cache
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
-/v5.json
-  Cache-Control: no-cache
