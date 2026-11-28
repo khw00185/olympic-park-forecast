@@ -38,6 +38,17 @@ jobs:
           DATA_GO_KR_KEY_WEATHER: ${{ secrets.DATA_GO_KR_KEY_WEATHER }}
         run: python -I pipeline/fetchers/fetch_all.py
       # 아래 단계가 하나라도 실패하면 커밋·배포는 일어나지 않고, 이미 게시된 파일(전날 자료)이 그대로 유지된다.
+      - name: Fetch 15159093 2025 입출차(문화데이터광장 659, CULTURE_SERVICE_KEY 없으면 건너뜀, 받은 페이지 캐시·이어받기)
+        continue-on-error: true
+        env:
+          CULTURE_SERVICE_KEY: ${{ secrets.CULTURE_SERVICE_KEY }}
+          MAX_REQ: '300'
+        run: python -I pipeline/fetchers/fetch_culture659.py
+      - name: Copy 실시간 주차 기록(parking-log 브랜치, 15168686 30분 간격)
+        continue-on-error: true
+        run: |
+          mkdir -p pipeline/inputs/parking_live
+          git fetch -q --depth 1 origin parking-log && for f in $(git ls-tree --name-only origin/parking-log parking_log/); do git show origin/parking-log:$f > pipeline/inputs/parking_live/$(basename $f); done
       - name: Build park.json (공연별 끝날 때 남을 차 예측·검증)
         run: python -I pipeline/build_park.py
       - name: Secret scan
@@ -48,7 +59,8 @@ jobs:
           git config user.name "olympicpark-bot"
           git config user.email "noreply@example.com"
           mkdir -p pipeline/inputs/events_live pipeline/inputs/seoul_hourly_op
-          git add public/park.json pipeline/last_good pipeline/inputs/events_live pipeline/inputs/seoul_hourly_op
+          mkdir -p pipeline/inputs/culture659 pipeline/inputs/parking_live
+          git add public/park.json pipeline/last_good pipeline/inputs/culture659 pipeline/inputs/parking_live pipeline/inputs/events_live pipeline/inputs/seoul_hourly_op
           if git diff --cached --quiet; then echo "변경 없음"; echo "changed=0" >> "$GITHUB_OUTPUT"; else
             git commit -m "daily build $(date -u +%F)"; git push; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
   # Actions 가 만든 푸시는 pages 워크플로를 깨우지 않으므로 여기서 직접 부른다(Cloudflare Pages 배포).

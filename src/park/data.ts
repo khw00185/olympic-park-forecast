@@ -1,10 +1,11 @@
 // public/park.json (pipeline/build_park.py 가 빌드 때 계산) 을 읽는다. 화면에는 숫자를 굽지 않는다.
 export type Slot = [string | number, number, number]; // [시각 또는 상대 분, 이 공연, 평소]
-export interface Ref { date: string; wd: string; title: string; venue: string; start: string; end: string; remain: number; dist: number; same_venue: boolean; same_wd: boolean; same_genre: boolean }
+export interface Ref { date: string; wd: string; title: string; venue: string; start: string; end: string; surge: string; surge_off: number; others: number; others_list: string[]; remain: number; dist: number; same_venue: boolean; same_wd: boolean; same_genre: boolean }
 export interface Show {
   id: string; date: string; wd: string; venue: string; title: string; start: string; end: string; nd: number; nd_filled: boolean;
   day_no: number; run: number; genre: string; link: string;
-  pred: number; base: number | null; base_label: string; mult: number | null;
+  pred: number; base_label: string; shared_from?: string; range: [number, number]; surge: string; others: number; others_list: string[];
+  live_first: { date: string; wd: string; at: string; target: string; value: number; comp_same: boolean } | null;
   ref: Ref; alts: { date: string; title: string; venue: string; start: string; remain: number }[];
   arr: Slot[]; exit: Slot[]; cum: [number, number][];
   sub: number | null; sub_ref_base: number | null; sub_mult: number | null; sub_base: number | null; sub_wtype: string; sub_ref_wtype: string;
@@ -12,10 +13,10 @@ export interface Show {
 }
 export interface Past {
   date: string; wd: string; venue: string; title: string; start: string; end: string; nd_used: number; nd_filled: boolean; genre: string;
-  day_no: number; run: number; remain: number; base: number | null; base_label: string; mult: number | null;
+  day_no: number; run: number; remain: number; surge: string; surge_off: number; others: number; others_list: string[]; base: number | null; base_label: string; mult: number | null;
   sub: number | null; sub_base: number | null; sub_mult: number | null;
 }
-export interface ValRow { date: string; venue: string; title: string; actual: number; pred: number; ref: string; err: number; start_changed?: boolean }
+export interface ValRow { date: string; venue: string; title: string; actual: number; pred: number; ref: string; err: number; start_changed?: boolean; comp_diff?: boolean }
 export interface ValSum { n: number; median_abs: number; within30: number }
 export interface Park {
   built: string; today: string;
@@ -26,6 +27,8 @@ export interface Park {
   weather_src: { src: string; base: string } | null;
   subway: { src: string; base: Record<string, number> };
   live: { id: string; url: string };
+  surge_off: { q1: number; med: number; q3: number; min: number; max: number };
+  live_log: { n: number; first: string | null; last: string | null };
 }
 
 export async function loadPark(): Promise<Park> {

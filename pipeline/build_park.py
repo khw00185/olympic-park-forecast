@@ -52,15 +52,20 @@ def load_659():
     d = INP / 'culture659'
     if not d.exists(): return None
     rows = []; gates = []
-    for f in sorted(d.glob('page_*.json')):
-        try: items = json.loads(f.read_text(encoding='utf-8'))
-        except ValueError: continue
-        for it in items:
-            p = parse_659(it.get('DESCRIPTION') or '')
-            if p: rows.append((p[1], p[3])); gates.append((p[0], p[2]))
+    for f in sorted(d.glob('page_*.json.gz')):   # fetch_culture659.py 캐시: [[입구, 입차, 출구, 출차], ...]
+        try:
+            with gzip.open(f, 'rt', encoding='utf-8') as fh: items = json.load(fh)
+        except (OSError, ValueError): continue
+        for gi, ti, go, to in items:
+            try: i = dt.datetime.fromisoformat(ti).replace(second=0); o = dt.datetime.fromisoformat(to).replace(second=0)
+            except ValueError: continue
+            rows.append((i, o)); gates.append((gi, go))
     rows = [(i, o) for i, o in rows if i.year == 2025 and o >= i]
     if len(rows) < 10000: return None
-    days = sorted({i.date() for i, _ in rows})
+    # 받은 페이지에 그 날 하루가 다 들어 있는 날만 '자료 있는 날'로 씀(fetch_culture659 state.json days_done)
+    try: done = set(json.loads((d / 'state.json').read_text(encoding='utf-8')).get('days_done', []))
+    except (OSError, ValueError): done = set()
+    days = sorted({i.date() for i, _ in rows if str(i.date()) in done}) or sorted({i.date() for i, _ in rows})
     meta = dict(id='15159093', name='한국체육산업개발 올림픽공원 입출차 전체구역(문화데이터광장 659)',
                 period=f'{days[0]}~{days[-1]}', rows=len(rows), dup=0, dup_pct=0, unit='초', gates=True)
     return rows, days, meta
@@ -151,6 +156,11 @@ def main():
     big_days = collections.Counter(s['date'] for s in hist_all)
     quiet = [d for d in pdays if str(d) not in big_days]
 
+    def mins(t): return int(t[:2]) * 60 + int(t[3:])
+    def conc(s, pool):
+        """같은 날 시작 시각이 2시간 안인 다른 큰 공연장 공연(공원 전체 주차는 이 공연들의 합)."""
+        return [x for x in pool if x['date'] == s['date'] and x is not s and x['venue'] != s['venue'] and abs(mins(x['start']) - mins(s['start'])) <= 120]
+
     def end_of(s):
         S = dt.datetime.fromisoformat(f"{s['date']} {s['start']}")
         nd = s['nd'] or nd_med[s['venue']]
@@ -176,25 +186,25 @@ def main():
 
     # ---------- 지하철 ----------
     sub = {}
-    with open(INP / 'subway_olpark_2024.csv', encoding='utf-8') as f:
-        r = csv.reader(f); h = next(r); i20 = h.index('20시-21시'); i21 = h.index('21시-22시')
-        for a in r:
-            if a[5] == '승차': sub[a[1]] = int(a[i20] or 0) + int(a[i21] or 0)
+    for fn in sorted(INP.glob('subway_olpark_*.csv')):
+        with open(fn, encoding='utf-8') as f:
+            r = csv.reader(f); h = next(r); i20, i21 = (next(k for k, x in enumerate(h) if re.match(rf'{a_}\D+{a_ + 1}', x)) for a_ in (20, 21))  # '20시-21시' 또는 '20-21시간대'
+            for a in r:
+                if a[5] == '승차': sub[a[1]] = int(a[i20] or 0) + int(a[i21] or 0)
     ev_csv_days = set()
     with open(INP / 'events_2024_2026.csv', encoding='utf-8-sig') as f:
         for d in csv.DictReader(f):
             if d['venue'] in MAIN: ev_csv_days.add(d['date'])
     sub_quiet = collections.defaultdict(list)
     for d, v in sub.items():
-        if d not in ev_csv_days: sub_quiet[wtype(dt.date.fromisoformat(d))].append(v)
+        if d not in ev_csv_days and d[:4] == meta['period'][:4]: sub_quiet[wtype(dt.date.fromisoformat(d))].append(v)
     sub_base = {k: st.median(v) for k, v in sub_quiet.items()}
 
     # ---------- 과거 공연 실측 ----------
     past = []
     for s in hist:
         d = dt.date.fromisoformat(s['date']); S, E, nd = end_of(s)
-        pres = present(E); n = len(pres)
-        hh = E.strftime('%H:%M'); b = baseline_occ(d, E.replace(minute=E.minute // 10 * 10).strftime('%H:%M'))
+        hh = E.strftime('%H:%M')
         # 도착: 시작 3시간 전 ~ 시작 30분 뒤, 10분 칸
         S0 = S.replace(minute=S.minute // 10 * 10)
         arr = []
@@ -207,17 +217,24 @@ def main():
         for k in range(-3, 16):
             t = E0 + dt.timedelta(minutes=10 * k)
             exi.append([k * 10, ext[t], slot_base(ext, d, t.strftime('%H:%M'))])
-        cum = [[m, round(100 * sum(1 for o in pres if o <= E + dt.timedelta(minutes=m)) / n, 1) if n else 0] for m in range(0, 181, 10)]
+        # 실제 퇴장 시작 = 예정 종료 30분 전~150분 뒤 10분 출차 최댓값 칸에서, 최댓값 절반 이상이 끊김 없이 이어진 첫 칸.
+        # '끝날 때 남은 차'는 예정 종료가 아니라 이 시각 기준(예정 종료는 실제 퇴장보다 앞서기 때문).
+        ev = [v for _, v, _ in exi]; ki = ev.index(max(ev))
+        while ki > 0 and ev[ki - 1] >= 0.5 * max(ev): ki -= 1   # 최댓값 칸에서 거슬러 올라가 절반 이상이 이어진 첫 칸
+        T = E0 + dt.timedelta(minutes=10 * (ki - 3)); off = int((T - E).total_seconds() // 60)
+        pres = present(T); n = len(pres)
+        b = baseline_occ(d, T.strftime('%H:%M'))
+        cum = [[m, round(100 * sum(1 for o in pres if o <= T + dt.timedelta(minutes=m)) / n, 1) if n else 0] for m in range(0, 181, 10)]
         sb = sub_base.get(wtype(d))
-        past.append(dict(s, wd=WD[d.weekday()], end=hh, nd_used=nd, nd_filled=s['nd'] is None, genre=genre(s['title']),
-                         others=big_days[s['date']] - 1, remain=n, base=b, base_label=base_label(d), mult=round(n / b, 1) if b else None,
+        past.append(dict(s, wd=WD[d.weekday()], end=hh, surge=T.strftime('%H:%M'), surge_off=off, nd_used=nd, nd_filled=s['nd'] is None, genre=genre(s['title']),
+                         others=len(conc(s, hist)), others_list=[SHORT[x['venue']] + ' ' + x['start'] for x in conc(s, hist)], remain=n, base=b, base_label=base_label(d), mult=round(n / b, 1) if b else None,
                          arr=arr, exit=exi, cum=cum,
                          sub=sub.get(s['date']), sub_base=sb, sub_mult=round(sub[s['date']] / sb, 1) if s['date'] in sub and sb else None))
 
     def dist(a, b):
         da, db = dt.date.fromisoformat(a['date']), dt.date.fromisoformat(b['date'])
         sa = int(a['start'][:2]) * 60 + int(a['start'][3:]); sb_ = int(b['start'][:2]) * 60 + int(b['start'][3:])
-        return round((0 if a['venue'] == b['venue'] else 3) + (0 if wtype(da) == wtype(db) else 1)
+        return round(4 * abs(a['others'] - b['others']) + (0 if a['venue'] == b['venue'] else 3) + (0 if wtype(da) == wtype(db) else 1)
                      + abs(sa - sb_) / 60 + (0 if genre(a['title']) == genre(b['title']) else 1), 2)
 
     def similar(s, pool):
@@ -234,10 +251,12 @@ def main():
                                 ref=f"{q['date']} {q['title']}", err=round(100 * (q['remain'] - p['remain']) / p['remain'], 0)))
         if p['day_no'] > 1:
             f0 = next((x for x in past if x['seq'] == p['seq'] and x['venue'] == p['venue'] and x['day_no'] == 1), None)
+            if f0 and sorted(f0['others_list'] and [o.split(' ')[0] for o in f0['others_list']]) != sorted(p['others_list'] and [o.split(' ')[0] for o in p['others_list']]):
+                f0 = dict(f0, comp_diff=True)
             if f0:
                 val_cont.append(dict(date=p['date'], venue=SHORT[p['venue']], title=p['title'], actual=p['remain'], pred=f0['remain'],
                                      ref=f"{f0['date']} 첫날", err=round(100 * (f0['remain'] - p['remain']) / p['remain'], 0),
-                                     start_changed=f0['start'] != p['start']))
+                                     start_changed=f0['start'] != p['start'], comp_diff=bool(f0.get('comp_diff'))))
     def summ(v):
         if not v: return None
         a = sorted(abs(x['err']) for x in v)
@@ -251,15 +270,37 @@ def main():
         weather = {d['d']: dict(sky=d['sky'], tmn=d['tmn'], tmx=d['tmx'], pop=d['pop']) for d in w.get('days', [])}
         wsrc = dict(src=w.get('src'), base=w.get('base'))
     except (OSError, ValueError): wsrc = None
-    up = shows_from(INP / 'events_live', today - dt.timedelta(1))
+    up_all = shows_from(INP / 'events_live', dt.date(2000, 1, 1))
+    up = [x for x in up_all if dt.date.fromisoformat(x['date']) >= today]
+    # 실시간 주차 15168686 기록(parking-log 브랜치, 30분 간격): 연속 공연 첫날 실제 퇴장 시작 무렵 값
+    live = []
+    for f in sorted((INP / 'parking_live').glob('*.csv')):
+        with open(f, encoding='utf-8') as fh:
+            for r_ in csv.DictReader(fh):
+                try: live.append((dt.datetime.fromisoformat(r_['kst']), int(r_['api_sum'])))
+                except (ValueError, KeyError, TypeError): pass
+    def live_near(T, tol=20):
+        c = [(abs((t - T).total_seconds()), t, v) for t, v in live if abs((t - T).total_seconds()) <= tol * 60]
+        return min(c) if c else None
     upcoming = []
+    for x in up_all:
+        x['others_list'] = [SHORT[y['venue']] + ' ' + y['start'] for y in conc(x, up_all)]; x['others'] = len(x['others_list'])
     for s in up:
         d = dt.date.fromisoformat(s['date']); S, E, nd = end_of(s)
         sm = similar(s, past)
         if not sm: continue
         q, dd = sm[0]
+        T = E + dt.timedelta(minutes=q['surge_off'])
+        lf = None
+        if s['day_no'] > 1:
+            f0 = next((x for x in up_all if x['seq'] == s['seq'] and x['venue'] == s['venue'] and x['day_no'] == 1), None)
+            if f0:
+                _, E_f, _ = end_of(f0); smf = similar(f0, past)
+                if smf:
+                    Tf = E_f + dt.timedelta(minutes=smf[0][0]['surge_off']); hit = live_near(Tf)
+                    if hit: lf = dict(comp_same=sorted(v.split(' ')[0] for v in f0['others_list']) == sorted(v.split(' ')[0] for v in s['others_list']), date=f0['date'], wd=WD[dt.date.fromisoformat(f0['date']).weekday()], at=hit[1].strftime('%H:%M'), target=Tf.strftime('%H:%M'), value=hit[2])
+        rng = [p_['remain'] for p_, _ in sm[:3]]
         E10 = E.replace(minute=E.minute // 10 * 10)
-        b = baseline_occ(d, E10.strftime('%H:%M'))
         sb = sub_base.get(wtype(d))
         # 운영자용: 그날 10분 단위 입차·출차 예상(근거 공연의 시작·종료 기준 상대 시각을 이 공연 시각에 옮김)
         S0 = S.replace(minute=S.minute // 10 * 10)
@@ -268,25 +309,37 @@ def main():
         upcoming.append(dict(id=f"{s['date']}-{s['seq']}-{MAIN.index(s['venue'])}", date=s['date'], wd=WD[d.weekday()],
             venue=SHORT[s['venue']], title=s['title'], start=s['start'], end=E.strftime('%H:%M'), nd=nd, nd_filled=s['nd'] is None,
             day_no=s['day_no'], run=s['run'], genre=genre(s['title']), link=s['link'],
-            pred=q['remain'], base=b, base_label=base_label(d), mult=round(q['remain'] / b, 1) if b else None,
-            ref=dict(date=q['date'], wd=q['wd'], title=q['title'], venue=SHORT[q['venue']], start=q['start'], end=q['end'], remain=q['remain'], dist=dd,
+            pred=q['remain'], base_label=base_label(d), live_first=lf, others=s['others'], others_list=s['others_list'],
+            surge=T.strftime('%H:%M'), range=[min(rng) // 100 * 100, -(-max(rng) // 100) * 100],
+            ref=dict(date=q['date'], wd=q['wd'], title=q['title'], venue=SHORT[q['venue']], start=q['start'], end=q['end'], surge=q['surge'], surge_off=q['surge_off'], remain=q['remain'], others=q['others'], others_list=q['others_list'], dist=dd,
                      same_venue=q['venue'] == s['venue'], same_wd=wtype(dt.date.fromisoformat(q['date'])) == wtype(d), same_genre=q['genre'] == genre(s['title'])),
             alts=[dict(date=p['date'], title=p['title'], venue=SHORT[p['venue']], start=p['start'], remain=p['remain']) for p, _ in sm[1:3]],
             arr=arr, exit=exi, cum=q['cum'],
             sub=q['sub'], sub_ref_base=q['sub_base'], sub_mult=q['sub_mult'], sub_base=sb, sub_wtype=wtype(d), sub_ref_wtype=wtype(dt.date.fromisoformat(q['date'])),
             weather=weather.get(s['date'])))
     upcoming.sort(key=lambda u: (u['date'], u['start']))
+    # 단위가 공원 전체라 같은 시간(시작 2시간 안) 공연끼리는 같은 값: 묶음 안 KSPO DOME > 티켓링크 라이브 아레나 > 올림픽홀 순 공연의 근거를 같이 쓴다.
+    PRI = {'KSPO DOME': 0, '티켓링크 라이브 아레나': 1, '올림픽홀': 2}
+    SHARE = ('pred', 'range', 'surge', 'ref', 'alts', 'exit', 'cum', 'sub', 'sub_ref_base', 'sub_mult', 'sub_ref_wtype')
+    for u in upcoming:
+        grp = [v for v in upcoming if v['date'] == u['date'] and abs(mins(v['start']) - mins(u['start'])) <= 120]
+        lead = min(grp, key=lambda v: (PRI.get(v['venue'], 9), v['start']))
+        if lead is not u: u['shared_from'] = lead['venue'] + ' ' + lead['start']; u.update({k: lead[k] for k in SHARE})
     vals = sorted(p['remain'] for p in past)
+    offs = sorted(p['surge_off'] for p in past)
+    qs = st.quantiles(offs, n=4) if len(offs) > 1 else [offs[0]] * 3
     out = dict(built=dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), today=str(today), parking=meta,
                levels=dict(high=vals[int(len(vals) * 2 / 3)] if vals else 0, low=vals[int(len(vals) / 3)] if vals else 0),
                past=[{k: v for k, v in p.items() if k not in ('link',)} | {'venue': SHORT[p['venue']]} for p in past],
                upcoming=upcoming, validation=validation, weather_src=wsrc,
-               subway=dict(src='서울교통공사 역별 시간대별 승하차(2024), 5호선 올림픽공원역 승차 20~22시 합', base=sub_base),
+               surge_off=dict(q1=int(qs[0]), med=int(qs[1]), q3=int(qs[2]), min=offs[0], max=offs[-1]),
+               live_log=dict(n=len(live), first=live[0][0].strftime('%Y-%m-%d %H:%M') if live else None, last=live[-1][0].strftime('%Y-%m-%d %H:%M') if live else None),
+               subway=dict(src=f'서울교통공사 역별 시간대별 승하차({meta["period"][:4]}), 5호선 올림픽공원역 승차 20~22시 합', base=sub_base),
                live=dict(id='15168686', url='https://www.ksponco.or.kr/online/main/parkingorsApi.do?apiKey=PARKING21803504'))
     tmp = OUT.with_suffix('.tmp'); tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     tmp.replace(OUT)
     print('park.json', meta['id'], 'past', len(past), 'upcoming', len(upcoming), 'val', validation['similar'], validation['cont'])
-    for p in past: print(' ', p['date'], p['venue'][:6], p['start'], p['end'], p['remain'], 'x', p['mult'], 'sub', p['sub'], p['sub_mult'])
+    for p in past: print(' ', p['date'], p['start'], p['end'], '퇴장시작', p['surge'], p['surge_off'], p['remain'])
 
 
 if __name__ == '__main__': main()

@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './park.css';
 import type { Park, Show } from './data';
-import { addMin, fmt, level, loadPark, md, peakRun, round10 } from './data';
+import { addMin, fmt, level, loadPark, md, peakRun } from './data';
 import { Bars, Source, dlabel } from './parts';
 
 const ACTION = { high: '출구 증원', mid: '출구 보강', low: '평소대로' } as const;
@@ -26,15 +26,15 @@ function App() {
         <div className="ops-grid">
           <div className="scroll-x">
             <table className="ops-table">
-              <thead><tr><th>날짜</th><th>공연</th><th>끝날 때</th><th>배치</th></tr></thead>
+              <thead><tr><th>날짜</th><th>공연</th><th>퇴장 때 공원 주차</th><th>배치</th></tr></thead>
               <tbody>
                 {p.upcoming.map((u) => {
                   const lv = level(p, u.pred);
                   return (
                     <tr key={u.id} className={u.id === sel ? 'sel' : ''} onClick={() => setSel(u.id)}>
                       <td>{md(u.date)}<br /><span className="fine">{u.wd}</span></td>
-                      <td><div className="t">{u.title}</div><span className="fine">{u.venue} {u.start}~{u.end}</span></td>
-                      <td><div className="mini"><i style={{ width: `${(36 * u.pred) / mx}px`, background: `var(--${lv})` }} />{fmt(round10(u.pred))}{u.mult ? <span className="fine">×{u.mult}</span> : null}</div></td>
+                      <td><div className="t">{u.title}</div><span className="fine">{u.venue} {u.start} · 퇴장 {u.surge}{u.others ? ` · 동시 ${u.others + 1}개` : ''}</span></td>
+                      <td><div className="mini"><i style={{ width: `${(36 * u.pred) / mx}px`, background: `var(--${lv})` }} /><span className="fine">{fmt(u.range[0])}~{fmt(u.range[1])}</span></div></td>
                       <td><span className={'tag ' + lv}>{ACTION[lv]}</span></td>
                     </tr>
                   );
@@ -69,7 +69,7 @@ function Day({ s }: { s: Show }) {
       </div>
       <div className="card">
         <div className="card-h"><span>10분당 출차 예상</span></div>
-        <Bars slots={s.exit} labels={el} mark={el.indexOf(s.end.slice(0, 4) + '0')} markLabel="종료" />
+        <Bars slots={s.exit} labels={el} mark={el.indexOf(s.end.slice(0, 4) + '0')} markLabel="예정 종료" />
       </div>
       <p className="fine" style={{ marginTop: 10 }}>근거: {dlabel(s.ref.date, s.ref.wd)} {s.ref.title}({s.ref.venue} {s.ref.start}) 실측을 이 공연 시각에 옮김. 다음으로 비슷한 공연 {s.alts.map((x) => `${md(x.date)} ${fmt(x.remain)}대`).join(', ')}.</p>
     </div>
@@ -78,22 +78,22 @@ function Day({ s }: { s: Show }) {
 
 function PastTable({ p }: { p: Park }) {
   const v = p.validation;
+  const subs = p.past.map((q) => q.sub || 0).sort((a, b) => a - b); const subHi = subs[Math.floor((subs.length * 2) / 3)];
   return (
     <>
       <div className="scroll-x">
         <table className="ops-table">
-          <thead><tr><th>날짜</th><th>공연</th><th>종료</th><th>남은 차</th><th>평소 대비</th><th>지하철 20~22시</th><th>쏠림</th></tr></thead>
+          <thead><tr><th>날짜</th><th>공연</th><th>퇴장 시작</th><th>공원 주차</th><th>지하철 20~22시</th><th>쏠림</th></tr></thead>
           <tbody>
             {p.past.map((q, i) => {
-              const carHeavy = (q.mult || 0) >= 2; const subHeavy = (q.sub_mult || 0) >= 15;
+              const carHeavy = q.remain >= p.levels.high; const subHeavy = (q.sub || 0) >= subHi;
               return (
                 <tr key={i}>
                   <td>{dlabel(q.date, q.wd)}</td>
-                  <td><div className="t">{q.title}</div><span className="fine">{q.venue} {q.start}</span></td>
-                  <td>{q.end}</td>
+                  <td><div className="t">{q.title}</div><span className="fine">{q.venue} {q.start}{q.others ? ` + ${q.others_list.join(', ')}` : ''}</span></td>
+                  <td>{q.surge}</td>
                   <td><b>{fmt(q.remain)}</b></td>
-                  <td>{q.mult ? `×${q.mult}` : '–'}</td>
-                  <td>{q.sub ? `${fmt(q.sub)}명 ×${q.sub_mult}` : '–'}</td>
+                  <td>{q.sub ? `${fmt(q.sub)}명` : '–'}</td>
                   <td>{carHeavy && <span className="tag high">차</span>} {subHeavy && <span className="tag low">지하철</span>}</td>
                 </tr>
               );
@@ -109,7 +109,7 @@ function PastTable({ p }: { p: Park }) {
       <div className="scroll-x" style={{ marginTop: 12 }}>
         <table className="rows">
           <thead><tr><th>날짜</th><th>공연장</th><th className="n">실제</th><th className="n">첫날 값</th><th className="n">오차</th></tr></thead>
-          <tbody>{v.rows_cont.map((r, i) => <tr key={i}><td>{md(r.date)}</td><td>{r.venue}</td><td className="n">{fmt(r.actual)}</td><td className="n">{fmt(r.pred)}</td><td className={'n ' + (Math.abs(r.err) <= 30 ? 'err-ok' : 'err-bad')}>{r.err > 0 ? '+' : ''}{r.err}%{r.start_changed ? ' · 시작 시각 바뀜' : ''}</td></tr>)}</tbody>
+          <tbody>{v.rows_cont.map((r, i) => <tr key={i}><td>{md(r.date)}</td><td>{r.venue}</td><td className="n">{fmt(r.actual)}</td><td className="n">{fmt(r.pred)}</td><td className={'n ' + (Math.abs(r.err) <= 30 ? 'err-ok' : 'err-bad')}>{r.err > 0 ? '+' : ''}{r.err}%{r.start_changed ? ' · 시각 바뀜' : ''}{r.comp_diff ? ' · 구성 다름' : ''}</td></tr>)}</tbody>
         </table>
       </div>
       <details className="more">
@@ -117,7 +117,7 @@ function PastTable({ p }: { p: Park }) {
         <table className="rows">
           <tbody>{v.rows_similar.map((r, i) => <tr key={i}><td>{md(r.date)} {r.venue}</td><td className="n">{fmt(r.actual)}</td><td className="n">{fmt(r.pred)}</td><td className={'n ' + (Math.abs(r.err) <= 30 ? 'err-ok' : 'err-bad')}>{r.err > 0 ? '+' : ''}{r.err}%</td></tr>)}</tbody>
         </table>
-        <p className="fine">평소 대비 2배 이상 = 차 쏠림, 지하철 평소 대비 15배 이상 = 지하철 쏠림.</p>
+        <p className="fine">쏠림 = 지난 공연 중 위 1/3(차: 공원 주차 {fmt(p.levels.high)}대 이상, 지하철: {fmt(subHi)}명 이상).</p>
       </details>
     </>
   );
