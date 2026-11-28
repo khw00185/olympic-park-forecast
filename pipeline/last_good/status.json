@@ -1,30 +1,81 @@
 {
  "3037877": {
   "name": "공연정보",
-  "attempted": false,
-  "ok": false,
-  "error": "no-key",
-  "last_try": "2026-11-28T13:53:29Z"
+  "attempted": true,
+  "http": 200,
+  "ok": true,
+  "error": null,
+  "last_try": "2026-11-28T14:30:01Z",
+  "last_ok": "2026-11-28T14:30:01Z",
+  "rows": 2502,
+  "total": 2502,
+  "latest": "2024-10-27",
+  "usable": 166,
+  "key_env": "DATA_GO_KR_KEY_PERFORMANCE"
  },
  "3074924": {
   "name": "입장객",
-  "attempted": false,
-  "ok": false,
-  "error": "no-key",
-  "last_try": "2026-11-28T13:53:29Z"
+  "attempted": true,
+  "http": 200,
+  "ok": true,
+  "error": null,
+  "last_try": "2026-11-28T14:30:18Z",
+  "last_ok": "2026-11-28T14:30:18Z",
+  "rows": 100,
+  "total": 123808,
+  "latest": "2014",
+  "usable": 0,
+  "key_env": "DATA_GO_KR_KEY_VISITORS"
  },
  "15168686": {
   "name": "실시간 주차",
   "attempted": false,
+  "http": null,
   "ok": false,
-  "error": "no-key",
-  "last_try": "2026-11-28T13:53:29Z"
+  "error": "endpoint-not-set",
+  "last_try": "2026-11-28T14:30:22Z",
+  "key_env": "DATA_GO_KR_KEY"
  },
  "15015212": {
   "name": "대관",
-  "attempted": false,
-  "ok": false,
-  "error": "no-key",
-  "last_try": "2026-11-28T13:53:29Z"
+  "attempted": true,
+  "http": 200,
+  "ok": true,
+  "error": null,
+  "last_try": "2026-11-28T14:30:24Z",
+  "last_ok": "2026-11-28T14:30:24Z",
+  "rows": 717,
+  "total": 717,
+  "latest": "2022",
+  "usable": 0,
+  "key_env": "DATA_GO_KR_KEY_RENTAL"
+ },
+ "15059122": {
+  "name": "스포츠센터 월회원 이용현황",
+  "attempted": true,
+  "http": 200,
+  "ok": true,
+  "error": null,
+  "last_try": "2026-11-28T14:30:29Z",
+  "last_ok": "2026-11-28T14:30:29Z",
+  "rows": 100,
+  "total": 31968,
+  "latest": "2015",
+  "usable": 0,
+  "key_env": "DATA_GO_KR_KEY_MEMBERS"
+ },
+ "weather": {
+  "name": "기상청 단기예보",
+  "attempted": true,
+  "http": 200,
+  "ok": true,
+  "error": null,
+  "last_try": "2026-11-28T14:30:32Z",
+  "last_ok": "2026-11-28T14:30:32Z",
+  "rows": 944,
+  "total": 944,
+  "latest": "2026-12-01",
+  "usable": 4,
+  "key_env": "DATA_GO_KR_KEY"
  }
 }
