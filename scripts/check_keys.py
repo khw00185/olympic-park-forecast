@@ -31,6 +31,21 @@ def summarize(body, key):
         return f"code={g('returnReasonCode')} msg={g('returnAuthMsg')} err={g('errMsg')}"
     it = root.find('.//item')
     return f"code={g('resultCode')} msg={g('resultMsg')} total={g('totalCount')} fields={[c.tag for c in it][:25] if it is not None else '-'}"
+def samples(num, url, extra, key):
+    """KEYCHECK_SAMPLES=1: 첫 쪽·마지막 쪽 3행씩 값(필드당 300자)을 찍는다(공개 자료, 키 아님)."""
+    def get(page, n):
+        q = urllib.parse.urlencode({'serviceKey': key, **extra, 'numOfRows': str(n), 'pageNo': str(page)})
+        with urllib.request.urlopen(urllib.request.Request(url + '?' + q, headers={'User-Agent': 'ollpark-keycheck'}), timeout=30) as r:
+            t = r.read().decode('utf-8', 'replace')
+        root = ET.fromstring(t)
+        return int(root.findtext('.//totalCount') or 0), [{c.tag: (c.text or '')[:300] for c in it} for it in root.iter('item')]
+    out = []
+    try:
+        tot, a = get(1, 3); time.sleep(2); _, b = get(max(1, (tot + 2) // 3), 3)
+        for tag, rows in (('first', a), ('last', b)):
+            for r in rows: out.append(f'  [{num} {tag}] ' + json.dumps({k: v for k, v in r.items() if v}, ensure_ascii=False))
+    except Exception as e: out.append(f'  [{num}] sample fail {type(e).__name__}')
+    return out
 def main():
     rows = [(n, v[0], v[1], v[2]) for n, v in F.ENDPOINTS.items() if n != '15168686'] 
     out = []
@@ -44,6 +59,7 @@ def main():
         try:
             with urllib.request.urlopen(urllib.request.Request(url + '?' + q, headers={'User-Agent': 'ollpark-keycheck'}), timeout=30) as r:
                 out.append(f'{num} {name}: key={src} http={r.status} {summarize(r.read(), key)}')
+            if os.environ.get('KEYCHECK_SAMPLES') and num != 'weather': time.sleep(2); out += samples(num, url, extra, key)
         except urllib.error.HTTPError as e:
             out.append(f'{num} {name}: key={src} http={e.code} {summarize(e.read(), key)}')
         except Exception as e: out.append(f'{num} {name}: key={src} 요청 실패 {type(e).__name__}')

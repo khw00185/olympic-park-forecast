@@ -2,6 +2,8 @@ name: keycheck
 # 서비스키 점검(수동 실행만): API마다 한 번씩 불러 결과코드·필드 이름만 로그에 찍는다. 키 값은 찍지 않는다(scripts/check_keys.py).
 on:
   workflow_dispatch:
+    inputs:
+      samples: { description: '첫·마지막 쪽 3행 값 찍기(공개 자료)', type: boolean, default: false }
 permissions:
   contents: read
 jobs:
@@ -19,4 +21,5 @@ jobs:
           DATA_GO_KR_KEY_RENTAL: ${{ secrets.DATA_GO_KR_KEY_RENTAL }}
           DATA_GO_KR_KEY_MEMBERS: ${{ secrets.DATA_GO_KR_KEY_MEMBERS }}
           DATA_GO_KR_KEY_WEATHER: ${{ secrets.DATA_GO_KR_KEY_WEATHER }}
+          KEYCHECK_SAMPLES: ${{ inputs.samples && '1' || '' }}
         run: python -I scripts/check_keys.py
