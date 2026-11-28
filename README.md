@@ -1,32 +1,12 @@
-# 올림픽공원 붐빔예보
+# 올팍 공연 주차
 
-서비스 이름은 `site.config.json` 한 곳에서만 바꾼다(모든 화면 머리·문서 제목·HTML title 에 반영).
+공연 날 올림픽공원 주차·귀가 안내(정적 사이트, React + Vite). 관람객 `/`, 운영자 `/ops/`.
 
-올림픽공원 하루 인파를 미리 알려 주는 정적 웹사이트(React + Vite + TypeScript)와 그 데이터 빌드 파이프라인입니다. 관람객과 운영자는 주소가 따로입니다.
-
-- 관람객 `./` : 오늘 · 시간대 · 공연 · 공연 상세 · 역·귀가 · 질문하기 · 더보기 · 얼마나 맞나
-- 운영자 `./ops/` : 알림판 · 달력 · 날짜 상세 · 급증 감지 · 공연 날 결과 · 빈 날 우선순위 · 일정 입력 · 예측 오차
-- 화면은 빌드에 숫자를 굽지 않고 실행 중에 `public/data-v2.js`·`status.json`·`config.js` 를 읽는다. 파이프라인이 자료만 바꿔도 화면이 따라 바뀐다.
-- 개발: `npm ci` → `npm run dev` / 빌드: `npm run build`(결과 `dist/`) / 점검: `python -I scripts/verify_react.py`(모든 화면 × 340~1920px 8폭, 가로 넘침·콘솔 오류·AI 질문 대체 시험, 스크린샷)
-- 공개 JSON: `public/forecast.json` (예보 8일 + 달력 + 성적표 요약)
-
-## AI 질문 칸
-- `config.js` 의 `ASK_WORKER_URL` 이 있으면 Cloudflare Worker(중계)에 묻고, 비었거나 Worker 가 꺼졌거나 상한(하루 전체 상한, IP당 분당 3회) 초과면 예시 답 3개로 대체한다.
-- 배포 때는 저장소 Variables 의 `ASK_WORKER_URL` 만 넣으면 `pages` 워크플로가 `dist/config.js` 를 만들어 붙인다.
-- Worker 배포: Actions > `worker-deploy` 수동 실행(wrangler login 불필요). Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, (나중에) `ANTHROPIC_API_KEY`. KV·허용 주소는 러너 안에서 채운다.
-
-## 데이터 출처
-| 번호 | 내용 | 용도 |
-|---|---|---|
-| OA-12914 (서울 열린데이터광장) | 지하철 역별 승하차 인원 | 인파 예측의 기준(올림픽공원·몽촌토성·한성백제역) |
-| 15143845 (data.go.kr, 서울교통공사) | 시간대별 승하차 | 도착·귀가 시간대 |
-| 15101610 / 15110953 | 수영장·스포츠센터 강좌 | 시설 이용 정원 |
-| 15090715 | 올림픽공원 핫뉴스 | 공지 |
-| 15138735 | 입출차 정보(2024-07) | 주차 곡선(고정값) |
-| 3037877 공연정보, 3074924 입장객, 15168686 실시간 주차, 15015212 대관 | 오픈API | 수집기 자리표만 있음(활용신청·명세 확인 후 연결) |
-| Open-Meteo | 날씨 | 시연용 과거 기록 |
-
-입력 파일 목록과 크기: `pipeline/INPUTS.md`
+- 관람객: 공연 고르기 → 나갈 때 공원 주차(많음/보통/적음, 비슷한 공연 실측) → 도착 몰림 → 퇴장 몰림·누적 출차 → 지하철 20~22시 → 지금 주차(15168686)·기상청 날씨
+- 운영자: 다가올 공연 표(배치 등급), 그날 10분 입차·출차 예상, 지난 공연 실측·검증
+- 숫자는 전부 `pipeline/build_park.py`가 빌드 때 계산해 `public/park.json`에 씀(화면에 하드코딩 없음).
+  입출차는 `pipeline/inputs/culture659/`(15159093, 2025, `fetch_culture659.py`가 CULTURE_SERVICE_KEY로 받음)에 공연 날이 있으면 그것, 없으면 15138735(2024-07).
+- 개발: `npm ci` → `npm run dev` / 빌드: `python -I pipeline/build_park.py && npm run build`
 
 ## 매일 빌드 방식
 1. `daily.yml`이 하루 두 번, 정각을 피해 KST 03:17·15:17(UTC 18:17·06:17)과 수동 실행으로 돈다.
