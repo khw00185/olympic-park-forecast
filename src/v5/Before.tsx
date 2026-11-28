@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../ui/shell';
-import { sortEv } from '../logic';
-import { Shell, useDay, useV5, Place } from './shell';
+import { sortEv, todayKST, addDays, dayAt } from '../logic';
+import { Shell, DayChips, useDay, useV5, Place } from './shell';
 import { ret8, retHour, retPair, walkLine, walkSrc, dayProf, at, lv, LVN, mins, nice, fmt, sg, longDate, kindOf } from './calc';
 
 /** 3. 공연 전 남는 시간: 도착 시각 고르기 → 남는 시간 → 그 사이 공원 실제 일정 → 돌아갈 때 */
@@ -10,11 +10,13 @@ export default function Before() {
   const show = P?.dome;
   const [arr, setArr] = useState<number | null>(null);
   if (!P || !show || P.start === null) {
-    const next = V.forecast.filter((x) => x.ev.some((e) => e.v === 'dome'));
+    // 오늘(한국 시간)부터 3주 안의 돔 공연 날, 최대 4개
+    const t = todayKST();
+    const next = Array.from({ length: 21 }, (_, i) => dayAt(V, addDays(t, i))).filter((x) => x.d !== d.d && x.ev.some((e) => e.v === 'dome')).slice(0, 4);
     return (
       <Shell title="공연 전">
-        <div className="x-top"><Place>{longDate(d)}</Place><h1 className="x-h1">공연 전 남는 시간</h1></div>
-        <div className="x-empty"><b>이날은 돔 공연이 없어요</b>{next.length ? '돔 공연 있는 날을 골라 보세요.' : '예보 기간에 돔 공연이 없어요.'}</div>
+        <div className="x-top"><Place>{longDate(d)}</Place><h1 className="x-h1">공연 전 남는 시간</h1><DayChips /></div>
+        <div className="x-empty"><b>이날은 돔 공연이 없어요</b>{next.length ? '돔 공연 있는 날을 골라 보세요.' : '3주 안에 돔 공연이 없어요.'}</div>
         <div className="x-list" style={{ marginTop: 8 }}>
           {next.map((x) => { const e = sortEv(x.ev.filter((v) => v.v === 'dome'))[0]; return (
             <button key={x.d} type="button" className="x-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => setDate(x.d)}>

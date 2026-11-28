@@ -23,6 +23,10 @@ dtp = lambda d: 'hol' if d in HOL else {5: 'sat', 6: 'sun', 4: 'fri'}.get(d.week
 isoff = lambda d: dtp(d) in ('sat', 'sun', 'hol')
 V = {'KSPO DOME': 'dome', '핸드볼(티켓링크 라이브 아레나)': 'hb', '올림픽홀': 'hall', '우리금융아트홀': 'art', '88잔디마당·수변무대': 'out', '뮤즈라이브': 'muse', '기타/미상': 'etc'}
 EVR = list(csv.DictReader(open(IN / 'events_2024_2026.csv', encoding='utf-8')))
+# 고정 CSV 끝(2026-10-31) 뒤는 daily-build 가 받는 월별 공개 목록(pipeline/inputs/events_live)으로 잇는다. 역 자료가 10-31까지라 모델 숫자는 안 바뀜.
+import events_live
+_evEnd = dt.date.fromisoformat(max(r['date'] for r in EVR))
+EVR += events_live.rows(IN / 'events_live', _evEnd)
 ev = collections.defaultdict(lambda: collections.defaultdict(int)); evrows = collections.defaultdict(list)
 for r in EVR:
     d = dt.date.fromisoformat(r['date']); ev[d][V[r['venue']]] += 1; evrows[d].append(r)
@@ -113,6 +117,11 @@ def fc_day(d):
                 mj=mjtag(d), ratio=round(p / usual, 2), rlo=round(p * b[0] / usual, 2), rhi=round(p * b[1] / usual, 2),
                 lvl=LV(d), ev=evlist(d))
 fc = [fc_day(BASE + dt.timedelta(i)) for i in range(8)]
+# 화면이 진짜 오늘(한국 시간)로 열 수 있게: 2026-09-01부터 오늘+45일까지 날마다 같은 형식(일정·요일구분). 큰 공연 날 예시(BASE)도 포함.
+TODAY = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date()
+_d = dt.date(2026, 9, 1); alld = []
+while _d <= max(TODAY, BASE) + dt.timedelta(45): alld.append(fc_day(_d)); _d += dt.timedelta(1)
+print('days', alld[0]['d'], '~', alld[-1]['d'], '오늘', TODAY, '오늘 일정', [(e['venue'], e['t'], e['title'][:20]) for e in next(x for x in alld if x['d'] == TODAY.isoformat())['ev']])
 for x in fc: print(x['d'], x['wd'], x['cls'], x['pred'], x['lo'], x['hi'], x['usual'], x['ratio'], x['lvl'], op.get(dt.date.fromisoformat(x['d'])))
 # 달력(10월 전체): 날마다 구분·예측·단계
 cal = []
@@ -178,7 +187,7 @@ def demand(d):
     if len(v) < 3: v = dmm[(key, 0)]; basis = '전체 달'
     return dict(d=d.isoformat(), wd=WD[d.weekday()], key=key, n=len(v), basis=basis, extra=round(st.median(v) - st.median(nbm[key])), none=round(st.median(nbm[key])))
 cand = [dt.date(2026, 9, 22), dt.date(2026, 9, 30), dt.date(2026, 10, 2), dt.date(2026, 10, 13), dt.date(2026, 10, 16), dt.date(2026, 11, 7), dt.date(2026, 11, 15), dt.date(2026, 11, 25)]
-assert all(cls(d) != 'dome' for d in cand)
+cand = [d for d in cand if cls(d) != 'dome']   # 실제 일정(월별 공개 목록)으로 돔 공연이 잡힌 날은 빈 날 후보에서 뺀다
 dem = [demand(d) for d in cand]; mx = max(x['extra'] for x in [demand(dt.date(2026, m, dd)) for m in range(1, 13) for dd in (3, 4, 5, 6, 7, 8, 9)])
 for x in dem: x['idx'] = round(100 * x['extra'] / mx); print(x)
 demtab = {}
@@ -252,7 +261,7 @@ pK = {d: const for d in va}; print('늘 같은 값 %.1f%% %d' % (mape(pK) * 100,
 OUT = dict(lag=LAG, base=BASE.isoformat(), cut=cut.isoformat(), T=[T1, T2],
            score=dict(n=len(va), mean=round(st.mean(op[d] for d in va)), d=mape(pD), dMae=mae(pD), b=mape(pB), bMae=mae(pB), w=mape(pW), wMae=mae(pW), k=mape(pK), kMae=mae(pK), cov=cov, covN=n, chu=chu, domeCov=dcov, domeCovN=dn, bycls=bycls, bymon=bymon, week=mape(pD8), domeHol=dict(n=len(hdm), d=mape(pD, hdm), w=mape(pW, hdm)), domeNon=dict(n=len(nh), d=mape(pD, nh), w=mape(pW, nh)),
                      mults={k: [round(st.median(cl[('dome', k)]), 2), len(cl[('dome', k)])] for k in ('wd', 'fri', 'sat', 'sun', 'hol')}),
-           forecast=fc, cal=cal, daily=daily, spikes=spikes, post=post, stxWe=stxWe, stx={('l5' if k == K5 else 'l9' if k == K9 else 'l8' if k == K8 else 'hs'): v for k, v in stx.items()},
+           forecast=fc, days=alld, today=TODAY.isoformat(), cal=cal, daily=daily, spikes=spikes, post=post, stxWe=stxWe, stx={('l5' if k == K5 else 'l9' if k == K9 else 'l8' if k == K8 else 'hs'): v for k, v in stx.items()},
            demand=dem, demTab=demtab, demMax=mx, hol26=sorted(d.isoformat() for d in HOL if d.year == 2026), hourly=hourly, swim=swim, swimN=nsw, swimMon=msw, spc=spc, spcN=nsp, spcMon=msp, weather=weather, notices=notices, park=park,
            mult=1)
 PUB.mkdir(exist_ok=True)

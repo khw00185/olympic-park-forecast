@@ -1,7 +1,7 @@
 // v5 화면 계산. 자료: public/v5.json(시간대 사람 수·강좌·잔디시설) + data-v2.js(예보 날짜·일정·역 자료).
 // 시간대는 사람 수(명/시간)만 쓴다. 배수는 만들지 않는다.
 import type { V2, FcDay, Ev } from '../data';
-import { sortEv, shortTitle } from '../logic';
+import { sortEv, shortTitle, dayOf } from '../logic';
 
 export interface Prof { n: number; off: number[]; on: number[]; mcOn?: number[] }
 export interface Course { k: string; n: string; t: string; cap: number; w: string; who: string; won: number; m?: string }
@@ -75,7 +75,7 @@ export const nice = (e: Ev) => shortTitle(e.title);
 export function alsoNext(V: V2, d: FcDay, e: Ev): boolean {
   const nx = new Date(d.d + 'T00:00:00'); nx.setDate(nx.getDate() + 1);
   const iso = `${nx.getFullYear()}-${String(nx.getMonth() + 1).padStart(2, '0')}-${String(nx.getDate()).padStart(2, '0')}`;
-  const day = V.forecast.find((x) => x.d === iso) || V.cal.find((x) => x.d === iso);
+  const day = dayOf(V, iso) || V.cal.find((x) => x.d === iso);
   return !!day && day.ev.some((x) => x.seq === e.seq);
 }
 

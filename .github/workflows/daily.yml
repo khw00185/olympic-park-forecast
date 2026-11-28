@@ -21,6 +21,8 @@ jobs:
       - name: Probe hosts (러너 IP 차단 여부 로그, 실패해도 계속)
         continue-on-error: true
         run: python -I scripts/probe_hosts.py
+      - name: Fetch 올림픽공원 공연정보 이번 달·다음 달(ksponco.or.kr 월별 공개 목록, 실패 시 이전 파일 유지)
+        run: python -I pipeline/fetchers/fetch_events.py
       - name: Fetch data.go.kr APIs (키 없음/실패 시 마지막 정상 파일 유지, 항상 통과)
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -35,7 +37,7 @@ jobs:
         run: |
           git config user.name "olympicpark-bot"
           git config user.email "noreply@example.com"
-          git add public/data-v2.js public/forecast.json public/status.json public/v5.json pipeline/last_good
+          git add public/data-v2.js public/forecast.json public/status.json public/v5.json pipeline/last_good pipeline/inputs/events_live
           if git diff --cached --quiet; then echo "변경 없음"; echo "changed=0" >> "$GITHUB_OUTPUT"; else
             git commit -m "daily build $(date -u +%F)"; git push; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
   # Actions 가 만든 푸시는 pages 워크플로를 깨우지 않으므로 여기서 직접 부른다(Cloudflare Pages 배포).

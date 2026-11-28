@@ -115,4 +115,14 @@ export function alertsFor(V: V2): Alert[] {
   return out;
 }
 
-export const dayOf = (V: V2, iso: string) => V.forecast.find((x) => x.d === iso);
+export const dayOf = (V: V2, iso: string) => (V.days && V.days.find((x) => x.d === iso)) || V.forecast.find((x) => x.d === iso);
+/** 한국 시간 오늘 'YYYY-MM-DD' */
+export const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+/** 자료에 없는 날(빌드 범위 밖)도 요일·요일구분만으로 빈 날을 만든다 */
+export function dayAt(V: V2, iso: string): FcDay {
+  const f = dayOf(V, iso); if (f) return f;
+  const w = new Date(iso + 'T00:00:00Z').getUTCDay(); const wd = '일월화수목금토'[w];
+  const dt: FcDay['dt'] = V.hol26?.includes(iso) ? 'hol' : w === 6 ? 'sat' : w === 0 ? 'sun' : w === 5 ? 'fri' : 'wd';
+  return { d: iso, wd, dt, cls: 'none', pred: 0, lo: 0, hi: 0, usual: 0, mj: 0, ratio: 1, rlo: 1, rhi: 1, lvl: 0, ev: [] };
+}

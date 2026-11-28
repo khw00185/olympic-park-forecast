@@ -3,6 +3,7 @@ import { NavLink, Link } from 'react-router-dom';
 import { useApp, usePageTitle } from '../ui/shell';
 import { Loading } from '../ui/kit';
 import type { FcDay } from '../data';
+import { dayAt, todayKST, addDays } from '../logic';
 import type { V5 } from './calc';
 import './v5.css';
 
@@ -21,7 +22,12 @@ export function V5Provider({ root, children }: { root: string; children: ReactNo
 /** 현재 고른 날 */
 export function useDay(): FcDay {
   const { V, date } = useApp();
-  return V.forecast.find((d) => d.d === date) || V.forecast[0];
+  return dayAt(V, date || todayKST());
+}
+/** 오늘(한국 시간)부터 n일 */
+export function useWeek(n = 8): FcDay[] {
+  const { V } = useApp(); const t = todayKST();
+  return Array.from({ length: n }, (_, i) => dayAt(V, addDays(t, i)));
 }
 
 const NAV = [
@@ -35,8 +41,8 @@ export function Svg({ d, s = 22, w = 2 }: { d: string; s?: number; w?: number })
   return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d.split(' M').map((p, i) => <path key={i} d={(i ? 'M' : '') + p} />)}</svg>;
 }
 
-export function Shell({ title, children, foot }: { title: string; children: ReactNode; foot?: ReactNode }) {
-  usePageTitle(title);
+export function Shell({ title, children, foot, doc }: { title: string; children: ReactNode; foot?: ReactNode; doc?: string }) {
+  usePageTitle(title, false, doc);
   return (
     <div className="v5">
       <div className="v5c">
@@ -52,18 +58,22 @@ export function Shell({ title, children, foot }: { title: string; children: Reac
   );
 }
 
-/** 날짜 칩: 예보 날짜 전부, 일정 있는 날은 점 */
+/** 날짜 칩: 오늘(한국 시간)부터 8일, 일정 있는 날은 점 + 큰 공연 날 예시(시연 기준일) 버튼 하나 */
 export function DayChips({ max = 8 }: { max?: number }) {
-  const { V, date, setDate } = useApp();
-  return (
+  const { V, date, setDate } = useApp(); const days = useWeek(max); const t = todayKST();
+  const ex = V.base && !days.some((d) => d.d === V.base) ? V.base : null;
+  return (<>
     <div className="x-days" role="list">
-      {V.forecast.slice(0, max).map((d) => (
+      {days.map((d) => (
         <button key={d.d} type="button" role="listitem" className={'x-day' + (d.d === date ? ' on' : '')} aria-pressed={d.d === date} onClick={() => setDate(d.d)}>
-          {d.wd}<b className="num">{+d.d.slice(8)}</b>{d.ev.length ? <i /> : <i className="no" />}
+          {d.d === t ? '오늘' : d.wd}<b className="num">{+d.d.slice(8)}</b>{d.ev.length ? <i /> : <i className="no" />}
         </button>
       ))}
     </div>
-  );
+    {ex && <button type="button" className={'x-ex' + (date === ex ? ' on' : '')} aria-pressed={date === ex} onClick={() => setDate(date === ex ? t : ex)}>
+      {date === ex ? '‹ 오늘로 돌아가기' : `큰 공연 날 예시 · ${+ex.slice(5, 7)}월 ${+ex.slice(8)}일`}
+    </button>}
+  </>);
 }
 
 export function Place({ children }: { children: ReactNode }) { return <div className="x-place">{children}</div>; }

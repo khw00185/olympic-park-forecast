@@ -3,7 +3,7 @@ import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import site from '../../site.config.json';
 import { loadAll, type Loaded } from '../data';
 import { Ic, DataRef, TipLayer, Loading } from './kit';
-import { mdw } from '../logic';
+import { mdw, todayKST } from '../logic';
 
 export const SITE = site;
 
@@ -15,17 +15,17 @@ export function DataProvider({ root, children }: { root: string; children: React
   const [L, setL] = useState<Loaded | null>(null);
   const [err, setErr] = useState('');
   const [date, setDate] = useState('');
-  useEffect(() => { loadAll(root).then((x) => { setL(x); setDate(x.V.base); }).catch((e) => setErr(String(e.message || e))); }, [root]);
+  useEffect(() => { loadAll(root).then((x) => { setL(x); setDate(todayKST()); }).catch((e) => setErr(String(e.message || e))); }, [root]);
   if (err) return <div className="fatal" role="alert">자료를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.</div>;
   if (!L) return <Loading />;
   return <C.Provider value={{ ...L, date, setDate }}>{children}</C.Provider>;
 }
 
 /** 화면 바뀔 때 맨 위로 + 문서 제목 */
-export function usePageTitle(t: string, ops = false) {
+export function usePageTitle(t: string, ops = false, full?: string) {
   const loc = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
-  useEffect(() => { document.title = `${t} · ${SITE.name}${ops ? ' ' + SITE.opsSuffix : ''}`; }, [t, ops]);
+  useEffect(() => { document.title = full || `${t} · ${SITE.name}${ops ? ' ' + SITE.opsSuffix : ''}`; }, [t, ops, full]);
 }
 
 export interface NavItem { to: string; label: string; icon: string; end?: boolean }
