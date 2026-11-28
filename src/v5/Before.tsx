@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../ui/shell';
 import { sortEv } from '../logic';
 import { Shell, useDay, useV5, Place } from './shell';
-import { calm8, dayProf, at, lv, LVN, mins, nice, fmt, longDate, kindOf } from './calc';
+import { ret8, retHour, dayProf, at, lv, LVN, mins, nice, fmt, sg, longDate, kindOf } from './calc';
 
 /** 3. 공연 전 남는 시간: 도착 시각 고르기 → 남는 시간 → 그 사이 공원 실제 일정 → 돌아갈 때 */
 export default function Before() {
@@ -28,16 +28,14 @@ export default function Before() {
   const opts = [st - 4, st - 3, st - 2, st - 1];
   const a = arr !== null && opts.includes(arr) ? arr : st - 3;
   const left = smin - a * 60; const lh = Math.floor(left / 60), lm = left % 60;
-  const calmStn = calm8(V); const w8 = V.stxWe.l8.extra, w5 = V.stxWe.l5.extra;
   const others = sortEv(d.ev.filter((e) => e !== show && e.t && mins(e.t) < smin));
   // 돌아갈 때: 공연 시작 뒤 5호선 타는 사람이 가장 많은 시각
-  const after = X.hourly.hours.filter((h) => h >= st && h <= 23);
-  const rh = after.reduce((b, h) => (at(X, P.on, h) > at(X, P.on, b) ? h : b), after[0]);
-  const rv = at(X, P.on, rh); const rb = P.base ? at(X, P.base.on, rh) : null;
+  const rh = retHour(st);
+  const rv = at(X, P.on, rh); const R8 = ret8(X, P, rh); const rb = P.base ? at(X, P.base.on, rh) : null;
   return (
     <Shell title="공연 전" foot={<>
-      도착 시각 아래 색: 그 시각 한 시간 올림픽공원역(5호선) 내리는 사람(300명 미만 한산, 500명 이상 붐빔). {P.label}. 출처 서울교통공사 시간대별 승하차(15143845).
-      {calmStn && <> 몽촌토성역: 2026 돔 공연 토·일 하루 타는 사람이 돔 없는 토·일보다 {fmt(w8)}명 늘어 5호선 올림픽공원역({fmt(w5)}명)보다 덜 늘어남(서울 열린데이터 OA-12914).</>} 일정: 올림픽공원 공연정보.
+      도착 시각 아래 색: 그 시각 한 시간 올림픽공원역(5호선) 내리는 사람(300명 미만 한산, 500명 이상 붐빔). {P.label}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921).
+      돌아갈 때: 공연 시작+3시간인 {rh}시 한 시간 올림픽공원역 5호선 타는 사람 {fmt(rv)}명{rb !== null ? `(비교일 ${fmt(rb)}명)` : ''}, {P.label}.{R8 && <> 같은 {rh}시 평소보다 더 타는 사람: 몽촌토성 8호선 {sg(R8.d8)}명, 올림픽공원 5호선 {sg(R8.d5)}명.</>} 일정: 올림픽공원 공연정보.
     </>}>
       <div className="x-top">
         <Place>{nice(show)} · {show.venue} {show.t} · {longDate(d)}</Place>
@@ -52,8 +50,8 @@ export default function Before() {
       </div>
       <div className="x-tl">
         <div className="x-ti plain"><div className="dot" /><div className="box"><div className="tm num">{a}:00</div><div className="w">
-          <b>{calmStn ? '몽촌토성역(8호선) 도착' : '올림픽공원역 도착'}</b>
-          <span>{calmStn ? `공연 날 덜 늘어나는 역(하루 +${fmt(w8)}명, 5호선 +${fmt(w5)}명)` : ''}{calmStn ? ' · ' : ''}5호선 올림픽공원역은 이 시간 {fmt(at(X, P.off, a))}명 내림 · {LVN[lv(at(X, P.off, a))]}</span>
+          <b>올림픽공원역(5호선) 도착</b>
+          <span>이 시간 {fmt(at(X, P.off, a))}명 내림 · {LVN[lv(at(X, P.off, a))]}</span>
         </div></div></div>
         {/* 도착 전에 시작한 일정은 '도착했을 때 열려 있는 것'으로 도착 바로 아래에 묶는다(시각이 거꾸로 읽히지 않게) */}
         {others.some((e) => mins(e.t) < a * 60) && <div className="x-tlsec">도착했을 때 열려 있는 것</div>}
@@ -72,7 +70,7 @@ export default function Before() {
           <div className="x-cap">돌아갈 때</div>
           <div style={{ fontSize: 16, fontWeight: 800, marginTop: 3 }}>{rh}시 귀가 몰림 · {fmt(rv)}명</div>
           <div style={{ fontSize: 12.5, color: 'var(--sub)', marginTop: 2, fontWeight: 500 }}>
-            올림픽공원역(5호선) 타는 사람{rb !== null ? `, 돔 공연 없는 날은 ${fmt(rb)}명` : ''}{calmStn ? ' · 몽촌토성(8호선)은 공연 날 덜 늘어나요' : ''}
+            올림픽공원역(5호선) 타는 사람{rb !== null ? `, 돔 공연 없는 날은 ${fmt(rb)}명` : ''}{R8 && R8.calm ? ` · 몽촌토성(8호선)은 이 시간 평소보다 ${sg(R8.d8)}명뿐(5호선 ${sg(R8.d5)}명)` : ''}
           </div>
         </div>
         <span className={'x-pill l' + lv(rv)}>{rh}시</span>

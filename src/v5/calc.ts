@@ -3,7 +3,7 @@
 import type { V2, FcDay, Ev } from '../data';
 import { sortEv, shortTitle } from '../logic';
 
-export interface Prof { n: number; off: number[]; on: number[] }
+export interface Prof { n: number; off: number[]; on: number[]; mcOn?: number[] }
 export interface Course { k: string; n: string; t: string; cap: number; w: string; who: string; won: number; m?: string }
 export interface V5 {
   hourly: { hours: number[]; years: string; src: string; g: Record<'we' | 'hol' | 'wd', Record<string, Prof>> };
@@ -24,7 +24,7 @@ export const hh = (t: string) => (t ? parseInt(t.slice(0, 2), 10) : NaN);
 export const mins = (t: string) => (t ? parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3, 5) || '0', 10) : NaN);
 export const domeOf = (d: FcDay) => sortEv(d.ev.filter((e) => e.v === 'dome'))[0];
 
-export interface DayP { off: number[]; on: number[]; n: number; label: string; base: Prof | null; baseN: number; dome: Ev | undefined; start: number | null }
+export interface DayP { off: number[]; on: number[]; mcOn?: number[]; n: number; label: string; base: Prof | null; baseN: number; dome: Ev | undefined; start: number | null }
 
 /** 그날 쓸 시간대 묶음: 같은 요일구분에서 돔 공연 시작 시각이 같은 날(10일 이상) > 돔 공연 날 전체 > 돔·핸드볼 없는 날 */
 export function dayProf(X: V5, d: FcDay): DayP | null {
@@ -36,9 +36,11 @@ export function dayProf(X: V5, d: FcDay): DayP | null {
   if (!sel) return null;
   const base = dome ? (g.base || null) : null;
   const what = !dome ? '돔·핸드볼 공연 없는 날' : sel.k === 'dome' ? '돔 공연 날' : `${start}시 시작 돔 공연 날`;
-  return { off: sel.p.off, on: sel.p.on, n: sel.p.n, label: `${H.years} ${gname} 중 ${what} ${sel.p.n}일 가운데값`, base, baseN: base ? base.n : 0, dome, start };
+  return { off: sel.p.off, on: sel.p.on, mcOn: sel.p.mcOn, n: sel.p.n, label: `${H.years} ${gname} 중 ${what} ${sel.p.n}일 가운데값`, base, baseN: base ? base.n : 0, dome, start };
 }
 export const at = (X: V5, arr: number[], h: number) => arr[X.hourly.hours.indexOf(h)] ?? 0;
+/** 귀가 시각: 돔 공연 시작 + 3시간(2025 검증에서 5호선 승차가 가장 몰린 시각 규칙, 40일 중 28일 정확·40일 모두 1시간 안쪽). 23시를 넘지 않음 */
+export const retHour = (start: number) => Math.min(23, start + 3);
 
 /** 일정 칩: 시작 1시간 전 한 시간 동안 내리는 사람으로 정한 붐빔 */
 export function evLevel(X: V5, P: DayP, e: Ev): { h: number; v: number; l: L3 } | null {
@@ -86,11 +88,18 @@ export const STN = [
 ] as const;
 /** 줄어들면 여유, 2,000명 미만 늘면 보통, 그 이상 붐빔. 늘어난 역에는 '여유'를 붙이지 않는다 */
 export const stnLevel = (extra: number): L3 => (extra <= 0 ? 0 : extra < 2000 ? 1 : 2);
-/** 몽촌토성(8호선)이 5호선보다 확실히 덜 늘어나나(절반 미만) */
-export const calm8 = (V: V2) => V.stxWe.l8.extra < V.stxWe.l5.extra / 2;
+/** 귀가 시각 h 한 시간 동안 평소(같은 요일구분 돔·핸드볼 없는 날)보다 더 타는 사람: 5호선 올림픽공원 vs 8호선 몽촌토성(OA-12921 2024~25 가운데값).
+ * 몽촌토성 증가가 5호선보다 작을 때만 '몽촌토성 방향' 안내를 낸다. */
+export function ret8(X: V5, P: DayP, h: number) {
+  if (!P.base || !P.mcOn || !P.base.mcOn) return null;
+  const d5 = at(X, P.on, h) - at(X, P.base.on, h), d8 = at(X, P.mcOn, h) - at(X, P.base.mcOn, h);
+  return { d5, d8, calm: d8 < d5 };
+}
 export const STL = ['여유', '보통', '붐빔'] as const;
 
 export const nextMonth = (iso: string) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
 export const won = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(n % 10000 ? 1 : 0)}만원` : `${n.toLocaleString('ko-KR')}원`);
 export const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
+/** 부호 붙인 사람 수: +970, -1 */
+export const sg = (n: number) => (n >= 0 ? '+' : '-') + fmt(Math.abs(n));
 export const longDate = (d: FcDay) => `${+d.d.slice(5, 7)}월 ${+d.d.slice(8)}일 ${d.wd}`;

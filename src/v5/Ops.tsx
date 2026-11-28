@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { useApp, usePageTitle } from '../ui/shell';
+import { usePageTitle } from '../ui/shell';
 import { sortEv } from '../logic';
 import { DayChips, useDay, useV5 } from './shell';
 import { HourBars } from './When';
-import { calm8, dayProf, at, fmt, longDate, nice, kindOf, rng, type V5, type DayP } from './calc';
+import { ret8, retHour, dayProf, at, fmt, sg, longDate, nice, kindOf, rng, type V5, type DayP } from './calc';
 
 /** 돔 공연 날 평소(같은 요일구분 돔·핸드볼 없는 날)보다 더 내리는/타는 사람 */
 function extra(X: V5, P: DayP) {
@@ -15,7 +15,7 @@ function extra(X: V5, P: DayP) {
   let a = st - 1; while (a - 1 >= H[0] && dOff(a - 1) > 50) a--;
   const arrH = H.filter((h) => h >= a && h <= st - 1); const arrSum = arrH.reduce((s, h) => s + Math.max(0, dOff(h)), 0);
   const peakA = arrH.reduce((b, h) => (dOff(h) > dOff(b) ? h : b), arrH[0]);
-  const after = H.filter((h) => h >= st); const ret = after.reduce((b, h) => (dOn(h) > dOn(b) ? h : b), after[0]);
+  const after = H.filter((h) => h >= st); const ret = Math.max(after[0], retHour(st));
   const bars = H.filter((h) => h >= a && h <= Math.min(23, ret + 1));
   return { a, b: st - 1, arrSum, peakA, peakAv: dOff(peakA), ret, retV: dOn(ret), bars, dOff, dOn };
 }
@@ -39,8 +39,8 @@ function ExtraBars({ E }: { E: NonNullable<ReturnType<typeof extra>> }) {
 /** 운영자 /ops 첫 화면: 그날 공원에서 기다리는 사람 + 시간별 배치 제안 */
 export default function Ops() {
   usePageTitle('공원에서 기다리는 사람', true);
-  const { V } = useApp(); const X = useV5(); const d = useDay(); const P = dayProf(X, d);
-  const E = P ? extra(X, P) : null;
+  const X = useV5(); const d = useDay(); const P = dayProf(X, d);
+  const E = P ? extra(X, P) : null; const R8 = E && P ? ret8(X, P, E.ret) : null;
   const park = sortEv(d.ev.filter((e) => e.v === 'out' || kindOf(e) === '축제'));
   return (
     <div className="v5 ops"><div className="v5c">
@@ -63,8 +63,8 @@ export default function Ops() {
             <span>도착이 가장 많은 시간 · 평소보다 +{fmt(E.peakAv)}명{park.length ? ` · ${nice(park[0])} ${park[0].t} 시작` : ''}</span>
           </div></div>
           <div className="x-sug"><div className="when num" style={{ color: 'var(--orange)' }}>{E.ret}시</div><div className="what">
-            <b>귀가 안내 {calm8(V) ? '몽촌토성역 방향' : '역 분산'}</b>
-            <span>귀가 몰림 · 평소보다 +{fmt(E.retV)}명 탐{calm8(V) ? ` · 몽촌토성역은 공연 토·일 하루 +${fmt(V.stxWe.l8.extra)}명(5호선 +${fmt(V.stxWe.l5.extra)}명)` : ''}</span>
+            <b>귀가 안내 {R8?.calm ? '몽촌토성역 방향' : '역 분산'}</b>
+            <span>공연 시작+3시간 · 올림픽공원 5호선 평소보다 +{fmt(E.retV)}명 탐{R8 ? ` · 같은 시간 몽촌토성 8호선 ${sg(R8.d8)}명` : ''}</span>
           </div></div>
         </div>
       </> : P ? (
@@ -74,7 +74,7 @@ export default function Ops() {
         </div>
       ) : <div className="x-empty"><b>이날 시간대 자료가 없어요</b></div>}
       <div className="x-opsnav"><Link to="/board">알림판</Link><Link to="/calendar">달력</Link><Link to="/review">공연 날 결과</Link><Link to="/score">예측 오차</Link><Link to="/menu">더보기</Link></div>
-      <p className="v5foot">서울교통공사 시간대별 승하차(15143845) 올림픽공원역 5호선. {P?.label}{P?.base ? ` − 같은 요일구분 돔·핸드볼 없는 날 ${P.baseN}일 가운데값` : ''}. 9호선은 시간대 자료가 없어 빠져 실제는 더 많음. 역별 하루: 서울 열린데이터 OA-12914(2026, 돔 공연 토·일 vs 돔·핸드볼 없는 토·일). 일정: 올림픽공원 공연정보.</p>
+      <p className="v5foot">{E && P && <>+{fmt(E.arrSum)} = {rng(E.a, E.b)} 올림픽공원역 5호선 내리는 사람 합계, +{fmt(E.retV)} = {E.ret}시 한 시간 5호선 타는 사람{R8 ? `, ${sg(R8.d8)} = 같은 ${E.ret}시 몽촌토성 8호선 타는 사람` : ''}, 모두 {P.dome!.t} 시작 돔 공연 날 − 비교일. </>}서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921) 올림픽공원역 5호선·몽촌토성역 8호선. {P?.label}{P?.base ? ` − 같은 요일구분 돔·핸드볼 없는 날 ${P.baseN}일 가운데값` : ''}. 9호선은 시간대 자료가 없어 빠져 실제는 더 많음. 일정: 올림픽공원 공연정보.</p>
     </div></div>
   );
 }
