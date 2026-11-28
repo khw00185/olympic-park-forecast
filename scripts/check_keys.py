@@ -12,7 +12,7 @@ bh = max([h for h in (2, 5, 8, 11, 14, 17, 20, 23) if h <= base.hour] or [23]); 
 WEATHER = ('https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst',
            {'dataType': 'JSON', 'numOfRows': '5', 'pageNo': '1', 'base_date': bd.strftime('%Y%m%d'), 'base_time': f'{bh:02d}00', 'nx': '62', 'ny': '126'})  # 송파구 격자
 def summarize(body, key):
-    t = body.decode('utf-8', 'replace').replace(key, '***') if key else body.decode('utf-8', 'replace')
+    t = body.decode('utf-8', 'replace').replace(key, '***') if key and len(key) >= 8 else body.decode('utf-8', 'replace')
     try:
         j = json.loads(t)
         if isinstance(j, dict) and 'OpenAPI_ServiceResponse' in j:
