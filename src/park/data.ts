@@ -13,10 +13,10 @@ export interface Show {
 }
 export interface Past {
   date: string; wd: string; venue: string; title: string; start: string; end: string; nd_used: number; nd_filled: boolean; genre: string;
-  day_no: number; run: number; remain: number; surge: string; surge_off: number; others: number; others_list: string[]; base: number | null; base_label: string; mult: number | null;
+  day_no: number; run: number; remain: number; lead: boolean; surge: string; surge_off: number; others: number; others_list: string[]; base: number | null; base_label: string; mult: number | null;
   sub: number | null; sub_base: number | null; sub_mult: number | null;
 }
-export interface ValRow { date: string; venue: string; title: string; actual: number; pred: number; ref: string; err: number; start_changed?: boolean; comp_diff?: boolean }
+export interface ValRow { date: string; venue: string; title: string; group: string[]; actual: number; pred: number; ref: string; err: number; start_changed?: boolean; comp_diff?: boolean }
 export interface ValSum { n: number; median_abs: number; within30: number }
 export interface Park {
   built: string; today: string;

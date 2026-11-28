@@ -242,19 +242,28 @@ def main():
         return [(pool[k], dd) for dd, _, _, k in c]
 
     # ---------- 검증 ----------
-    val_sim = []; val_cont = []
+    # 단위 = 그날 같은 시간(시작 2시간 안) 공원 전체. 같은 묶음 공연은 실제 값이 하나라 날짜(묶음)마다 한 번만 센다.
+    # 묶음 대표 = 다가올 공연 예측과 같은 순서(KSPO DOME > 티켓링크 라이브 아레나 > 올림픽홀), 근거 후보에서 같은 날은 뺀다.
+    PRI_V = {'KSPO DOME': 0, '핸드볼(티켓링크 라이브 아레나)': 1, '올림픽홀': 2}
+    leads = []
     for p in past:
-        sm = similar(p, past)
+        grp = [v for v in past if v['date'] == p['date'] and abs(mins(v['start']) - mins(p['start'])) <= 120]
+        lead = min(grp, key=lambda v: (PRI_V.get(v['venue'], 9), v['start']))
+        if lead is p: leads.append((p, grp))
+        p['lead'] = lead is p
+    val_sim = []; val_cont = []
+    for p, grp in leads:
+        sm = similar(p, [x for x in past if x['date'] != p['date']])
         if sm:
             q = sm[0][0]
-            val_sim.append(dict(date=p['date'], venue=SHORT[p['venue']], title=p['title'], actual=p['remain'], pred=q['remain'],
+            val_sim.append(dict(date=p['date'], venue=SHORT[p['venue']], title=p['title'], group=[SHORT[x['venue']] + ' ' + x['start'] for x in grp], actual=p['remain'], pred=q['remain'],
                                 ref=f"{q['date']} {q['title']}", err=round(100 * (q['remain'] - p['remain']) / p['remain'], 0)))
         if p['day_no'] > 1:
             f0 = next((x for x in past if x['seq'] == p['seq'] and x['venue'] == p['venue'] and x['day_no'] == 1), None)
             if f0 and sorted(f0['others_list'] and [o.split(' ')[0] for o in f0['others_list']]) != sorted(p['others_list'] and [o.split(' ')[0] for o in p['others_list']]):
                 f0 = dict(f0, comp_diff=True)
             if f0:
-                val_cont.append(dict(date=p['date'], venue=SHORT[p['venue']], title=p['title'], actual=p['remain'], pred=f0['remain'],
+                val_cont.append(dict(date=p['date'], venue=SHORT[p['venue']], title=p['title'], group=[SHORT[x['venue']] + ' ' + x['start'] for x in grp], actual=p['remain'], pred=f0['remain'],
                                      ref=f"{f0['date']} 첫날", err=round(100 * (f0['remain'] - p['remain']) / p['remain'], 0),
                                      start_changed=f0['start'] != p['start'], comp_diff=bool(f0.get('comp_diff'))))
     def summ(v):
@@ -325,7 +334,7 @@ def main():
         grp = [v for v in upcoming if v['date'] == u['date'] and abs(mins(v['start']) - mins(u['start'])) <= 120]
         lead = min(grp, key=lambda v: (PRI.get(v['venue'], 9), v['start']))
         if lead is not u: u['shared_from'] = lead['venue'] + ' ' + lead['start']; u.update({k: lead[k] for k in SHARE})
-    vals = sorted(p['remain'] for p in past)
+    vals = sorted(p['remain'] for p in past if p['lead'])   # 같은 시간 묶음은 공원 값이 하나라 날짜(묶음)마다 한 번
     offs = sorted(p['surge_off'] for p in past)
     qs = st.quantiles(offs, n=4) if len(offs) > 1 else [offs[0]] * 3
     out = dict(built=dt.datetime.now(KST).strftime('%Y-%m-%d %H:%M'), today=str(today), parking=meta,
