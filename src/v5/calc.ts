@@ -15,6 +15,8 @@ export interface V5 {
   weather?: { nx: number; ny: number; base: string; src: string; grid_src: string; days: WxDay[] };
   /** 공연정보 API 요일·달 회차(공연이 몰리는 때 기준선). 파이프라인이 못 받았으면 없음 */
   perfSeason?: { wd: number[]; mo: number[]; nWd: number; nMo: number; nShow: number; y0: number | null; y1: number | null; total: number; src: string };
+  /** 공사 연차보고서 월별 입장객·시설별 월회원(합계 검산 통과 때만) */
+  annual?: { year: number; doc: string; url: string; visitors: { page: string; total: number; months: number[] }; members: { page: string; byFacility: Record<string, number[]> } };
   lawn: { src: string; rows: { n: string; rng: string; always: boolean; link: string }[]; closed: { n: string; rng: string } | null };
 }
 

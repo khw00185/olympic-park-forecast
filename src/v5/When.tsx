@@ -38,6 +38,7 @@ export default function When() {
   return (
     <Shell title="언제 갈까" foot={<>
       그래프: {opName(X)} 시간별 내리는 사람, {P.label}{P.base && <> · 가로선은 같은 요일구분 돔·핸드볼 없는 날 {P.baseN}일 가운데값</>}. 출처 서울교통공사 역별 일별 시간대별 승하차(서울 열린데이터 OA-12921). {r9Note(X)}
+      {X.annual && <><br />공원 입장객: {X.annual.doc} {X.annual.visitors.page}.</>}
       {X.perfSeason && <><br />공연 요일: {X.perfSeason.src} {X.perfSeason.total.toLocaleString('ko-KR')}건 중 요일이 적힌 {X.perfSeason.nWd.toLocaleString('ko-KR')}회차를 셈(연도는 제목에 적힌 해 기준, 매일 빌드 때 다시 계산).</>}
       {P.dome && <><br />역: 서울 열린데이터 역별 승하차(OA-12914) 2026, 돔 공연 토·일 {V.stxWe.l5.n}일의 하루 타는 사람을 같은 요일 돔·핸드볼 없는 토·일(토 {V.stxWe.l5.nb.sat ?? 0}일·일 {V.stxWe.l5.nb.sun ?? 0}일, 비교일이 적어 흔들릴 수 있음) 가운데값과 비교.</>}
     </>}>
@@ -54,6 +55,7 @@ export default function When() {
           {P.base && <span><i style={{ background: '#16202E', opacity: 0.55, height: 3, verticalAlign: 3 }} />돔 공연 없는 날</span>}
         </div>
       </div>
+      {X.annual && <VisitMonths A={X.annual} m={+d.d.slice(5, 7)} />}
       {X.perfSeason && <PerfWeek S={X.perfSeason} />}
       {P.dome && (
         <div className="x-card" style={{ padding: '14px 18px 10px' }}>
@@ -86,6 +88,20 @@ function PerfWeek({ S }: { S: NonNullable<V5['perfSeason']> }) {
         {S.wd.map((v, i) => <i key={i} className={top.includes(i) ? 'on' : ''} style={{ flexGrow: Math.max(v, 1) }}><span>{W[i]}</span></i>)}
       </div>
       <div className="x-lg" style={{ marginTop: 6 }}><span>{top.map((i) => `${W[i]} ${Math.round((S.wd[i] / S.nWd) * 100)}%`).join(' · ')}</span>{S.nMo > 0 && <span>많은 달 {mos.join('·')}월</span>}</div>
+    </div>
+  );
+}
+
+/** 공원 입장객 달별(연차보고서): 12칸 막대, 고른 날의 달 강조 */
+function VisitMonths({ A, m }: { A: NonNullable<V5['annual']>; m: number }) {
+  const v = A.visitors.months; const mx = Math.max(...v); const rank = [...v].sort((a, b) => b - a).indexOf(v[m - 1]) + 1;
+  return (
+    <div className="x-card" style={{ padding: '14px 18px 12px' }}>
+      <div className="x-cap">공원 입장객 · {A.year}년 기록 기준</div>
+      <div className="x-say" style={{ fontSize: 17, margin: '6px 0 0' }}>{m}월 <b className="num">{Math.round(v[m - 1] / 10000)}만 명</b> <span style={{ fontSize: 13, color: 'var(--sub)', fontWeight: 600 }}>12달 중 {rank}번째</span></div>
+      <div className="x-mb" role="img" aria-label={v.map((x, i) => `${i + 1}월 ${x}명`).join(', ')}>
+        {v.map((x, i) => <i key={i} className={i === m - 1 ? 'on' : ''} style={{ height: `${Math.round((x / mx) * 100)}%` }} />)}
+      </div>
     </div>
   );
 }

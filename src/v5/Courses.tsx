@@ -39,7 +39,7 @@ export default function Courses() {
   const center = X.courses.center.rows.filter((c) => c.k && (!wk || weekend(c.w)));
   const cm = X.courses.center.month;
   return (
-    <Shell title="다음 달 등록" foot={<>수영장: {X.courses.pool.src}, {+nm.slice(5)}월 시작 반. 스포츠센터: {X.courses.center.src}, {+cm.slice(0, 4)}년 {+cm.slice(5)}월 공개 목록 중 종료일 없이 계속 운영하는 반(그 뒤 파일에 전체 목록이 다시 올라오지 않음). 괄호 요일 (토)는 원본 표기 그대로.</>}>
+    <Shell title="다음 달 등록" foot={<>수영장: {X.courses.pool.src}, {+nm.slice(5)}월 시작 반. 스포츠센터: {X.courses.center.src}, {+cm.slice(0, 4)}년 {+cm.slice(5)}월 공개 목록 중 종료일 없이 계속 운영하는 반(그 뒤 파일에 전체 목록이 다시 올라오지 않음). 괄호 요일 (토)는 원본 표기 그대로.{X.annual && <> 월회원: {X.annual.doc} {X.annual.members.page}.</>}</>}>
       <div className="x-top"><Place>올림픽공원 안 체육시설</Place><h1 className="x-h1">{+nm.slice(5)}월에 등록할 강좌</h1></div>
       <div className="x-chips">
         <button type="button" className={'x-chip' + (!wk ? ' on' : '')} onClick={() => setWk(false)}>전체</button>
@@ -47,7 +47,7 @@ export default function Courses() {
       </div>
       <div className="x-list">
         {pool.length > 0 && <>
-          <div className="x-sec">올림픽수영장 · {+nm.slice(5)}월 시작</div>
+          <div className="x-sec">올림픽수영장 · {+nm.slice(5)}월 시작{X.annual?.members.byFacility['수영장'] && <span style={{ fontWeight: 600 }}> · {X.annual.year}년 {+nm.slice(5)}월 월회원 {X.annual.members.byFacility['수영장'][+nm.slice(5) - 1].toLocaleString('ko-KR')}명</span>}</div>
           {groups(pool, (c) => `${c.k}${c.who ? ' · ' + c.who : ''}`).map(([k, rs]) => <Group key={k} name={k} rows={rs} ic="pool" link={X.courses.pool.link} />)}
         </>}
         {center.length > 0 && <>

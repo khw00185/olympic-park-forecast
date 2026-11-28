@@ -30,6 +30,13 @@ PF = R / 'last_good' / '3037877.json'
 if PF.exists():
     sea = json.loads(PF.read_text(encoding='utf-8')).get('season')
     if sea and sea.get('nWd'): out['perfSeason'] = sea; print('perfSeason', sea['y0'], sea['y1'], sea['nWd'], sea['wd'])
+# 공사 연차보고서(inputs/annual_report.json, 웹진 쪽에서 옮겨 적은 월별 입장객·시설별 월회원): 표의 합계와 맞을 때만 싣는다(옮겨 적기 오류 방지).
+AR = IN / 'annual_report.json'
+if AR.exists():
+    a = json.loads(AR.read_text(encoding='utf-8')); v, m = a['visitors'], a['members']
+    ok = sum(v['months']) == v['total'] and all(sum(m['byFacility'][k]) == t for k, t in m['totals'].items())         and [sum(x[i] for x in m['byFacility'].values()) for i in range(12)] == m['subtotal']
+    if ok: out['annual'] = a; print('annual', a['year'], v['total'])
+    else: print('annual_report.json 합계 불일치 -> 싣지 않음')
 dst = R.parent / 'public' / 'v5.json'
 tmp = dst.with_name(dst.name + '.tmp')
 tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='')

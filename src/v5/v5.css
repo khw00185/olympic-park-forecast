@@ -111,3 +111,5 @@ body:has(.v5){background:#F6F4EE}
 .x-pw{display:flex;gap:2px;height:26px;margin-top:8px;border-radius:8px;overflow:hidden}
 .x-pw i{display:grid;place-items:center;background:#E8ECF5;min-width:0}.x-pw i.on{background:var(--navy)}
 .x-pw span{font-size:11px;font-weight:700;color:var(--sub);font-style:normal}.x-pw i.on span{color:#fff}
+.x-mb{display:flex;align-items:flex-end;gap:3px;height:34px;margin-top:8px}
+.x-mb i{flex:1;background:#E8ECF5;border-radius:3px 3px 0 0;min-height:3px}.x-mb i.on{background:var(--navy)}
