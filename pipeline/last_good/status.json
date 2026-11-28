@@ -1,0 +1,30 @@
+{
+ "3037877": {
+  "name": "공연정보",
+  "attempted": false,
+  "ok": false,
+  "error": "no-key",
+  "last_try": "2026-11-28T01:28:29Z"
+ },
+ "3074924": {
+  "name": "입장객",
+  "attempted": false,
+  "ok": false,
+  "error": "no-key",
+  "last_try": "2026-11-28T01:28:29Z"
+ },
+ "15168686": {
+  "name": "실시간 주차",
+  "attempted": false,
+  "ok": false,
+  "error": "no-key",
+  "last_try": "2026-11-28T01:28:29Z"
+ },
+ "15015212": {
+  "name": "대관",
+  "attempted": false,
+  "ok": false,
+  "error": "no-key",
+  "last_try": "2026-11-28T01:28:29Z"
+ }
+}
