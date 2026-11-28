@@ -42,7 +42,8 @@
 ## 배포 순서 (소유자 또는 봇이 나중에 수행)
 1. GitHub 비공개 저장소(khw00185/olympic-park-forecast)에 push (push 전 `python -I scripts/check_secrets.py`).
 2. Secrets `CLOUDFLARE_API_TOKEN`(Pages·Workers·KV 편집), `CLOUDFLARE_ACCOUNT_ID` 를 넣고 `pages` 워크플로 실행(Pages 프로젝트가 없으면 만든다).
-3. Settings > Secrets and variables > Actions에 `DATA_GO_KR_KEY` 추가(없어도 고정 입력으로 동작).
+3. Settings > Secrets and variables > Actions에 `DATA_GO_KR_KEY` 추가(없어도 고정 입력으로 동작). API마다 키가 다르면 전용 키 `DATA_GO_KR_KEY_PERFORMANCE`(공연정보 3037877), `DATA_GO_KR_KEY_VISITORS`(운영현황 3074924), `DATA_GO_KR_KEY_RENTAL`(대관 15015212), `DATA_GO_KR_KEY_MEMBERS`(스포츠센터 월회원), `DATA_GO_KR_KEY_WEATHER`(기상청 단기예보)를 넣으면 그쪽을 먼저 씀. Encoding 키(`%` 포함)를 넣어도 자동으로 Decoding 으로 바꿈.
+   실시간 주차는 키 없이 공사 공개 주소로 30분마다 `parking-log` 브랜치에 쌓는다(`.github/workflows/parking-log.yml`, `pipeline/fetchers/fetch_parking.py`). 화면 칸은 `src/config.ts` PARKING.LIVE 로 켬(미리보기 주소 끝 `?pk=1`).
 4. AI 중계 Worker: Actions > `worker-deploy` 실행 → 출력된 workers.dev 주소를 Variables `ASK_WORKER_URL` 에 넣고 `pages` 재실행. 허용 Origin 은 `https://olympic-park-forecast.pages.dev`. `ANTHROPIC_API_KEY` 가 없으면 Worker 는 '쓰지 않음'으로 답하고 사이트는 예시 답 3개로 대체한다.
 
 ## 러너가 막혔을 때의 대비책

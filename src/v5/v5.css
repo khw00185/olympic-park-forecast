@@ -100,3 +100,9 @@ body:has(.v5){background:#F6F4EE}
 
 .x-ex{display:inline-flex;align-items:center;margin-top:10px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--sub);font-size:12.5px;font-weight:700}
 .x-ex.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* 지금 주차 */
+.x-park .t b small{font-size:13px;font-weight:600;color:var(--sub)}
+.x-ic.park{font-size:20px;font-weight:800;background:#E3EEF9;color:#2563A8}
+.x-pbar{display:block;height:5px;border-radius:3px;background:#EEF0F3;margin-top:7px;overflow:hidden}
+.x-pbar i{display:block;height:100%;border-radius:3px}
+.x-pbar i.l0{background:var(--green)}.x-pbar i.l1{background:#9AA1AD}.x-pbar i.l2{background:var(--orange)}

@@ -30,6 +30,12 @@ jobs:
       - name: Fetch data.go.kr APIs (키 없음/실패 시 마지막 정상 파일 유지, 항상 통과)
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          # API마다 받은 전용 키(없으면 위 공통 키). Encoding·Decoding 어느 쪽을 넣어도 됨. 값은 로그에 찍지 않음.
+          DATA_GO_KR_KEY_PERFORMANCE: ${{ secrets.DATA_GO_KR_KEY_PERFORMANCE }}
+          DATA_GO_KR_KEY_VISITORS: ${{ secrets.DATA_GO_KR_KEY_VISITORS }}
+          DATA_GO_KR_KEY_RENTAL: ${{ secrets.DATA_GO_KR_KEY_RENTAL }}
+          DATA_GO_KR_KEY_MEMBERS: ${{ secrets.DATA_GO_KR_KEY_MEMBERS }}
+          DATA_GO_KR_KEY_WEATHER: ${{ secrets.DATA_GO_KR_KEY_WEATHER }}
         run: python -I pipeline/fetchers/fetch_all.py
       # 아래 단계가 하나라도 실패하면 커밋·배포는 일어나지 않고, 이미 게시된 파일(전날 자료)이 그대로 유지된다.
       - name: Build data-v2.js + forecast.json + status.json

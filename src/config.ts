@@ -15,4 +15,16 @@ export const CONFIG = {
   WALK: { mc: { min: 25, km: 1.9 }, op: { min: 10, km: 0.7 } },
   /** 날짜 칩 개수(오늘부터) */
   DAY_CHIPS: 8,
+  /** '지금 주차' 칸. 숫자·분모·주차장 이름은 공사 공식 페이지(parking.do)의 문구
+   * '실시간 주차대수(동2문·남2문·북2문): N 대 주차 중 / M대 가능'에서 그때그때 읽는다(분모를 여기 적지 않음).
+   * 두 주소 모두 Access-Control-Allow-Origin: * 라 브라우저에서 직접 부른다. 응답에 갱신 시각이 없어 읽은 시각을 보인다.
+   * LIVE: 숫자가 '주차 중'인지 수집 로그(parking-log 브랜치)로 확인될 때까지 false. 미리보기는 주소 끝에 ?pk=1.
+   * LV: 이용률 % 경계(이상이면 다음 단계). 출처: 같은 페이지 범례 '50% 이상 다소혼잡, 70% 이상 혼잡, 90% 이상 만차'. */
+  PARKING: {
+    LIVE: false,
+    PAGE: 'https://www.ksponco.or.kr/online/main/parking.do',
+    API: 'https://www.ksponco.or.kr/online/main/parkingorsApi.do?apiKey=PARKING21803504',
+    LV: [50, 70, 90] as [number, number, number],
+    LVN: ['여유', '보통', '혼잡', '만차'],
+  },
 } as const;

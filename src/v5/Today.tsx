@@ -5,6 +5,7 @@ import type { Ev } from '../data';
 import { Shell, DayChips, useDay, useV5, Lv, Svg, Link } from './shell';
 import { dayProf, evLevel, kindOf, nice, alsoNext, lawnsOpen, LVN, CUT, longDate, peakRun, rng, opName } from './calc';
 import { SITE } from '../ui/shell';
+import { ParkNow, parkOn } from './Park';
 
 const IC = {
   dome: 'M9 3h6v11H9z M5 11a7 7 0 0 0 14 0 M12 18v3',
@@ -61,6 +62,8 @@ export default function Today() {
           </div>
         </div>
       )}
+
+      {isToday && parkOn() && <div className="x-list" style={{ paddingTop: 14 }}><ParkNow /></div>}
 
       {!none && <div className="x-chips" role="tablist">
         {chips.filter(([k, n]) => k === '전체' || n > 0).map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={f === k} className={'x-chip' + (f === k ? ' on' : '')} onClick={() => setF(k)}>{k} {n}</button>)}
