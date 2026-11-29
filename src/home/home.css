@@ -1,0 +1,25 @@
+.home { padding-top: 8px; }
+.hhead { padding: 28px var(--pad) 8px; }
+.brand { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; }
+.hhead p { margin: 4px 0 0; font-size: 14px; color: var(--ink2); }
+
+.tiles { display: grid; gap: 12px; padding: 16px 12px 0; }
+.tile { display: block; background: var(--card); border-radius: 18px; padding: 20px 18px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.tile:active { transform: scale(.99); }
+.tl { display: flex; flex-direction: column; gap: 2px; }
+.tname { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.tq { font-size: 14px; color: var(--ink2); }
+.tnum { margin-top: 18px; font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--ink); }
+.tnum small { font-size: 17px; font-weight: 600; color: var(--ink2); margin-left: 4px; letter-spacing: -0.01em; }
+.tile:first-child .tnum { color: var(--accent); }
+.tfoot { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink3); }
+.tfoot > span:first-child { flex: 1; }
+.tfoot svg { color: var(--ink3); flex: none; }
+.tchg { flex: none; font-weight: 700; color: var(--fee); background: var(--fee-soft); padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+
+.official { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+.official li + li { border-top: 1px solid var(--line); }
+.official a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.official b { display: block; font-size: 15px; font-weight: 650; }
+.official small { display: block; font-size: 12.5px; color: var(--ink3); margin-top: 1px; }
+.official svg { color: var(--ink3); flex: none; }

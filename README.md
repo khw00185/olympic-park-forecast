@@ -1,41 +1,44 @@
-# 올팍 공연 주차
+# 올팍 길잡이
 
-공연 날 올림픽공원 주차·귀가 안내(정적 사이트, React + Vite). 관람객 `/`, 운영자 `/ops/`.
+한국체육산업개발(공사)이 연 공공데이터로 만든 시민용 웹 서비스입니다. 화면은 셋입니다.
 
-- 관람객: 공연 고르기 → 나갈 때 공원 주차(많음/보통/적음, 비슷한 공연 실측) → 도착 몰림 → 퇴장 몰림·누적 출차 → 지하철 20~22시 → 지금 주차(15168686)·기상청 날씨
-- 운영자: 다가올 공연 표(배치 등급), 그날 10분 입차·출차 예상, 지난 공연 실측·검증
-- 숫자는 전부 `pipeline/build_park.py`가 빌드 때 계산해 `public/park.json`에 씀(화면에 하드코딩 없음).
-  입출차는 `pipeline/inputs/culture659/`(15159093, 2025, `fetch_culture659.py`가 CULTURE_SERVICE_KEY로 받음)에 공연 날이 있으면 그것, 없으면 15138735(2024-07).
-- 개발: `npm ci` → `npm run dev` / 빌드: `python -I pipeline/build_park.py && npm run build`
+| 주소 | 하는 일 | 쓰는 자료 | 새로 받는 때 |
+|---|---|---|---|
+| `/` | 첫 화면: 두 서비스로 가는 버튼, 공사 공식 서비스 바로가기 | 아래 두 JSON | - |
+| `/class/` | **강좌 고르기**: 센터(올림픽수영장·일산·분당)를 고르고 요일 횟수·시간대·대상·월 수강료로 다음 달 반을 거름. 지난달과 달라진 반(새 반·수강료·요일·시간) 표시. 올림픽수영장은 KSPO DOME·티켓링크 라이브 아레나 공연 날을 수업일에 표시 | 공공데이터포털 파일 15101610·15114776·15118652(강좌), 15144839(종목 코드), 15147992(종목 소개), 올림픽공원 홈페이지 공연 월별 목록 | 매일(파일은 공사가 매달 23일 무렵 다음 달 분을 올림) |
+| `/lost/` | **분실물 찾기**: 습득물을 물건 한 줄씩 품목·기간·검색어로 찾고, 보관 중이면 안내센터 전화, 1개월이 지났거나 이관됐으면 LOST112로 | 공사 유실물센터 게시판(bid=0051) 공고 글의 표. 같은 내용의 오픈API 15038496 은 문화데이터광장 키가 있으면 함께 씀 | 매일(새 글만) |
 
-## 매일 빌드 방식
-1. `daily.yml`이 하루 두 번, 정각을 피해 KST 03:17·15:17(UTC 18:17·06:17)과 수동 실행으로 돈다.
-2. `pipeline/fetchers/fetch_all.py`가 `DATA_GO_KR_KEY`로 API를 부른다. 임시 파일에 받아 HTTP 200과 형식(JSON/XML, API 오류 응답 아님)을 확인한 뒤에만 `pipeline/last_good/`의 마지막 정상 파일을 교체하고, 실패하면 이전 파일을 그대로 두고 `pipeline/last_good/status.json`에 상태(HTTP 코드, 오류 종류, 마지막 성공 시각)를 기록합니다. 키가 없으면 '건너뜀'으로 기록합니다.
-3. 같은 실행 앞부분에서 `scripts/probe_hosts.py`가 data.go.kr·서울 열린데이터 등 호스트별 HTTP 상태를 실행 요약(Job summary)에 남겨, 해외 러너 IP가 막히는지 볼 수 있습니다.
-4. `pipeline/build.py`가 `pipeline/inputs/`의 입력으로 `public/data-v2.js`와 `public/forecast.json`을 다시 만든다. 키 없이도 같은 결과(바이트 동일)가 나온다.
-   - 함께 `public/status.json`(build_time, 자료별 기준일, 받기 실패 목록)을 씁니다. 모든 화면 맨 위에 `status.js`가 '자료 기준일 M/D'를 보여 주고, 실패한 자료가 있으면 '일부 자료를 받아오지 못해 M/D 자료로 표시'를 덧붙입니다.
-   - 빌드가 오류로 끝나면 이후 단계(점검·커밋)가 실행되지 않아 푸시·배포가 없고, 이미 게시된 파일이 그대로 유지됩니다. 파일은 임시 파일로 쓴 뒤 교체합니다.
-5. `scripts/check_secrets.py`로 점검한 뒤 바뀐 `public/` 데이터와 `pipeline/last_good/`만 커밋한다.
+`/data/courses-latest.csv` 는 세 센터 강좌를 한 형식(센터·강좌번호·서브번호·개설월·시작일·종료일·종목·강좌명·시작시각·끝시각·요일·대상·정원·월수강료·신청링크)으로 정리한 표입니다. 공사가 그대로 다시 올릴 수 있게 만들었습니다.
 
-자료가 바뀌면 같은 실행에서 `pages` 워크플로를 직접 불러 `npm run build` 결과(`dist/`)를 **Cloudflare Pages**(무료, 프로젝트 `olympic-park-forecast` → https://olympic-park-forecast.pages.dev)로 배포한다. 저장소는 비공개. 관람객 `/`, 운영자 `/ops/`(`public/_redirects`가 `/ops`→`/ops/`), 화면 이동은 `#/…` 주소라 따로 되돌리기 규칙이 필요 없다. 매일 바뀌는 자료 파일은 `public/_headers`로 캐시하지 않는다. 글꼴(Pretendard)만 jsDelivr CDN에서 받는다.
+## 구조
 
-## 배포 순서 (소유자 또는 봇이 나중에 수행)
-1. GitHub 비공개 저장소(khw00185/olympic-park-forecast)에 push (push 전 `python -I scripts/check_secrets.py`).
-2. Secrets `CLOUDFLARE_API_TOKEN`(Pages·Workers·KV 편집), `CLOUDFLARE_ACCOUNT_ID` 를 넣고 `pages` 워크플로 실행(Pages 프로젝트가 없으면 만든다).
-3. Settings > Secrets and variables > Actions에 `DATA_GO_KR_KEY` 추가(없어도 고정 입력으로 동작). API마다 키가 다르면 전용 키 `DATA_GO_KR_KEY_PERFORMANCE`(공연정보 3037877), `DATA_GO_KR_KEY_VISITORS`(운영현황 3074924), `DATA_GO_KR_KEY_RENTAL`(대관 15015212), `DATA_GO_KR_KEY_MEMBERS`(스포츠센터 월회원), `DATA_GO_KR_KEY_WEATHER`(기상청 단기예보)를 넣으면 그쪽을 먼저 씀. Encoding 키(`%` 포함)를 넣어도 자동으로 Decoding 으로 바꿈.
-   실시간 주차는 키 없이 공사 공개 주소로 30분마다 `parking-log` 브랜치에 쌓는다(`.github/workflows/parking-log.yml`, `pipeline/fetchers/fetch_parking.py`). 화면 칸은 `src/config.ts` PARKING.LIVE 로 켬(미리보기 주소 끝 `?pk=1`).
-4. AI 중계 Worker: Actions > `worker-deploy` 실행 → 출력된 workers.dev 주소를 Variables `ASK_WORKER_URL` 에 넣고 `pages` 재실행. 허용 Origin 은 `https://olympic-park-forecast.pages.dev`. `ANTHROPIC_API_KEY` 가 없으면 Worker 는 '쓰지 않음'으로 답하고 사이트는 예시 답 3개로 대체한다.
+- 정적 사이트(Vite + React, `base: './'` 라 어느 하위 경로에 올려도 동작). 서버·DB 없음.
+- `pipeline/hub/` 파이썬(표준 라이브러리만):
+  - `fetch_courses.py` 공공데이터포털 파일 내려받기(로그인 불필요, 요청 사이 3~5초). 원본 CSV 는 저장소에 올리지 않음.
+  - `fetch_events_hub.py` 홈페이지 공연 목록(이번 달·다음 달).
+  - `fetch_lost.py` 유실물센터 새 글(이미 받은 글은 다시 안 받음). 처음 한 번은 `--all`.
+  - `build_courses.py`, `build_lost.py` 화면 자료(`public/data/*.json`, CSV) 만들기. 정리 규칙은 각 파일 맨 위에 적음.
+- `.github/workflows/daily.yml` 매일 KST 06:23 위 순서로 돌고, 바뀐 게 있으면 커밋 후 `pages.yml` 로 Cloudflare Pages(무료)에 배포. 받기가 실패하면 이전 자료를 그대로 둠.
 
-## 러너가 막혔을 때의 대비책
-data.go.kr나 서울 열린데이터가 해외(GitHub 러너) IP를 막으면 Job summary의 호스트 점검과 API 수집 결과에 `FAIL`/타임아웃이 찍힙니다. 이때는:
-1. 매일 한국 IP(소유자 PC 또는 국내 서버)에서 `DATA_GO_KR_KEY=... python -I pipeline/fetchers/fetch_all.py`를 돌립니다(Windows 작업 스케줄러 / cron).
-2. 바뀐 `pipeline/last_good/`만 `git add pipeline/last_good && git commit && git push` 합니다(키·원본은 커밋 금지).
-3. 푸시 뒤 `daily-build`를 수동 실행하거나 다음 새벽 실행을 기다리면, 러너는 수집이 실패해도 커밋된 마지막 정상 파일로 빌드하고 `status.json`에 실패를 표시합니다.
-(서울 열린데이터 수집기는 아직 없고 지하철 입력은 `pipeline/inputs/` 고정본입니다. 같은 방식으로 추가하면 됩니다.)
+## 손으로 돌리기
 
-## 한계
-- 기준일이 2026-09-19로 고정된 시연본입니다. 시간대 그림은 사람 수(명/시간)만 쓰고 시간대 배수는 쓰지 않습니다. 주말 기준선과 21~23시 합계는 `pipeline/inputs/hourly_frozen.json` 고정값입니다. 실시간 갱신은 오픈API 4종의 명세 확인과 어댑터 구현 뒤에 가능합니다.
-- 공개 역 자료가 4일 늦게 나와 예보는 그만큼 지연된 보정을 씁니다. 돔 공연 날은 범위가 넓습니다(관람객 '얼마나 맞나', 운영자 '예측 오차' 화면).
-- AI 답변은 `forecast.json`의 숫자만 근거로 하도록 지시하지만 틀릴 수 있습니다. 하루 300회, IP당 분당 3회 제한이 있고 KV 방식이라 상한이 소폭 넘을 수 있습니다.
-- Worker 모델은 `claude-haiku-5-5`(`wrangler.toml`의 `MODEL`). 계정에서 쓸 수 있는 모델 이름인지 배포 시 확인하세요.
-- 스케줄 워크플로는 저장소에 60일간 활동이 없으면 GitHub가 멈춥니다(매일 커밋이 있으면 유지).
+```sh
+npm ci
+python -I pipeline/hub/fetch_courses.py
+python -I pipeline/hub/fetch_events_hub.py
+python -I pipeline/hub/fetch_lost.py        # 처음엔 --all
+python -I pipeline/hub/build_courses.py
+python -I pipeline/hub/build_lost.py
+npm run build && npm run preview
+```
+
+## 비용·운영
+
+- 무료: GitHub Actions(공개 저장소), Cloudflare Pages 무료 플랜. 키 없이 돈다.
+- 선택: 저장소 Secrets 에 `CULTURE_SERVICE_KEY`(문화데이터광장)를 넣으면 유실물 오픈API 도 씀.
+- 배포에 필요한 Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+
+## 공개 자료의 한계(공사에 추가 개방을 요청할 거리)
+
+- 강좌: 잔여석·접수 인원이 없음(정원만 있음). 반마다 신청 주소가 없고 세 파일 모두 `https://www.ksponco.or.kr/spm` 하나. 센터마다 칸 이름·날짜 형식이 다름(일산 '시작월'은 파일 만든 날짜).
+- 유실물: 오픈API는 문화데이터광장 키가 필요하고 본문이 HTML 이라 물건 한 줄씩 쓰려면 표를 다시 풀어야 함.

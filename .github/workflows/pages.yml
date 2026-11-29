@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['public/**', 'src/**', 'index.html', 'ops/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'site.config.json', '.github/workflows/pages.yml']
+    paths: ['public/**', 'src/**', 'index.html', 'class/**', 'lost/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'site.config.json', '.github/workflows/pages.yml']
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -24,14 +24,6 @@ jobs:
         with: { node-version: '20', cache: npm }
       - run: npm ci
       - run: npm run build
-      # AI 질문 Worker 주소: 저장소 Variables 의 ASK_WORKER_URL 만 바꾸면 붙는다(비밀 아님). 비어 있으면 예시 답 3개.
-      - name: Write config.js
-        env:
-          ASK_WORKER_URL: ${{ vars.ASK_WORKER_URL }}
-        run: |
-          if [ -n "$ASK_WORKER_URL" ]; then
-            printf "window.OLLPARK = { ASK_WORKER_URL: '%s' };\n" "$ASK_WORKER_URL" > dist/config.js
-          fi
       - name: Secret scan (저장소 + 빌드 결과)
         run: python3 -I scripts/check_secrets.py dist
       - name: Create Pages project if missing (무료 플랜, 이미 있으면 통과)

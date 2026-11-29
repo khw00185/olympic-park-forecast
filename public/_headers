@@ -1,5 +1,5 @@
-# 매일 바뀌는 자료는 캐시하지 않는다(빌드 해시가 붙은 assets/ 는 오래 캐시)
-/park.json
+# 매일·매달 바뀌는 자료는 캐시하지 않는다(빌드 해시가 붙은 assets/ 는 오래 캐시)
+/data/*
   Cache-Control: no-cache
   Access-Control-Allow-Origin: *
 /assets/*

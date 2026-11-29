@@ -1,19 +1,14 @@
-name: daily-build
-# (Actions 등록용 갱신)
+name: daily-data
+# 하루 한 번(KST 06:23): 강좌 파일(공공데이터포털)·공연 일정·유실물 새 글을 받아 화면 자료를 다시 만든다.
+# 키·비밀 없이 돈다. 문화데이터광장 키(CULTURE_SERVICE_KEY)를 Secrets 에 넣으면 유실물 오픈API 도 함께 쓴다(없어도 됨).
+# 받기가 실패하면 이전 자료를 그대로 두고, 바뀐 게 없으면 배포하지 않는다.
 on:
   schedule:
-    # 정각을 피해 하루 두 번: KST 03:17(UTC 18:17), KST 15:17(UTC 06:17)
-    - cron: '17 18 * * *'
-    - cron: '17 6 * * *'
+    - cron: '23 21 * * *'
   workflow_dispatch:
-    inputs:
-      max_req:
-        description: '659 수집기 이번 실행 요청 상한(개발 계정 하루 1,000건)'
-        required: false
-        default: '300'
 permissions:
   contents: write
-concurrency: daily-build
+concurrency: daily-data
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,40 +18,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - name: Probe hosts (러너 IP 차단 여부 로그, 실패해도 계속)
-        continue-on-error: true
-        run: python -I scripts/probe_hosts.py
-      - name: Fetch 올림픽공원 공연정보 이번 달·다음 달(ksponco.or.kr 월별 공개 목록, 실패 시 이전 파일 유지)
-        run: python -I pipeline/fetchers/fetch_events.py
-      - name: Fetch 9호선 올림픽공원 시간대(서울 열린데이터 OA-12252, 키 없으면 건너뜀)
-        env:
-          SEOUL_DATA_KEY: ${{ secrets.SEOUL_DATA_KEY }}
-        run: python -I pipeline/fetchers/fetch_seoul9.py
-      - name: Fetch data.go.kr APIs (키 없음/실패 시 마지막 정상 파일 유지, 항상 통과)
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          # API마다 받은 전용 키(없으면 위 공통 키). Encoding·Decoding 어느 쪽을 넣어도 됨. 값은 로그에 찍지 않음.
-          DATA_GO_KR_KEY_PERFORMANCE: ${{ secrets.DATA_GO_KR_KEY_PERFORMANCE }}
-          DATA_GO_KR_KEY_VISITORS: ${{ secrets.DATA_GO_KR_KEY_VISITORS }}
-          DATA_GO_KR_KEY_RENTAL: ${{ secrets.DATA_GO_KR_KEY_RENTAL }}
-          DATA_GO_KR_KEY_MEMBERS: ${{ secrets.DATA_GO_KR_KEY_MEMBERS }}
-          DATA_GO_KR_KEY_WEATHER: ${{ secrets.DATA_GO_KR_KEY_WEATHER }}
-        run: python -I pipeline/fetchers/fetch_all.py
-      # 아래 단계가 하나라도 실패하면 커밋·배포는 일어나지 않고, 이미 게시된 파일(전날 자료)이 그대로 유지된다.
-      - name: Fetch 15159093 2025 입출차(문화데이터광장 659, CULTURE_SERVICE_KEY 없으면 건너뜀, 받은 페이지 캐시·이어받기)
-        continue-on-error: true
+      - name: 강좌 파일 받기(15101610·15114776·15118652·15144839·15147992, 로그인 불필요)
+        run: python -I pipeline/hub/fetch_courses.py
+      - name: 공연 일정 받기(올림픽공원 홈페이지 월별 공개 목록, 이번 달·다음 달)
+        run: python -I pipeline/hub/fetch_events_hub.py
+      - name: 유실물 새 글 받기(공사 유실물센터 게시판, 사람 속도)
         env:
           CULTURE_SERVICE_KEY: ${{ secrets.CULTURE_SERVICE_KEY }}
-          # 수동 실행은 입력값, 예약 실행은 300
-          MAX_REQ: ${{ github.event.inputs.max_req || '300' }}
-        run: python -I pipeline/fetchers/fetch_culture659.py
-      - name: Copy 실시간 주차 기록(parking-log 브랜치, 15168686 30분 간격)
-        continue-on-error: true
+        run: python -I pipeline/hub/fetch_lost.py
+      - name: 화면 자료 만들기
         run: |
-          mkdir -p pipeline/inputs/parking_live
-          git fetch -q --depth 1 origin parking-log && for f in $(git ls-tree --name-only origin/parking-log parking_log/); do git show origin/parking-log:$f > pipeline/inputs/parking_live/$(basename $f); done
-      - name: Build park.json (공연별 끝날 때 남을 차 예측·검증)
-        run: python -I pipeline/build_park.py
+          if [ -f data/hub/raw/15101610.csv ]; then python -I pipeline/hub/build_courses.py; else echo "강좌 원본 없음: 이전 courses.json 유지"; fi
+          python -I pipeline/hub/build_lost.py
       - name: Secret scan
         run: python -I scripts/check_secrets.py
       - name: Commit updated data
@@ -64,11 +37,9 @@ jobs:
         run: |
           git config user.name "olympicpark-bot"
           git config user.email "noreply@example.com"
-          mkdir -p pipeline/inputs/events_live pipeline/inputs/seoul_hourly_op
-          mkdir -p pipeline/inputs/culture659 pipeline/inputs/parking_live
-          git add public/park.json pipeline/last_good pipeline/inputs/culture659 pipeline/inputs/parking_live pipeline/inputs/events_live pipeline/inputs/seoul_hourly_op
+          git add public/data data/hub/events data/hub/lost_posts
           if git diff --cached --quiet; then echo "변경 없음"; echo "changed=0" >> "$GITHUB_OUTPUT"; else
-            git commit -m "daily build $(date -u +%F)"; git push; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
+            git commit -m "data $(date -u +%F)"; git push; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
   # Actions 가 만든 푸시는 pages 워크플로를 깨우지 않으므로 여기서 직접 부른다(Cloudflare Pages 배포).
   deploy:
     needs: build
