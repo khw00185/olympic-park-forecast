@@ -23,12 +23,20 @@ const SYN: string[][] = [
   ['선글라스', '썬글라스'],
   ['가방', '백팩', '핸드백', '크로스백', '에코백', '쇼핑백', '캐리어', '여행용가방'],
   ['외투', '점퍼', '패딩', '자켓', '재킷', '코트', '의류', '옷'],
+  // 장소: 같은 곳 여러 표기(습득장소 칸 실제 값: 체조경기장, KSPO DOME, KSPO돔 …)
+  ['kspodome', 'kspo', 'dome', '돔', '체조경기장', '케이스포돔'],
+  ['핸드볼경기장', '핸드볼', '라이브아레나', '티켓링크'],
 ];
+const PHONE = SYN[1];
+/** '폰'·'핸드폰' 등 휴대폰 말이 '이어폰'·'헤드폰' 글자 안에서 걸리지 않게, 휴대폰 검색 때는 그 낱말을 지우고 찾는다. */
+const NOT_PHONE = /무선이어폰|블루투스이어폰|이어폰|헤드폰/g;
 const norm = (t: string) => t.replace(/\s+/g, '').toLowerCase();
-function wordMatch(hay: string, w: string) {
+function wordMatch(hay0: string, w: string) {
   const n = norm(w);
-  if (hay.includes(n)) return true;
   const g = SYN.find((xs) => xs.some((x) => x.toLowerCase() === n));
+  const phoneWord = g === PHONE || (n.endsWith('폰') && !/이어폰|헤드폰/.test(n));
+  const hay = phoneWord ? hay0.replace(NOT_PHONE, ' ') : hay0;
+  if (hay.includes(n)) return true;
   return !!g && g.some((x) => hay.includes(x.toLowerCase()));
 }
 
