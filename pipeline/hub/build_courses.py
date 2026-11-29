@@ -48,8 +48,22 @@ def compare_name(s):
     return re.sub(r'\s+', ' ', TAGS.sub('', s)).strip()
 
 
+FIN = re.compile(r'오리발\s*=?\s*((?:[월화수목금토일][.,·\s]?)+)')
+
+
+def fin_days(name):
+    """'오리발=화.금' 은 수업 요일이 아니라 수업 중 오리발을 쓰는 요일(예: '연수1(화목)/오리발=목')."""
+    m = FIN.search(name)
+    return ''.join(sorted({c for c in m.group(1) if c in WD}, key=WD.index)) if m else ''
+
+
 def name_days(name):
-    """강좌명 괄호 속 요일: '(화목)', '(월수금)', '(월~금)', '/화목/' 등."""
+    """강좌명 속 수업 요일: '(화목)', '(월수금)', '(월~금)', '/화목/', '화.금', '월수금' 등. 오리발 요일은 뺀다."""
+    name = FIN.sub(' ', name)
+    for m in re.finditer(r'(?<![가-힣])([월화수목금토일](?:[.,·]?[월화수목금토일])+)(?![가-힣])', name):
+        g = ''.join(c for c in m.group(1) if c in WD)
+        if len(set(g)) == len(g):
+            return ''.join(sorted(set(g), key=WD.index))
     for m in re.finditer(r'[\(/\[]([월화수목금토일~,·\s]{1,13})[\)/\]]', name):
         g = m.group(1).replace(' ', '').replace(',', '').replace('·', '')
         if '~' in g:
@@ -259,7 +273,7 @@ def main():
             hidden = '단체' in r['name']
             link = intro_map.get(r['sport']) or next((v for k, v in intro_map.items() if k and (k in r['sport'] or r['sport'] in k)), '')
             item = dict(c=c['id'], no=r['no'], sport=r['sport'], name=r['name'], lv=level_of(r['sport'], r['name']),
-                        t0=r['t0'], t1=r['t1'], band=time_band(r['t0']), days=r['days'], extra=r['extra'],
+                        t0=r['t0'], t1=r['t1'], band=time_band(r['t0']), days=r['days'], extra=r['extra'], fin=fin_days(r['name']),
                         target=r['target'], tg=target_group(r['target']), cap=r['cap'], fees=r['fees'], ch=ch, intro=link)
             if ch and r_old:
                 item['was'] = dict(name=r_old['name'], fees=r_old['fees'], days=r_old['days'], t0=r_old['t0'], t1=r_old['t1'])

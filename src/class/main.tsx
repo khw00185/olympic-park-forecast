@@ -6,7 +6,7 @@ import { Caret, IconOut, IconRight, Picker, Sheet, Top, WD, man, shortDay, useHa
 
 type Course = {
   c: string; no: string; sport: string; name: string; lv: string; t0: string; t1: string; band: string;
-  days: string; extra: string; target: string; tg: string; cap: number | null; fees: number[]; ch: string[]; intro: string;
+  days: string; extra: string; fin?: string; target: string; tg: string; cap: number | null; fees: number[]; ch: string[]; intro: string;
   was?: { name: string; fees: number[]; days: string; t0: string; t1: string }; ev?: string[]; hide?: number;
 };
 type Center = { id: string; name: string; short: string; area: string; apply: string; n: number; compare: boolean; changes: Record<string, number>; feeMedian: number | null; sports: string[] };
@@ -15,7 +15,7 @@ type Data = { month: string; prev: string; built: string; centers: Center[]; cla
 
 const mon = (m: string) => `${Number(m.slice(5, 7))}월`;
 const daysText = (d: string) => (d === '월화수목금' ? '월~금' : d === '월화수목금토일' ? '매일' : d === '월화수목금토' ? '월~토' : d.split('').join('·'));
-const shortName = (c: Course) => c.name.replace(/^\s*\d{1,2}\s*시\s*/, '').replace(/^\(\d*월?\s*신설\)\s*/, '').trim() || c.name;
+const shortName = (c: Course) => c.name.replace(/^\s*\d{1,2}\s*시\s*/, '').replace(/^\(\d*월?\s*신설\)\s*/, '').replace(/[\s,/]*\(?\s*오리발\s*=?\s*[월화수목금토일.,·\s]+\)?/, '').trim() || c.name;
 
 const FREQ: Opt[] = [
   { v: '', label: '전체' }, { v: '12', label: '주 1~2회' }, { v: '34', label: '주 3~4회' }, { v: '5', label: '주 5회 이상' }, { v: 'wk', label: '주말반', sub: '토·일만' },
@@ -86,6 +86,7 @@ function Card({ c, onOpen }: { c: Course; onOpen: () => void }) {
           <span>{daysText(c.days)}{c.extra && <em> +{c.extra}</em>}</span>
           <span className="dot" />
           <span>{c.target || '대상 미기재'}</span>
+          {c.fin && <><span className="dot" /><span>오리발 {c.fin.split('').join('·')}</span></>}
         </div>
         <ChangeTags c={c} />
       </div>
@@ -110,6 +111,7 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
             <span key={x} className={c.days.includes(x) ? 'on' : c.extra.includes(x) ? 'opt' : ''}>{x}</span>
           ))}
         </div>
+        {c.fin && <p className="hint">수업은 위 요일 모두, 오리발은 {c.fin.split('').join('·')}요일에 써요.</p>}
         {c.extra && <p className="hint">{c.extra}요일은 괄호로 적혀 있어요(자유 이용 등 덤). 횟수에는 넣지 않았어요.</p>}
       </section>
       <section className="dstats">
