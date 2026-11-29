@@ -5,7 +5,7 @@ import './home.css';
 import { IconOut, IconRight, useJson } from '../shared/ui';
 import site from '../../site.config.json';
 
-type Courses = { month: string; prev: string; built: string; centers: { id: string; n: number; compare: boolean; changes: Record<string, number> }[] };
+type Courses = { month: string; prev: string; built: string; centers: { id: string; n: number; compare: boolean; changed?: number; changes: Record<string, number> }[] };
 type Lost = { built: string; items: { d: string; back: number; police: string }[] };
 
 const K = 'https://www.ksponco.or.kr';
@@ -23,7 +23,7 @@ function App() {
   const { data: c } = useJson<Courses>('./data/courses.json');
   const { data: l } = useJson<Lost>('./data/lost.json');
   const mon = c ? `${Number(c.month.slice(5, 7))}월` : '';
-  const changed = c ? c.centers.reduce((a, x) => a + (x.compare ? x.changes.new + x.changes.fee + x.changes.sched : 0), 0) : null;
+  const changed = c ? c.centers.reduce((a, x) => a + (x.compare ? x.changed ?? 0 : 0), 0) : null;
   const today = todayKST();
   const age = (d: string) => (Date.parse(today) - Date.parse(d)) / 86400e3;
   const month1 = l ? l.items.filter((it) => !it.back && age(it.d) <= 30).length : null;

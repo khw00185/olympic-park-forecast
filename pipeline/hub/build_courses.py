@@ -334,6 +334,8 @@ def main():
         centers_out.append(dict(id=c['id'], name=c['name'], short=c.get('short', c['name']), area=c['area'], apply=APPLY,
                                 n=len(shown), compare=compare, prevRows=len(prv), medianRows=med,
                                 changes=dict(new=n_new, fee=n_fee, sched=n_sched, name=n_name, gone=len(gone)),
+                                # 화면 '달라진 반'과 같은 기준: 이름 말고 바뀐 것이 있는 반 수(수강료·요일이 함께 바뀐 반도 한 번)
+                                changed=sum(1 for x in shown if any(k != 'name' for k in x['ch'])) if compare else 0,
                                 feeMedian=statistics.median(fees) if fees else None,
                                 sports=[s for s, _ in collections.Counter(x['sport'] for x in shown).most_common()]))
         log[c['id']] = dict(rows=len(cur), prev=len(prv), mixed=mixed, hidden=sum(1 for x in classes if x['c'] == c['id'] and x.get('hide')))
