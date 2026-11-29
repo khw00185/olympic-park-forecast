@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export const WD = '월화수목금토일';
 
@@ -14,21 +14,50 @@ export function useJson<T>(url: string): { data: T | null; error: boolean } {
   return { data, error };
 }
 
-/** location.hash 를 화면 상태로 쓴다(뒤로 가기 = 이전 화면). */
+/** location.hash 를 화면 상태로 쓴다(상세 = #..., 뒤로 가기 = 목록). 목록 안에서 연 상세는 history 에 쌓고,
+ *  공유 주소로 바로 연 상세에서 '뒤로'를 누르면 같은 페이지 목록으로 바꾼다(사이트 밖으로 나가지 않게). */
 const listScroll = { y: 0 };
-export function useHash(): [string, (h: string) => void] {
-  const [h, setH] = useState(() => decodeURIComponent(location.hash.slice(1)));
+const readHash = () => decodeURIComponent(location.hash.slice(1));
+export function useHash(): [string, (h: string) => void, () => void] {
+  const [h, setH] = useState(readHash);
   useEffect(() => {
     const on = () => {
-      const next = decodeURIComponent(location.hash.slice(1));
-      setH(next);
-      // 상세는 맨 위에서, 목록으로 돌아오면 보던 자리로
-      requestAnimationFrame(() => window.scrollTo(0, next ? 0 : listScroll.y));
+      const next = readHash();
+      setH((prev) => {
+        if (prev !== next) requestAnimationFrame(() => window.scrollTo(0, next ? 0 : listScroll.y));
+        return next;
+      });
     };
+    window.addEventListener('popstate', on);
     window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    return () => { window.removeEventListener('popstate', on); window.removeEventListener('hashchange', on); };
   }, []);
-  return [h, (x: string) => { listScroll.y = window.scrollY; location.hash = x; }];
+  const go = (x: string) => {
+    listScroll.y = window.scrollY;
+    history.pushState({ fromList: 1 }, '', location.pathname + location.search + '#' + encodeURIComponent(x));
+    setH(x);
+    window.scrollTo(0, 0);
+  };
+  const back = () => {
+    if (history.state && history.state.fromList) { history.back(); return; }
+    history.replaceState(null, '', location.pathname + location.search);
+    setH('');
+    window.scrollTo(0, 0);
+  };
+  return [h, go, back];
+}
+
+/** 화면 조건을 주소 ?쿼리에 남긴다(새로고침·공유해도 그대로). 기본값과 같은 건 지운다. */
+export function readQuery(): URLSearchParams { return new URLSearchParams(location.search); }
+export function useQuerySync(vals: Record<string, string>, deps: unknown[]) {
+  useEffect(() => {
+    const q = new URLSearchParams();
+    Object.entries(vals).forEach(([k, v]) => { if (v) q.set(k, v); });
+    const qs = q.toString();
+    const url = location.pathname + (qs ? '?' + qs : '') + location.hash;
+    if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }
 
 export const IconBack = () => (
@@ -57,20 +86,39 @@ export function Top({ title, back, right }: { title: string; back?: () => void; 
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export const IconX = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+);
+
+/** 바닥 시트. 열 때 history 에 한 칸 쌓아서 폰 뒤로 가기 = 시트만 닫힘. 닫기(X·바깥·Esc·고르기)도 그 칸을 되돌린다. */
+let sheetSeq = 0;
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode | ((close: () => void) => ReactNode) }) {
+  const id = useRef(0);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    if (!id.current) id.current = ++sheetSeq;
+    if (!history.state || history.state.sheet !== id.current) {
+      history.pushState({ ...(history.state || {}), sheet: id.current }, '', location.href);
+    }
+    const onPop = () => { if (!history.state || history.state.sheet !== id.current) closeRef.current(); };
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && history.back();
+    window.addEventListener('popstate', onPop);
     window.addEventListener('keydown', k);
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
-  }, [onClose]);
+    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
+  }, []);
+  const close = () => history.back();
   return (
     <>
-      <div className="sheet-bg" onClick={onClose} />
+      <div className="sheet-bg" onClick={close} />
       <div className="sheet" role="dialog" aria-label={title}>
         <div className="grab" />
-        <h3>{title}</h3>
-        {children}
+        <div className="shead">
+          <h3>{title}</h3>
+          <button className="sx" aria-label="닫기" onClick={close}><IconX /></button>
+        </div>
+        {typeof children === 'function' ? children(close) : children}
       </div>
     </>
   );
@@ -81,8 +129,8 @@ export type Opt = { v: string; label: string; sub?: string };
 export function Picker({ title, opts, value, onPick, onClose }: { title: string; opts: Opt[]; value: string; onPick: (v: string) => void; onClose: () => void }) {
   return (
     <Sheet title={title} onClose={onClose}>
-      {opts.map((o) => (
-        <button key={o.v} className="opt" role="radio" aria-checked={o.v === value} onClick={() => { onPick(o.v); onClose(); }}>
+      {(close) => opts.map((o) => (
+        <button key={o.v} className="opt" role="radio" aria-checked={o.v === value} onClick={() => { onPick(o.v); close(); }}>
           <span>{o.label}{o.sub && <span className="sub"> · {o.sub}</span>}</span>
           {o.v === value && <Tick />}
         </button>

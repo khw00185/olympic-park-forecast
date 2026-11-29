@@ -74,7 +74,12 @@ input { font: inherit; }
   animation: up .2s cubic-bezier(.2,.8,.2,1);
 }
 .sheet .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 12px; }
-.sheet h3 { margin: 0 var(--pad) 8px; font-size: 18px; }
+.shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px 0 var(--pad); margin-bottom: 8px; }
+.sheet h3 { margin: 0; font-size: 18px; }
+.sx { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--ink2); }
+.sx svg { width: 22px; height: 22px; }
+.sx:active { background: var(--bg); }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 12px; background: rgba(21,24,29,.92); color: #fff; font-size: 14px; font-weight: 600; animation: fade .15s ease; }
 .opt { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 15px var(--pad); font-size: 16px; text-align: left; }
 .opt .sub { color: var(--ink3); font-size: 14px; }
 .opt[aria-checked="true"] { color: var(--accent); font-weight: 700; }

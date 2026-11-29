@@ -23,12 +23,11 @@ function App() {
   const { data: c } = useJson<Courses>('./data/courses.json');
   const { data: l } = useJson<Lost>('./data/lost.json');
   const mon = c ? `${Number(c.month.slice(5, 7))}월` : '';
-  const total = c ? c.centers.reduce((a, x) => a + x.n, 0) : null;
   const changed = c ? c.centers.reduce((a, x) => a + (x.compare ? x.changes.new + x.changes.fee + x.changes.sched : 0), 0) : null;
   const today = todayKST();
   const age = (d: string) => (Date.parse(today) - Date.parse(d)) / 86400e3;
+  const month1 = l ? l.items.filter((it) => !it.back && age(it.d) <= 30).length : null;
   const keep = l ? l.items.filter((it) => !it.back && !it.police && age(it.d) <= 30).length : null;
-  const recent = l ? l.items.filter((it) => !it.back && age(it.d) <= 90).length : null;
   const last = l && l.items.length ? l.items[0].d : '';
 
   return (
@@ -44,10 +43,9 @@ function App() {
             <span className="tname">강좌 고르기</span>
             <span className="tq">다음 달 어떤 반 등록할까</span>
           </div>
-          <div className="tnum num">{total ?? '–'}<small>개 반</small></div>
+          <div className="tnum num">{changed ?? '–'}<small>개 반이 {mon}에 새로 생기거나 바뀜</small></div>
           <div className="tfoot">
-            <span>{mon} · 올림픽수영장 · 일산 · 분당</span>
-            {changed ? <span className="tchg">달라진 반 {changed}</span> : null}
+            <span>올림픽수영장 · 일산 · 분당 · 지난달과 비교</span>
             <IconRight />
           </div>
         </a>
@@ -56,9 +54,9 @@ function App() {
             <span className="tname">분실물 찾기</span>
             <span className="tq">공원에서 잃어버린 물건</span>
           </div>
-          <div className="tnum num">{recent ?? '–'}<small>개 · 최근 3개월 습득물</small></div>
+          <div className="tnum num">{month1 ?? '–'}<small>개 · 최근 한 달 접수된 습득물</small></div>
           <div className="tfoot">
-            <span>{last && `${Number(last.slice(5, 7))}.${Number(last.slice(8, 10))} 접수까지`} · 지금 보관 중 {keep ?? '–'}</span>
+            <span>지금 안내센터 보관 {keep ?? '–'}개{last && ` · ${Number(last.slice(5, 7))}.${Number(last.slice(8, 10))} 접수까지`}</span>
             <IconRight />
           </div>
         </a>

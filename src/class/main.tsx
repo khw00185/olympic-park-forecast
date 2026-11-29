@@ -1,8 +1,8 @@
-import { StrictMode, useMemo, useState } from 'react';
+import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../shared/ui.css';
 import './class.css';
-import { Caret, IconOut, IconRight, Picker, Sheet, Top, WD, man, shortDay, useHash, useJson, won, type Opt } from '../shared/ui';
+import { Caret, IconOut, IconRight, Picker, Sheet, Top, WD, man, readQuery, shortDay, useHash, useJson, useQuerySync, won, type Opt } from '../shared/ui';
 
 type Course = {
   c: string; no: string; sport: string; name: string; lv: string; t0: string; t1: string; band: string;
@@ -15,7 +15,13 @@ type Data = { month: string; prev: string; built: string; centers: Center[]; cla
 
 const mon = (m: string) => `${Number(m.slice(5, 7))}월`;
 const daysText = (d: string) => (d === '월화수목금' ? '월~금' : d === '월화수목금토일' ? '매일' : d === '월화수목금토' ? '월~토' : d.split('').join('·'));
-const shortName = (c: Course) => c.name.replace(/^\s*\d{1,2}\s*시\s*/, '').replace(/^\(\d*월?\s*신설\)\s*/, '').replace(/[\s,/]*\(?\s*오리발\s*=?\s*[월화수목금토일.,·\s]+\)?/, '').trim() || c.name;
+const shortName = (c: Course) => c.name
+  .replace(/^\s*(\(재등록만\)\s*)?\d{1,2}\s*시\s*/, '$1')
+  .replace(/^\(\d*월?\s*신설\)\s*/, '')
+  .replace(/[-.,·/\s]*오리발\s*=?\s*(?:[월화수목금토일][.,·/\s]*)*[월화수목금토일]/, '')
+  .replace(/[.,·/\s]+\)/g, ')')
+  .replace(/\s*\(\s*\)/g, '')
+  .trim() || c.name;
 
 const FREQ: Opt[] = [
   { v: '', label: '전체' }, { v: '12', label: '주 1~2회' }, { v: '34', label: '주 3~4회' }, { v: '5', label: '주 5회 이상' }, { v: 'wk', label: '주말반', sub: '토·일만' },
@@ -57,46 +63,139 @@ function ChangeTags({ c, full }: { c: Course; full?: boolean }) {
   if (!c.ch.length) return null;
   const w = c.was;
   return (
-    <span className="tags">
+    <>
       {c.ch.includes('new') && <span className="tag new">새 반</span>}
       {c.ch.includes('fee') && w && <span className="tag fee num">{w.fees.length ? man(w.fees[0]) : '문의'} → {c.fees.length ? man(c.fees[0]) : '문의'}</span>}
       {c.ch.includes('sched') && <span className="tag sched">{w && w.days !== c.days ? '요일 바뀜' : '시간 바뀜'}</span>}
       {c.ch.includes('name') && (full || c.ch.length === 1) && <span className="tag name">이름 바뀜</span>}
-    </span>
+    </>
+  );
+}
+const EvTag = ({ n }: { n: number }) => (n ? <span className="tag warn num">공연 {n}일</span> : null);
+
+const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+/** 06:00~21:50 처럼 4시간 넘게 열려 있는 반(헬스·골프 자유 이용 등)은 시간 묶음 말고 따로 모은다. */
+const isFree = (c: Course) => !!(c.t0 && c.t1 && mins(c.t1) - mins(c.t0) >= 240);
+const hourRange = (c: Course) => `${Number(c.t0.slice(0, 2))}~${Number(c.t1.slice(0, 2)) + (c.t1.slice(3) === '00' ? 0 : 1)}시`;
+const hourShort = (t: string) => (t.endsWith(':00') ? `${Number(t.slice(0, 2))}시` : `${Number(t.slice(0, 2))}:${t.slice(3)}`);
+
+/** 이름·요일·대상이 같고 시간만 다른 반은 한 묶음(수영장 '월자유수영'은 시간대 9개). 목록 순서는 첫 시간대 기준. */
+function byName(list: Course[]): Course[][] {
+  const m = new Map<string, Course[]>();
+  list.forEach((c) => {
+    const k = `${shortName(c)}|${c.days}|${c.target}`;
+    m.set(k, [...(m.get(k) ?? []), c]);
+  });
+  return [...m.values()];
+}
+
+function FeeCol({ cs }: { cs: Course[] }) {
+  const fs = [...new Set(cs.flatMap((c) => c.fees))].sort((a, b) => a - b);
+  if (!fs.length) return <div className="cfee num"><span className="ask">문의</span></div>;
+  return <div className="cfee num"><b>{won(fs[0])}</b><span>{fs.length > 1 ? '원부터' : '원'}</span></div>;
+}
+
+function Meta({ c }: { c: Course }) {
+  return (
+    <div className="cmeta">
+      <span>{daysText(c.days)}{c.extra && <em> +{c.extra}</em>}</span>
+      <span className="dot" />
+      <span>{c.target || '대상 미기재'}</span>
+      {c.fin && <><span className="dot" /><span>오리발 {c.fin.split('').join('·')}</span></>}
+    </div>
   );
 }
 
-/** 같은 시작 시각끼리 묶는다(수영장은 06시에 반이 7개씩이라 시각을 한 번만 보이게). */
-function grouped(list: Course[]): [string, Course[]][] {
-  const out: [string, Course[]][] = [];
-  list.forEach((c) => {
-    const g = out[out.length - 1];
-    if (g && g[0] === c.t0) g[1].push(c); else out.push([c.t0, [c]]);
-  });
-  return out;
-}
-
 function Card({ c, onOpen }: { c: Course; onOpen: () => void }) {
+  const hasTags = c.ch.length > 0 || !!c.ev?.length;
   return (
     <button className="ccard" onClick={onOpen}>
-      <div className="ctime num"><b>{c.t0 || '--:--'}</b><span>{c.t1 && `~${c.t1}`}</span></div>
+      <div className="ctime num">{isFree(c) ? <b className="sm">{hourRange(c)}</b> : <><b>{c.t0 || '--:--'}</b><span>{c.t1 && `~${c.t1}`}</span></>}</div>
       <div className="cmid">
         <div className="cname">{shortName(c)}</div>
-        <div className="cmeta">
-          <span>{daysText(c.days)}{c.extra && <em> +{c.extra}</em>}</span>
-          <span className="dot" />
-          <span>{c.target || '대상 미기재'}</span>
-          {c.fin && <><span className="dot" /><span>오리발 {c.fin.split('').join('·')}</span></>}
-        </div>
-        <ChangeTags c={c} />
+        <Meta c={c} />
+        {hasTags && <span className="tags"><ChangeTags c={c} /><EvTag n={c.ev?.length ?? 0} /></span>}
       </div>
-      <div className="cfee num">{c.fees.length ? <><b>{won(c.fees[0])}</b><span>{c.fees.length > 1 ? `외 ${c.fees.length - 1}개` : '원'}</span></> : <span className="ask">문의</span>}</div>
+      <FeeCol cs={[c]} />
     </button>
+  );
+}
+
+/** 같은 반 여러 시간대: 접어 두고, 펼쳐서 시간을 고른다. */
+function GroupCard({ cs, open, onToggle, onOpen }: { cs: Course[]; open: boolean; onToggle: () => void; onOpen: (c: Course) => void }) {
+  const c = cs[0];
+  const chN = cs.filter((x) => x.ch.some((y) => y !== 'name')).length;
+  const evN = cs.filter((x) => x.ev?.length).length;
+  return (
+    <div className={`gcard ${open ? 'open' : ''}`}>
+      <button className="ccard" onClick={onToggle} aria-expanded={open}>
+        <div className="ctime num">{isFree(c) ? <b className="sm">{hourRange(c)}</b> : <b>{c.t0}</b>}<span className="more">{cs.length}개 <Caret /></span></div>
+        <div className="cmid">
+          <div className="cname">{shortName(c)}</div>
+          <Meta c={c} />
+          {!open && <div className="tline num">{[...new Set(cs.map((x) => hourShort(x.t0)))].join(' · ')}</div>}
+          {(chN > 0 || evN > 0) && !open && (
+            <span className="tags">
+              {chN > 0 && <span className="tag sched">달라진 반 {chN}</span>}
+              {evN > 0 && <span className="tag warn">공연 겹침 {evN}개</span>}
+            </span>
+          )}
+        </div>
+        <FeeCol cs={cs} />
+      </button>
+      {open && (
+        <div className="slots">
+          {cs.map((x) => (
+            <button key={x.no} className="slot" onClick={() => onOpen(x)}>
+              <span className="num st0">{x.t0}<small>~{x.t1}</small></span>
+              <span className="stags"><ChangeTags c={x} /><EvTag n={x.ev?.length ?? 0} /></span>
+              <span className="num sfee">{x.fees.length ? won(x.fees[0]) : '문의'}</span>
+              <IconRight size={14} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+async function copyText(t: string) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* 아래로 */ }
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+/** 공사 수강신청은 반마다 주소가 없어 첫 화면으로만 갈 수 있다 → 찾을 때 쓸 정보를 먼저 보여 주고 복사. */
+function ApplySheet({ center, c, onClose }: { center: Center; c: Course; onClose: () => void }) {
+  const [done, setDone] = useState(false);
+  const rows: [string, string][] = [
+    ['센터', center.name], ['종목', c.sport], ['반 이름', c.name], ['시간', `${daysText(c.days)} ${c.t0}~${c.t1}`], ['강좌번호', c.no],
+  ];
+  const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
+  return (
+    <Sheet title="이 반 찾아 신청하기" onClose={onClose}>
+      <div className="sec">
+        <dl className="ainfo">
+          {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === '강좌번호' || k === '시간' ? 'num' : ''}>{v}</dd></div>)}
+        </dl>
+        <div className="aact">
+          <button className="btn ghost" onClick={() => copyText(text).then(setDone)}>{done ? '복사했어요' : '반 정보 복사'}</button>
+          <a className="btn primary" href={center.apply} target="_blank" rel="noopener">공사 수강신청으로 <IconOut /></a>
+        </div>
+        <p className="fine">신청 화면에서 센터·종목을 고른 뒤 위 반 이름과 시간을 찾으세요.</p>
+      </div>
+    </Sheet>
   );
 }
 
 function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
   const center = d.centers.find((x) => x.id === c.c)!;
+  const [apply, setApply] = useState(false);
   const evs = (c.ev ?? []).map((day) => ({ day, list: d.events.filter((e) => e.date === day) }));
   const w = c.was;
   return (
@@ -104,15 +203,20 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
       <Top title={center.short === center.name ? center.name : `${center.short} 스포츠센터`} back={onBack} />
       <section className="dhead">
         <div className="dsport">{c.sport}{c.lv && ` · ${c.lv}`}</div>
-        <h2>{c.name}</h2>
+        <h2>{shortName(c)}</h2>
         <div className="dtime num">{c.t0}<small>~{c.t1}</small></div>
         <div className="week">
           {[...WD].map((x) => (
             <span key={x} className={c.days.includes(x) ? 'on' : c.extra.includes(x) ? 'opt' : ''}>{x}</span>
           ))}
         </div>
-        {c.fin && <p className="hint">수업은 위 요일 모두, 오리발은 {c.fin.split('').join('·')}요일에 써요.</p>}
-        {c.extra && <p className="hint">{c.extra}요일은 괄호로 적혀 있어요(자유 이용 등 덤). 횟수에는 넣지 않았어요.</p>}
+        {(c.fin || c.extra) && (
+          <p className="hint">
+            {c.extra && `${[...c.extra].join('·')}요일 자유수영 포함`}
+            {c.fin && c.extra && ' · '}
+            {c.fin && `오리발 ${c.fin.split('').join('·')}요일`}
+          </p>
+        )}
       </section>
       <section className="dstats">
         <div><span>월 수강료</span><b className="num">{c.fees.length ? c.fees.map((f) => won(f)).join(' / ') : '문의'}</b>{c.fees.length > 0 && <small>원</small>}</div>
@@ -132,8 +236,8 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
       )}
       {evs.length > 0 && (
         <section className="dbox warnbox">
-          <h4>수업 날 중 공연 있는 날 <b className="num">{evs.length}일</b></h4>
-          <p className="muted">그날은 수영장 주차장(P4)이 붐빌 수 있어요. 대중교통을 권해요.</p>
+          <h4>공연 있는 날 <b className="num">{evs.length}일</b></h4>
+          <p className="muted">수업 시간이 공연 전후와 겹쳐요. 수영장 주차장(P4)이 붐빌 수 있어요.</p>
           <ul className="evlist">
             {evs.map(({ day, list }) => (
               <li key={day}><span className="num">{shortDay(day)}</span><span>{list.map((e) => `${e.venue}${e.time ? ` ${e.time}` : ''}`).join(', ')}</span></li>
@@ -142,10 +246,10 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
         </section>
       )}
       <section className="sec dact">
-        <a className="btn primary" href={center.apply} target="_blank" rel="noopener">수강신청 하러 가기 <IconOut /></a>
+        <button className="btn primary" onClick={() => setApply(true)}>수강신청 하러 가기</button>
         {c.intro && <a className="btn ghost" href={c.intro} target="_blank" rel="noopener">{c.sport} 소개 보기 <IconOut /></a>}
-        <p className="fine">공사 수강신청 첫 화면으로 가요. 반마다 따로 열리는 주소는 공개돼 있지 않아요. 강좌번호 {c.no}</p>
       </section>
+      {apply && <ApplySheet center={center} c={c} onClose={() => setApply(false)} />}
     </div>
   );
 }
@@ -168,7 +272,7 @@ function EventSheet({ d, onClose }: { d: Data; onClose: () => void }) {
         </div>
         <ul className="evlist tall">
           {[...byDay.entries()].map(([day, list]) => (
-            <li key={day}><span className="num">{shortDay(day)}</span><span>{list.map((e) => <span key={e.title} className="evt">{e.title}<em>{e.venue}{e.time && ` · ${e.time}`}</em></span>)}</span></li>
+            <li key={day}><span className="num">{shortDay(day)}</span><span>{list.map((e, i) => <span key={i} className="evt">{e.title}<em>{e.venue}{e.time && ` · ${e.time}`}</em></span>)}</span></li>
           ))}
         </ul>
       </div>
@@ -176,17 +280,27 @@ function EventSheet({ d, onClose }: { d: Data; onClose: () => void }) {
   );
 }
 
+const Q0 = readQuery();
+const pickOpt = (opts: Opt[], v: string | null) => (v && opts.some((o) => o.v === v) ? v : '');
+
 function App() {
   const { data: d, error } = useJson<Data>('../data/courses.json');
-  const [hash, go] = useHash();
-  const [center, setCenter] = useState('pool');
-  const [sport, setSport] = useState('');
-  const [freq, setFreq] = useState('');
-  const [band, setBand] = useState('');
-  const [who, setWho] = useState('');
-  const [fee, setFee] = useState('');
-  const [onlyCh, setOnlyCh] = useState(false);
+  const [hash, go, back] = useHash();
+  const [center, setCenter] = useState(Q0.get('c') || 'pool');
+  const [sport, setSport] = useState(Q0.get('s') || '');
+  const [freq, setFreq] = useState(pickOpt(FREQ, Q0.get('f')));
+  const [band, setBand] = useState(pickOpt(BAND, Q0.get('t')));
+  const [who, setWho] = useState(pickOpt(WHO, Q0.get('w')));
+  const [fee, setFee] = useState(pickOpt(FEE, Q0.get('p')));
+  const [onlyCh, setOnlyCh] = useState(Q0.get('ch') === '1');
   const [sheet, setSheet] = useState('');
+  const [openG, setOpenG] = useState<Record<string, boolean>>({});
+  const [toast, setToast] = useState('');
+  useQuerySync({ c: center === 'pool' ? '' : center, s: sport, f: freq, t: band, w: who, p: fee, ch: onlyCh ? '1' : '' }, [center, sport, freq, band, who, fee, onlyCh, sheet, hash]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t); }, [toast]);
+
+  // 주소에 없는 센터면 수영장으로
+  useEffect(() => { if (d && !d.centers.some((x) => x.id === center)) setCenter('pool'); }, [d, center]);
 
   const base = useMemo(() => (d ? d.classes.filter((c) => c.c === center && !c.hide) : []), [d, center]);
   const list = useMemo(() => {
@@ -203,39 +317,62 @@ function App() {
 
   if (hash.startsWith('c=')) {
     const c = d.classes.find((x) => `c=${x.c}-${x.no}` === hash);
-    if (c) return <Detail d={d} c={c} onBack={() => history.back()} />;
+    if (c) return <Detail d={d} c={c} onBack={back} />;
   }
 
-  const ce = d.centers.find((x) => x.id === center)!;
+  const ce = d.centers.find((x) => x.id === center) ?? d.centers[0];
   const isPool = center === 'pool';
-  const facet = isPool ? LEVELS.filter((l) => base.some((c) => c.lv === l)) : ce.sports;
+  const facetOf = (id: string) => {
+    const cs = d.classes.filter((c) => c.c === id && !c.hide);
+    return id === 'pool' ? LEVELS.filter((l) => cs.some((c) => c.lv === l)) : d.centers.find((x) => x.id === id)!.sports.filter((s) => cs.some((c) => c.sport === s));
+  };
+  const facet = facetOf(center);
   const chg = base.filter((c) => c.ch.some((x) => x !== 'name')).length;
   const gone = d.gone.filter((g) => g.c === center);
   const evN = new Set(d.events.map((e) => e.date)).size;
   const pick = (k: string, opts: Opt[], v: string) => (v ? opts.find((o) => o.v === v)?.label ?? k : k);
   const resetAll = () => { setSport(''); setFreq(''); setBand(''); setWho(''); setFee(''); setOnlyCh(false); };
+  const switchCenter = (id: string) => {
+    if (id === center) return;
+    setCenter(id); setOpenG({});
+    const dropped: string[] = [];
+    if (sport && !facetOf(id).includes(sport)) { dropped.push(sport); setSport(''); }
+    const nb = d.classes.filter((c) => c.c === id && !c.hide && c.ch.some((x) => x !== 'name')).length;
+    if (onlyCh && !nb) { dropped.push('달라진 반'); setOnlyCh(false); }
+    if (dropped.length) setToast(`'${dropped.join("', '")}' 조건은 이 센터에 없어 풀었어요`);
+  };
+
+  const timed = list.filter((c) => !isFree(c));
+  const free = list.filter(isFree);
+  const renderGroups = (cs: Course[]) => byName(cs).map((g) => {
+    const k = `${g[0].c}-${g[0].no}`;
+    return g.length > 1
+      ? <GroupCard key={k} cs={g} open={!!openG[k]} onToggle={() => setOpenG({ ...openG, [k]: !openG[k] })} onOpen={(c) => go(`c=${c.c}-${c.no}`)} />
+      : <Card key={k} c={g[0]} onOpen={() => go(`c=${g[0].c}-${g[0].no}`)} />;
+  });
 
   return (
     <div className="page">
       <Top title="강좌 고르기" right={<span className="pill">{mon(d.month)} 강좌</span>} />
-      <div className="seg" role="tablist">
-        {d.centers.map((x) => (
-          <button key={x.id} role="tab" aria-selected={x.id === center} onClick={() => { setCenter(x.id); setSport(''); setOnlyCh(false); }}>
-            {x.id === 'pool' ? '올림픽수영장' : x.short}
-          </button>
-        ))}
-      </div>
-
-      <div className="filters">
-        <div className="chips">
-          <button className={`chip ${freq ? 'set' : ''}`} onClick={() => setSheet('freq')}>{pick('요일', FREQ, freq)}<Caret /></button>
-          <button className={`chip ${band ? 'set' : ''}`} onClick={() => setSheet('band')}>{pick('시간', BAND, band)}<Caret /></button>
-          <button className={`chip ${who ? 'set' : ''}`} onClick={() => setSheet('who')}>{pick('대상', WHO, who)}<Caret /></button>
-          <button className={`chip ${fee ? 'set' : ''}`} onClick={() => setSheet('fee')}>{pick('수강료', FEE, fee)}<Caret /></button>
+      <div className="stick">
+        <div className="seg" role="tablist">
+          {d.centers.map((x) => (
+            <button key={x.id} role="tab" aria-selected={x.id === center} onClick={() => switchCenter(x.id)}>
+              {x.id === 'pool' ? '올림픽수영장' : x.short}
+            </button>
+          ))}
         </div>
-        <div className="chips facet">
-          <button className="chip" aria-pressed={!sport} onClick={() => setSport('')}>{isPool ? '모든 수준' : '모든 종목'}</button>
-          {facet.map((s) => <button key={s} className="chip" aria-pressed={sport === s} onClick={() => setSport(sport === s ? '' : s)}>{s}</button>)}
+        <div className="filters">
+          <div className="chips">
+            <button className={`chip ${freq ? 'set' : ''}`} onClick={() => setSheet('freq')}>{pick('요일', FREQ, freq)}<Caret /></button>
+            <button className={`chip ${band ? 'set' : ''}`} onClick={() => setSheet('band')}>{pick('시간', BAND, band)}<Caret /></button>
+            <button className={`chip ${who ? 'set' : ''}`} onClick={() => setSheet('who')}>{pick('대상', WHO, who)}<Caret /></button>
+            <button className={`chip ${fee ? 'set' : ''}`} onClick={() => setSheet('fee')}>{pick('수강료', FEE, fee)}<Caret /></button>
+          </div>
+          <div className="chips facet">
+            <button className="chip" aria-pressed={!sport} onClick={() => setSport('')}>{isPool ? '모든 수준' : '모든 종목'}</button>
+            {facet.map((s) => <button key={s} className="chip" aria-pressed={sport === s} onClick={() => setSport(sport === s ? '' : s)}>{s}</button>)}
+          </div>
         </div>
       </div>
 
@@ -257,12 +394,13 @@ function App() {
       )}
 
       <div className="list">
-        {grouped(list).map(([t, cs]) => cs.length > 1 ? (
-          <div key={t} className="tgroup">
-            <div className="thead"><b className="num">{t || '--:--'}</b>{cs[0].t1 && <span className="num">~{cs[0].t1}</span>}<span className="num">{cs.length}개 반</span></div>
-            {cs.map((c) => <Card key={c.no} c={c} onOpen={() => go(`c=${c.c}-${c.no}`)} />)}
+        {renderGroups(timed)}
+        {free.length > 0 && (
+          <div className="tgroup">
+            <div className="thead"><b>자유 이용</b><span>정해진 시간 안에 아무 때나 · {free.length}개</span></div>
+            {renderGroups(free)}
           </div>
-        ) : <Card key={cs[0].no} c={cs[0]} onOpen={() => go(`c=${cs[0].c}-${cs[0].no}`)} />)}
+        )}
         {list.length === 0 && (
           <div className="empty"><b>맞는 반이 없어요</b><button className="linkbtn" onClick={resetAll}>조건 모두 풀기</button></div>
         )}
@@ -302,6 +440,7 @@ function App() {
           </ul>
         </Sheet>
       )}
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }

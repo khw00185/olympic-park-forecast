@@ -9,7 +9,8 @@
  2) 종료일 9999-12-31 은 '종료일 미정'(빈칸). 1990-01-01 시작은 제외.
  3) 시각 '09:00-09:50'(분당)은 '~'로 통일, 시작·끝으로 나눔.
  4) 분당 칸 이름 맞추기(종목/금액->월수강료/강습반->대상). 종목 빈칸은 강좌명에서. 강좌명 앞뒤 ★ 지움.
- 5) 요일 칸이 7일인데 강좌명 괄호에 요일이 있으면 강좌명 쪽. 괄호 친 (토)는 덤(토요일 자유수영 등)이라 횟수에서 뺌.
+ 5) 요일 칸이 7일인데 강좌명 괄호에 요일이 있으면 강좌명 쪽. 칸 시각이 4시간 넘는데 강좌명에 'HH:MM~HH:MM'이 있으면 강좌명 쪽.
+    강좌명에 'M.D~M.D' 기간이 있으면 그날 끝(종료일 9999 여도). 괄호 친 (토)는 덤(토요일 자유수영 등)이라 횟수에서 뺌.
  6) 같은 달 같은 강좌번호 여러 줄: 내용이 같으면 하나로, 수강료만 다르면 '수강료 여러 개'로 묶음.
  7) 수강료 빈칸은 '문의'(0원으로 두지 않음).
  8) 신청 링크는 세 파일 모두 https://www.ksponco.or.kr/spm 하나뿐(반별 링크 없음).
@@ -48,7 +49,7 @@ def compare_name(s):
     return re.sub(r'\s+', ' ', TAGS.sub('', s)).strip()
 
 
-FIN = re.compile(r'오리발\s*=?\s*((?:[월화수목금토일][.,·\s]?)+)')
+FIN = re.compile(r'오리발\s*=?\s*((?:[월화수목금토일][.,·/\s]?)+)')
 
 
 def fin_days(name):
@@ -99,6 +100,10 @@ def split_time(s):
     return hhmm(a), hhmm(b)
 
 
+def span_min(a, b):
+    return (int(b[:2]) * 60 + int(b[3:5])) - (int(a[:2]) * 60 + int(a[3:5]))
+
+
 def to_int(s):
     s = (s or '').strip().replace(',', '')
     return int(s) if re.fullmatch(r'\d+', s) else None
@@ -137,6 +142,19 @@ def normalize(c, rows, sports_known):
         if not sport:
             sport = next((s for s in sports_known if s and s in name), '기타')
         t0, t1 = split_time(r['시작종료시간'])
+        # 칸 시각이 하루 종일(06:00~21:50 등)인데 강좌명에 실제 수업 시각이 있으면 이름 쪽('11:00~11:40화목')
+        nt = re.search(r'(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})', name)
+        if nt and t0 and t1 and span_min(t0, t1) >= 240:
+            t0, t1 = f'{int(nt[1]):02d}:{nt[2]}', f'{int(nt[3]):02d}:{nt[4]}'
+        # 강좌명에 기간이 적힌 단기 반('7.27~8.14')은 그 기간이 끝나면 끝(분당 방학특강: 종료일 칸이 9999 로 남아 있음)
+        pe = re.search(r'(?<![\d.])(\d{1,2})\.(\d{1,2})\s*~\s*(\d{1,2})\.(\d{1,2})(?![\d.])', name)
+        if pe and start[:4].isdigit():
+            try:
+                y = int(start[:4]); e = dt.date(y + (int(pe[3]) < int(pe[1])), int(pe[3]), int(pe[4]))
+                if not end or end.startswith('9999') or e.isoformat() < end:
+                    end = e.isoformat()
+            except ValueError:
+                pass
         days, extra = parse_days(r['요일'], name)
         out.append(dict(center=c['id'], no=r['강좌번호'].strip(), sub=(sub or '').strip(),
                         month=(r['시작월'][:7] if c['id'] == 'pool' else ''), start=start,
@@ -190,6 +208,22 @@ def target_group(t):
     if t in ('성인남여및청소년', '전체'):
         return 'all'
     return 'adult'
+
+
+# 수업이 없는 공휴일(공연 겹침 날짜 셀 때 뺌). 매년 새로 적는다.
+HOLIDAYS = {
+    '2026-12-25', '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01',
+    '2027-05-05', '2027-05-13', '2027-06-06', '2027-08-15', '2027-08-16', '2027-09-14', '2027-09-15',
+    '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25',
+}
+EV_BEFORE, EV_LEN, EV_AFTER = 180, 180, 60   # 공연 시작 3시간 전 ~ (공연 3시간 가정) 끝난 뒤 1시간
+EV_UNKNOWN = '17:00'                          # 공지에 시각이 없을 때(주말 공연 대개 16~18시)
+
+
+def ev_overlap(t0, t1, et):
+    m = lambda t: int(t[:2]) * 60 + int(t[3:5])
+    s = m(et or EV_UNKNOWN)
+    return m(t0) < s + EV_LEN + EV_AFTER and m(t1) > s - EV_BEFORE
 
 
 def prev_month(m):
@@ -277,8 +311,9 @@ def main():
                         target=r['target'], tg=target_group(r['target']), cap=r['cap'], fees=r['fees'], ch=ch, intro=link)
             if ch and r_old:
                 item['was'] = dict(name=r_old['name'], fees=r_old['fees'], days=r_old['days'], t0=r_old['t0'], t1=r_old['t1'])
-            if c['id'] == 'pool' and r['days']:
-                hit = [d.isoformat() for d in month_dates if WD[d.weekday()] in r['days'] and d.isoformat() in ev_dates]
+            if c['id'] == 'pool' and r['days'] and r['t0']:
+                hit = [d.isoformat() for d in month_dates if WD[d.weekday()] in r['days'] and d.isoformat() not in HOLIDAYS
+                       and any(ev_overlap(r['t0'], r['t1'] or r['t0'], e['time']) for e in ev_dates.get(d.isoformat(), []))]
                 if hit:
                     item['ev'] = hit
             if hidden:
