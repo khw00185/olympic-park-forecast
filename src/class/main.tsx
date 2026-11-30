@@ -174,7 +174,7 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
     <div className="cl detail">
       <Header home="../" school="../school/" here="sub" />
       <main className="cmain">
-      <button className="backrow" onClick={onBack}><IconBack />{backLabel ?? `${center.short === center.name ? center.name : `${center.short} 스포츠센터`} 강좌 목록`}</button>
+      <button className="backrow" onClick={onBack}><IconBack />{backLabel ?? `${center.short === center.name ? center.name : `${center.short} 스포츠센터`} 수업 목록`}</button>
       <section className="dhead">
         <div className="dsport">{c.sport}{c.lv && ` · ${c.lv}`}</div>
         <h2>{shortName(c)}</h2>
@@ -285,7 +285,7 @@ function App() {
   const list = useMemo(() => {
     const isPool = center === 'pool';
     return base
-      .filter((c) => !sport || (isPool ? c.lv === sport : c.sport === sport))
+      .filter((c) => !sport || (isPool && LEVELS.includes(sport) ? c.sport === '수영' && c.lv === sport : c.sport === sport))
       .filter((c) => okFreq(c, freq) && (!band || c.band === band) && okWho(c, who) && okFee(c, fee))
       .filter((c) => !onlyCh || c.ch.some((x) => x !== 'name'))
       .sort((a, b) => (a.t0 + a.name).localeCompare(b.t0 + b.name));
@@ -303,7 +303,9 @@ function App() {
   const isPool = center === 'pool';
   const facetOf = (id: string) => {
     const cs = d.classes.filter((c) => c.c === id && !c.hide);
-    return id === 'pool' ? LEVELS.filter((l) => cs.some((c) => c.lv === l)) : d.centers.find((x) => x.id === id)!.sports.filter((s) => cs.some((c) => c.sport === s));
+    const other = d.centers.find((x) => x.id === id)!.sports.filter((s) => cs.some((c) => c.sport === s));
+    // 수영장: 수영은 수준별로, 나머지 종목은 종목 이름으로
+    return id === 'pool' ? [...LEVELS.filter((l) => cs.some((c) => c.sport === '수영' && c.lv === l)), ...other.filter((s) => s !== '수영')] : other;
   };
   const facet = facetOf(center);
   const chg = base.filter((c) => c.ch.some((x) => x !== 'name')).length;
@@ -334,7 +336,7 @@ function App() {
     <div className="cl">
       <Header home="../" school="../school/" here="sub" />
       <main className="cmain">
-      <div className="ptitle"><h1>강좌 고르기</h1><span>{mon(d.month)} 강좌</span></div>
+      <div className="ptitle"><h1>수업 고르기</h1><span>{mon(d.month)} 수업</span></div>
       <div className="stick">
         <div className="seg" role="tablist">
           {d.centers.map((x) => (
@@ -351,7 +353,7 @@ function App() {
             <button className={`chip ${fee ? 'set' : ''}`} onClick={() => setSheet('fee')}>{pick('수강료', FEE, fee)}<Caret /></button>
           </div>
           <div className="chips facet">
-            <button className="chip" aria-pressed={!sport} onClick={() => setSport('')}>{isPool ? '모든 수준' : '모든 종목'}</button>
+            <button className="chip" aria-pressed={!sport} onClick={() => setSport('')}>모든 종목</button>
             {facet.map((s) => <button key={s} className="chip" aria-pressed={sport === s} onClick={() => setSport(sport === s ? '' : s)}>{s}</button>)}
           </div>
         </div>
@@ -396,7 +398,7 @@ function App() {
 
       <footer className="foot">
         <a className="csv" href={`../${d.csv}`} download>
-          <span><b>세 센터 통합 강좌표</b><br />{mon(d.month)} · 한 형식으로 정리한 CSV</span><span className="dl">받기</span>
+          <span><b>세 센터 통합 수업표</b><br />{mon(d.month)} · 한 형식으로 정리한 CSV</span><span className="dl">받기</span>
         </a>
       </footer>
       </main>

@@ -165,8 +165,14 @@ def normalize(c, rows, sports_known):
 
 
 def in_month(r, m):
+    # 수영장의 수영 반은 매달 그 달 시작월 행이 새로 올라온다. 수영 외 종목(필라테스·TRX 등)은 기간이 열린 행
+    # (2026-01~9999-12-31)으로 남아 있어 일산·분당처럼 시작~종료가 그 달에 걸치면 포함한다.
+    # 헬스PT(신규 방문접수만)와 방학특강은 뺀다.
     if r['center'] == 'pool':
-        return r['month'] == m
+        if r['sport'] == '수영':
+            return r['month'] == m
+        if '헬스PT' in r['sport'].replace(' ', '') or '헬스PT' in r['name'].replace(' ', '') or '방학특강' in r['name'] or '방학특강' in r['sport']:
+            return False
     end = r['end'] or '9999-12'
     return r['start'][:7] <= m <= end[:7]
 

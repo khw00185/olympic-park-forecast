@@ -18,9 +18,9 @@ function Ask({ id, cta = '맞는 반 찾기', onSearch, busy }: { id: string; ct
   );
 }
 
-// 첫 화면 예시: 특정 학교가 아니라 '화·목이 7교시인 중학생, 분당 센터, 이동·준비 45분'이라는 가상의 주를
+// 첫 화면 예시: 특정 학교가 아니라 '화·목이 7교시인 중학생, 분당 센터, 대중교통 30분'이라는 가상의 주를
 // 학교 맞춤 화면과 같은 규칙(shared/judge)으로 실제 강좌 자료에 돌린다. 강좌 자료가 바뀌면 숫자와 반도 같이 바뀐다.
-const EXK = '중학교', EXG = 2, EXC = 'bundang', EXM = 45, EXP = [6, 7, 6, 7, 6];
+const EXK = '중학교', EXG = 2, EXC = 'bundang', EXM = 30, EXP = [6, 7, 6, 7, 6];
 const LATE = EXP.indexOf(Math.max(...EXP)); // 하교가 늦은 첫 요일(화)
 const days = (c: Course) => [...c.days].join('·');
 const short = (n: string) => n.replace(/\)\s.*$/, ')').replace(/\]\s.*$/, ']');
@@ -47,7 +47,12 @@ function example(c: Courses) {
 /** 운동반 찾기 첫 화면(학교를 고르기 전). 학교 이름을 넣으면 onSearch 로 그 자리에서 찾는다. */
 export function Landing({ c, onSearch, busy, below }: { c: Courses | null; onSearch: Search; busy?: boolean; below?: ReactNode }) {
   const mon = c ? `${Number(c.month.slice(5, 7))}월` : '이번 달';
-  const kids = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen')).length : null;
+  // 청소년 반: 초·중·고 학생 누군가의 나이에 맞는 어린이·청소년 반(유아 전용 반은 빠짐)
+  const kids = c ? (() => {
+    const y = Number(c.month.slice(0, 4)), m = Number(c.month.slice(5, 7));
+    const combos: [string, number][] = [['초등학교', 6], ['중학교', 3], ['고등학교', 3]].flatMap(([k, n]) => Array.from({ length: n as number }, (_, i) => [k as string, i + 1] as [string, number]));
+    return c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen') && (!/유아|미취학/.test(x.name) || /초등|초\d/.test(x.name)) && combos.some(([k, g]) => ageOk(x, bornYear(y, m, k, g), k))).length;
+  })() : null;
   const total = c ? c.centers.reduce((a, x) => a + x.n, 0) : null;
   const ex = c ? example(c) : null;
   const fees = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen') && x.fees.length).map((x) => x.fees[0]) : [];
@@ -80,7 +85,7 @@ export function Landing({ c, onSearch, busy, below }: { c: Courses | null; onSea
               <p className="tag"><ISchool />OO중학교 · {WD[LATE]}요일</p>
               <ol>
                 <li className="p school"><time className="num">{hm(end)}</time><b>학교 끝</b><small>7교시</small></li>
-                <li className="leg"><span>이동·준비 {EXM}분</span></li>
+                <li className="leg"><span>대중교통 {EXM}분</span></li>
                 <li className="p arrive"><time className="num">{hm(arrive)}</time><b>센터 도착</b></li>
                 {ex?.tight && <li className="p cls tight"><time className="num">{ex.tight.t0}</time><b>{ex.tight.sport}</b><i className="stt tight">빠듯</i><small>도착하고 {dur(toMin(ex.tight.t0) - arrive)} 뒤 시작</small></li>}
                 {ex?.ok && <li className="p cls ok"><time className="num">{ex.ok.t0}</time><b>{ex.ok.sport}</b><i className="stt ok">여유</i><small>도착하고 {dur(toMin(ex.ok.t0) - arrive)} 뒤 시작</small></li>}
@@ -96,17 +101,17 @@ export function Landing({ c, onSearch, busy, below }: { c: Courses | null; onSea
 
       <section className="sec why">
         <div className="wrap">
-          <h2>강좌표는 길고,<br />하교 시각은 요일마다 달라요</h2>
+          <h2>수업표는 길고,<br />하교 시각은 요일마다 달라요</h2>
           <p className="desc">시간표를 옆에 펴 놓고 반마다 하나씩 맞춰 보던 일을 대신해 드려요.</p>
           <div className="facts">
             <div className="fact">
               <p className="big num">{total ?? '–'}<span>개</span></p>
-              <p className="cap">{mon}에 열리는 반. 이 가운데 어린이·청소년 반은 {kids ?? '–'}개예요.</p>
+              <p className="cap">{mon}에 열리는 수업 중 청소년 반은 {kids ?? '–'}개예요.</p>
               <div className="rows" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ width: `${[92, 78, 86, 64, 90, 72, 82][i]}%` }} />)}</div>
             </div>
             <div className="fact">
               <p className="big num">{gap}<span>분</span></p>
-              <p className="cap">6교시와 7교시, 하교 시간은 이만큼 차이 나요. 요일마다 달라지는 하교 시간에 맞춰 선택하세요.</p>
+              <p className="cap">요일마다 달라지는 하교 시간에 맞춰 선택하세요.</p>
               <div className="wk num" aria-hidden="true">
                 {EXP.map((p, i) => (
                   <div key={i} className={p === Math.max(...EXP) ? 'late' : ''}><span>{WD[i]}</span><i /><b>{p}교시</b></div>
@@ -185,8 +190,8 @@ export function Landing({ c, onSearch, busy, below }: { c: Courses | null; onSea
               <p className="when">찾을 때마다 바로 불러와요</p>
             </article>
             <article>
-              <h3><IData />공식 강좌 정보</h3>
-              <p>한국체육산업개발이 공개한 올림픽수영장 · 일산 · 분당 스포츠센터 강좌</p>
+              <h3><IData />공식 수업 정보</h3>
+              <p>한국체육산업개발이 공개한 올림픽수영장 · 일산 · 분당 스포츠센터 수업</p>
               <p className="when">매일 아침 새로 받아요</p>
             </article>
             <article>
@@ -204,7 +209,7 @@ export function Landing({ c, onSearch, busy, below }: { c: Courses | null; onSea
           <details><summary>수강료는 얼마예요?<IChev /></summary><p>{fee ? <>{mon} 어린이·청소년 반은 한 달 {man(fee[0])}~{man(fee[1])}원이에요. </> : null}결과 화면에서 반마다 수강료를 바로 볼 수 있어요.</p></details>
           <details><summary>내 나이에 맞는 반만 나오나요?<IChev /></summary><p>네. 학년을 고르면 반 이름에 적힌 나이{ageEx ? `(예: ${ageEx})` : ''}와 맞지 않는 반은 빼고 보여 드려요.</p></details>
           <details><summary>신청은 어떻게 해요?<IChev /></summary><p>결과에서 반을 누르면 &lsquo;이 반 신청하기&rsquo; 버튼이 나와요. 한국체육산업개발 스포츠센터 공식 수강신청으로 바로 이어져요.</p></details>
-          <details><summary>학원 들렀다 가는 날도 있어요.<IChev /></summary><p>결과 화면에서 이동·준비 시간을 30분부터 1시간 30분까지 바꿀 수 있어요. 바꾸는 즉시 다닐 수 있는 반이 다시 나와요.</p></details>
+          <details><summary>버스로 가는지 걸어가는지에 따라 달라지나요?<IChev /></summary><p>네. 결과 화면에서 대중교통·도보·자동차를 고르면 학교에서 센터까지 걸리는 시간에 맞춰 다닐 수 있는 반을 다시 골라 드려요.</p></details>
           <details><summary>어느 스포츠센터 반이 나오나요?<IChev /></summary><p>올림픽수영장(서울 송파), 일산올림픽스포츠센터(고양), 분당올림픽스포츠센터(성남) 세 곳이에요. 학교 주소에 맞춰 가까운 센터 반을 보여 드리고, 다른 센터로 바꿀 수 있어요.</p></details>
           <details><summary>회원가입을 해야 하나요?<IChev /></summary><p>아니요. 가입·로그인 없이 학교 이름만 넣으면 바로 볼 수 있어요.</p></details>
         </div>
