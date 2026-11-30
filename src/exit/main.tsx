@@ -192,7 +192,8 @@ function SubwaySheet({ date, sub, onClose }: { date: string; sub: Sub | null; on
   const arr = useApi<Arr>('../api/subway');
   const { data: last } = useJson<Last>('../data/lasttrain.json');
   const wk = wdKey(date);
-  const a = sub?.rows[`olympic5|0|${wk}|dome`], b = sub?.rows[`olympic5|0|${wk}|nodome`];
+  const ra = sub?.rows[`olympic5|0|${wk}|dome`], rb = sub?.rows[`olympic5|0|${wk}|nodome`];
+  const a = ra && rb && ra.n >= 20 && rb.n >= 20 ? ra : undefined, b = a ? rb : undefined; // 20일 미만 묶음은 숫자를 내지 않음
   const hrs = [19, 20, 21, 22, 23];
   const mx = a && b ? Math.max(...hrs.map((h) => Math.max(a.on[h - 6], b.on[h - 6]))) : 1;
   const lastRows = last ? last.rows.filter((x) => x.wk === (wk === 'wk' ? 1 : wk === 'sat' ? 2 : 3)) : [];
@@ -223,8 +224,8 @@ function SubwaySheet({ date, sub, onClose }: { date: string; sub: Sub | null; on
                 </div>
               ))}
             </div>
-            <div className="legend"><span><i className="l3" />DOME 저녁 공연 날 {a.n}일 평균</span><span><i className="l0" />그 밖의 {WDN[wk]} {b.n}일</span></div>
-            <p className="dim">{sub!.source} {sub!.from.slice(0, 4)}~{sub!.to.slice(0, 4)}. 9호선은 이 자료에 없어요.</p>
+            <div className="legend"><span><i className="l3" />DOME 저녁 공연 날 {a.n}일 평균</span><span><i className="l0" />DOME 공연 없는 {WDN[wk]} {b.n}일 평균</span></div>
+            <p className="dim">{sub!.source} {sub!.from.slice(0, 4)}~{sub!.to.slice(0, 4)}. 5호선 개찰구만 센 값이고 9호선은 이 자료에 없어요.</p>
           </>
         )}
         {arr === false && lastRows.length === 0 && <p className="dim">실시간 도착과 막차는 서울 열린데이터광장 키를 연결하면 여기에 나와요. 지금은 아래 공식 안내로 확인해 주세요.</p>}

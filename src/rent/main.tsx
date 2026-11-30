@@ -55,7 +55,9 @@ function App() {
   const month = Number(date.slice(5, 7));
   const wk = wdKey(date);
   const sub = r.subway;
-  const pickRow = (kind: string) => { const a = sub?.rows[`olympic5|${month}|${wk}|${kind}`]; return a && a.n >= 3 ? { ...a, m: true } : sub?.rows[`olympic5|0|${wk}|${kind}`] ? { ...sub.rows[`olympic5|0|${wk}|${kind}`], m: false } : null; };
+  // 달로 쪼개면 표본이 며칠뿐이라(예: 1월 토요일 4일) 요일로만 묶는다. 어느 쪽이든 MIN_N 일 미만이면 숫자를 내지 않는다.
+  const MIN_N = 20;
+  const pickRow = (kind: string) => { const a = sub?.rows[`olympic5|0|${wk}|${kind}`]; return a && a.n >= MIN_N ? a : null; };
   const sd = pickRow('dome'), sn = pickRow('nodome');
   const peakH = sd ? sd.on.reduce((b, x, i) => (i >= 12 && x > sd.on[b] ? i : b), 12) : 15;
   const rain = r.rain?.days[date.slice(5)];
@@ -118,10 +120,13 @@ function App() {
           </button>
         )}
 
+        {sub && !(sd && sn) && (
+          <div className="fact minor"><i className="dot none" /><span><b>올림픽공원역 5호선 승차</b><small>{WDN[wk]} 기록이 {MIN_N}일이 안 돼 숫자를 내지 않아요</small></span></div>
+        )}
         {sd && sn && (
           <button className="fact" onClick={() => setSheet('subway')}>
             <i className={`dot ${sd.on[peakH] > sn.on[peakH] * 3 ? 'mid' : 'good'}`} />
-            <span><b>올림픽공원역 {sub!.hours[peakH]}시대 승차</b><small>{sd.m ? `${month}월 ` : ''}{WDN[wk]} · DOME 공연 날 평균(그 밖의 날 {sn.on[peakH].toLocaleString()}명)</small></span>
+            <span><b>올림픽공원역 5호선 {sub!.hours[peakH]}시대 승차</b><small>{WDN[wk]} DOME 공연 날 {sd.n}일 평균 · 공연 없는 {WDN[wk]} {sn.n}일은 {sn.on[peakH].toLocaleString()}명</small></span>
             <em className="num">{sd.on[peakH].toLocaleString()}<small>명</small></em><IconRight />
           </button>
         )}
@@ -152,7 +157,7 @@ function App() {
       </section>
 
       <footer className="foot">
-        <p>자료: 올림픽공원 홈페이지 공연 일정(매일 새로 받음, {r.eventsTo}까지){r.kopis ? ', KOPIS 공연예술통합전산망' : ''}, 공공데이터포털 한국체육산업개발 입출차 정보·월별주차현황, 서울교통공사 역별 시간대별 승하차인원, {r.rain?.source.split(',')[0]}. 마지막 확인 {r.built}.</p>
+        <p>자료: 올림픽공원 홈페이지 공연 일정(매일 새로 받음, {r.eventsTo}까지){r.kopis ? ', KOPIS 공연예술통합전산망' : ''}, 공공데이터포털 한국체육산업개발 입출차 정보·월별주차현황, 서울교통공사 역별 시간대별 승하차인원(올림픽공원역 5호선), {r.rain?.source.split(',')[0]}. 마지막 확인 {r.built}.</p>
         <p>앞날의 관객 수·혼잡을 예측하지 않아요. 잡힌 일정과 지난 기록만 보여 줘요.{r.kopis ? '' : ' 잠실·고척 등 공원 밖 공연장은 KOPIS 키를 연결하면 함께 나와요.'}</p>
       </footer>
 
@@ -187,8 +192,8 @@ function App() {
                 <div className="hb" key={h}><span className="num">{h}시</span><div><i className="dome" style={{ width: `${(sd.on[h - 6] / mx) * 100}%` }} /><i style={{ width: `${(sn.on[h - 6] / mx) * 100}%` }} /></div><b className="num">{sd.on[h - 6].toLocaleString()}</b></div>
               ); })}
             </div>
-            <div className="legend"><span><i className="me" />DOME 저녁 공연 날 {sd.n}일 평균</span><span><i />그 밖의 날 {sn.n}일</span></div>
-            <p className="dim">{sub!.source} {sub!.from.slice(0, 4)}~{sub!.to.slice(0, 4)}. {sd.m ? `${month}월 ${WDN[wk]}만 모았어요.` : `${month}월 자료가 3일이 안 돼 한 해 전체 ${WDN[wk]}로 봤어요.`} 9호선은 이 자료에 없어요.</p>
+            <div className="legend"><span><i className="me" />DOME 저녁 공연 날 {sd.n}일 평균</span><span><i />DOME 공연 없는 {WDN[wk]} {sn.n}일 평균</span></div>
+            <p className="dim">{sub!.source} {sub!.from.slice(0, 4)}~{sub!.to.slice(0, 4)}. 달 구분 없이 {WDN[wk]}끼리 묶었고, {MIN_N}일이 안 되는 묶음은 숫자를 내지 않아요. 5호선 개찰구만 센 값이고 9호선 올림픽공원역은 이 자료에 없어요.</p>
           </div>
         </Sheet>
       )}
