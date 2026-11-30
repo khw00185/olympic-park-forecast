@@ -50,3 +50,6 @@
 .lact { display: grid; gap: 8px; margin-top: 22px; }
 .note { padding: 14px 16px; border-radius: 12px; background: var(--bg); font-size: 14.5px; font-weight: 600; }
 .srclink { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--ink3); text-decoration: underline; text-underline-offset: 2px; }
+
+.vnote { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--ink2); font-size: 13.5px; line-height: 1.45; text-decoration: none; }
+.vnote b { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--accent, #0b7a52); font-weight: 700; }

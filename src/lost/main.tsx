@@ -63,6 +63,15 @@ const PLACES: [string, RegExp][] = [
   ['출입문', /[동서남북]\s*\d\s*문/],
 ];
 const placeOf = (p: string) => PLACES.find(([, re]) => re.test(p))?.[0] ?? '';
+/** 공연장 안 분실물은 공연 주최사가 보관한다(공사 '공연장 유실물 안내': 달·공연장별 공연명과 주최사 연락처 표). */
+const VENUES = ['KSPO DOME', '핸드볼경기장', '올림픽홀', '우리금융아트홀'];
+const VENUE_LOST = 'https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20711010000';
+const VenueNote = () => (
+  <a className="vnote" href={VENUE_LOST} target="_blank" rel="noopener">
+    <span>공연장 안에서 잃어버렸다면 공원이 아니라 그 공연 주최사가 보관해요</span>
+    <b>공연장 분실물 안내 <IconOut size={13} /></b>
+  </a>
+);
 
 function todayKST() {
   const t = new Date(Date.now() + 9 * 3600e3);
@@ -116,6 +125,7 @@ function Detail({ d, it, onBack, today }: { d: Data; it: Item; onBack: () => voi
           </>
         )}
         {st === 'back' && <div className="note">이미 주인에게 돌아간 물건이에요.</div>}
+        {VENUES.includes(placeOf(it.place)) && <VenueNote />}
         <a className="srclink" href={post} target="_blank" rel="noopener">공사 유실물센터 원래 글 보기 <IconOut size={13} /></a>
       </section>
     </div>
@@ -196,6 +206,7 @@ function App() {
           {PERIODS.map((p) => <button key={p.v} aria-pressed={period === p.v} onClick={() => setPeriod(p.v)}>{p.label}</button>)}
         </div>
       </div>
+      {VENUES.includes(place) && <div className="sec"><VenueNote /></div>}
       <div className="sec lsum">
         <div className="count"><b className="num">{list.length}</b>개</div>
         <span className="keepn">지금 보관 중 <b className="num">{keep}</b></span>
