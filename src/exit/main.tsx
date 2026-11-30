@@ -72,10 +72,12 @@ function App() {
   const at = (x: number) => {
     const mins = nights.map((n) => ahead(n, n.surge![0] + x, d).cars / d.cap);
     const m = med(mins), lo = Math.round(Math.min(...mins)), hi = Math.round(Math.max(...mins));
-    return { x, m, lo, hi, text: m >= 1 ? `${Math.round(m)}분` : hi >= 1 ? '거의 없음' : '없음' };
+    // out = 공연 끝나고 몇 분 뒤에 출구를 나가나(쉰 시간 + 줄). 밤마다 x 는 같으니 가운데 값도 x + m.
+    return { x, m, lo, hi, q: Math.round(m), out: Math.round(x + m), text: m >= 1 ? `${Math.round(m)}분` : hi >= 1 ? '거의 없음' : '없음' };
   };
   const rows = WAITS.map(at);
   const now = at(0), later = at(LATER), cur = at(w);
+  const late = later.out - now.out; // 쉬다 나가면 출구를 몇 분 늦게 나가나
   const maxM = Math.max(...rows.map((q) => q.m), 1);
   const lo = -20, hi = 70, cells = (hi - lo) / d.bin;
   const src0 = d.sources[0];
@@ -94,25 +96,25 @@ function App() {
       ) : <div className="showbar"><span className="stitle">앞으로 잡힌 KSPO DOME 저녁 공연이 없어요</span></div>}
 
       <section className="hero">
-        <p>공연 끝나고 주차장 출구까지</p>
-        <h2>바로 나가면 <b className="num">보통 {now.text}</b></h2>
+        <h2 className="num">{late > 0 ? <>{LATER}분 쉬다 나가도 <b>{late}분만 늦어요</b></> : <>{LATER}분 쉬다 나가도 <b>늦지 않아요</b></>}</h2>
+        <p className="num">출구 줄은 보통 {now.q}분에서 {later.q}분으로 줄어요</p>
       </section>
 
       <ul className="choices">
         <li><button onClick={() => openCar(0)}>
           <i className="ic"><IcCar /></i>
-          <span className="ct"><b>바로 나가기</b><small>차 · 출구가 가장 몰릴 때</small></span>
-          <em className="num">{now.text}</em><IconRight />
+          <span className="ct"><b>바로 나가기</b><small className="num">출구 줄 <u>{now.text}</u></small></span>
+          <em className="num"><small>끝나고</small>{now.out}분 뒤 출구</em><IconRight />
         </button></li>
         <li><button onClick={() => openCar(LATER)}>
           <i className="ic"><IcWait /></i>
-          <span className="ct"><b>{LATER}분 뒤 나가기</b><small>차 · 공원에서 쉬었다가</small></span>
-          <em className="num good">{later.text}</em><IconRight />
+          <span className="ct"><b>{LATER}분 쉬다 나가기</b><small className="num">출구 줄 <u className="good">{later.text}</u></small></span>
+          <em className="num"><small>끝나고</small>{later.out}분 뒤 출구</em><IconRight />
         </button></li>
         <li><button onClick={() => setSheet('subway')}>
           <i className="ic"><IcTrain /></i>
           <span className="ct"><b>지하철 타기</b><small>올림픽공원역 5·9호선</small></span>
-          <em className="num walk"><small>걸어서</small>{WALK.min}분</em><IconRight />
+          <em className="num"><small>역까지</small>걸어서 {WALK.min}분</em><IconRight />
         </button></li>
       </ul>
 
@@ -126,14 +128,14 @@ function App() {
         <Sheet title="언제 나갈까" onClose={() => setSheet('')}>
           <div className="car">
             <p className="cq">공연 끝나고 <b>{wlabel(w)}</b> 나가면</p>
-            <div className="cbig num">{cur.m >= 1 ? <>보통 {cur.text}</> : cur.hi >= 1 ? '거의 안 막혀요' : '안 막혀요'}</div>
-            <p className="crange num">{cur.hi >= 1 ? `지난 ${N}번은 ${cur.lo}~${cur.hi}분` : `지난 ${N}번 모두 몰림이 끝나 있었어요`}</p>
+            <div className="cbig num">끝나고 {cur.out}분 뒤 출구</div>
+            <p className="crange num">{cur.x > 0 ? `${cur.x}분 쉬고 ` : ''}출구 줄 보통 {cur.m >= 1 ? cur.text : cur.hi >= 1 ? '거의 없음' : '없음'}{cur.hi >= 1 ? ` · 지난 ${N}번은 줄 ${cur.lo}~${cur.hi}분` : ''}</p>
             <div className="kbars">
               {rows.map((q) => (
                 <button key={q.x} aria-pressed={q.x === w} onClick={() => setW(q.x)}>
                   <span>{wlabel(q.x)}</span>
                   <span className="kb"><i style={{ width: `${Math.max(3, (q.m / maxM) * 100)}%` }} /></span>
-                  <b className="num">{q.text}</b>
+                  <b className="num">{q.out}분 뒤 출구<small>줄 {q.text}</small></b>
                 </button>
               ))}
             </div>
@@ -144,6 +146,7 @@ function App() {
                 <ul>
                   <li><b>바로(0분)</b>: 공연 뒤 출차가 몰리기 시작한 때. 실제 끝난 시각보다 주차장까지 걸어 나오는 만큼 늦어요.</li>
                   <li><b>n분</b>: 그때부터 몰림이 끝날 때까지 나간 차 수를 가장 빨리 나간 속도(1분 {d.cap}대)로 나눈 값. 줄 맨 뒤에 섰다고 본 추정이에요.</li>
+                  <li><b>출구 나감</b>: 쉰 시간 + 줄. 바로 나가는 쪽이 늘 가장 먼저 나가고, 쉬면 줄에 서 있는 시간만 줄어요.</li>
                   <li><b>보통</b>: 지난 공연 {N}번의 가운데 값. 바로 나가면 앞에 약 {(Math.round((now.m * d.cap) / 10) * 10).toLocaleString()}대.</li>
                   <li><b>몰림</b>: 공연 없는 날 같은 시각의 2배 이상이면서 5분 {Math.round(d.cap * 0.45 * d.bin)}대 이상. <b>꽉 참</b>: 5분 {Math.round(d.cap * 0.8 * d.bin)}대 이상.</li>
                 </ul>

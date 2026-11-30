@@ -6,8 +6,8 @@
 .showbar .caret { width: 10px; height: 10px; color: var(--ink3); flex: none; }
 
 .hero { padding: 36px 20px 30px; }
-.hero p { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink3); }
-.hero h2 { margin: 0; font-size: 31px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.25; }
+.hero p { margin: 10px 0 0; font-size: 15px; font-weight: 600; color: var(--ink2); }
+.hero h2 { margin: 0; font-size: 29px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.25; }
 .hero h2 b { color: var(--accent); white-space: nowrap; }
 
 .choices { list-style: none; margin: 0; padding: 0 20px; display: grid; gap: 10px; }
@@ -16,11 +16,12 @@
 .choices .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--bg); color: var(--ink2); display: grid; place-items: center; }
 .choices .ic svg { width: 22px; height: 22px; }
 .choices .ct { flex: 1; min-width: 0; }
-.choices .ct b { display: block; font-size: 17px; font-weight: 700; }
-.choices .ct small { display: block; margin-top: 1px; font-size: 13px; color: var(--ink3); }
-.choices em { flex: none; font-style: normal; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; text-align: right; line-height: 1.1; }
-.choices em.good { color: var(--accent); }
-.choices em.walk small { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink3); letter-spacing: 0; margin-bottom: 2px; }
+.choices .ct b { display: block; font-size: 16px; font-weight: 700; }
+.choices .ct small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--ink3); }
+.choices .ct u { text-decoration: none; font-weight: 700; color: var(--ink); }
+.choices .ct u.good { color: var(--accent); }
+.choices em { flex: none; font-style: normal; font-size: 16px; font-weight: 800; letter-spacing: -0.03em; text-align: right; line-height: 1.15; white-space: nowrap; }
+.choices em small { display: block; font-size: 11.5px; font-weight: 600; color: var(--ink3); letter-spacing: 0; margin-bottom: 2px; }
 .choices button > svg { flex: none; color: var(--ink3); }
 
 .basis { margin: 22px 20px 0; font-size: 12.5px; line-height: 1.6; color: var(--ink3); }
@@ -30,16 +31,18 @@
 .car { padding: 4px var(--pad) 12px; }
 .cq { margin: 0; font-size: 15px; color: var(--ink2); font-weight: 600; }
 .cq b { color: var(--ink); }
-.cbig { margin-top: 4px; font-size: 34px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; color: var(--accent); }
+.cbig { margin-top: 4px; font-size: 34px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; color: var(--ink); }
+.why .cbig { color: var(--accent); }
 .crange { margin: 4px 0 0; font-size: 13px; color: var(--ink3); }
 .kbars { margin: 22px 0 6px; display: grid; gap: 4px; }
-.kbars button { display: grid; grid-template-columns: 58px 1fr 68px; align-items: center; gap: 10px; width: 100%; padding: 9px 0; text-align: left; font-size: 14px; color: var(--ink2); }
+.kbars button { display: grid; grid-template-columns: 54px 1fr 92px; align-items: center; gap: 10px; width: 100%; padding: 9px 0; text-align: left; font-size: 14px; color: var(--ink2); }
 .kbars .kb { height: 26px; border-radius: 13px; background: var(--bg); overflow: hidden; }
-.kbars .kb i { display: block; height: 100%; border-radius: 13px; background: #bfe3d2; transition: width .2s; }
-.kbars b { text-align: right; font-weight: 600; color: var(--ink2); }
+.kbars .kb i { display: block; height: 100%; border-radius: 13px; background: #cfd4db; transition: width .2s; }
+.kbars b { text-align: right; font-weight: 600; color: var(--ink2); line-height: 1.2; white-space: nowrap; }
+.kbars b small { display: block; font-size: 12px; font-weight: 500; color: var(--ink3); }
 .kbars button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
-.kbars button[aria-pressed="true"] .kb i { background: var(--accent); }
-.kbars button[aria-pressed="true"] b { color: var(--accent); font-weight: 800; }
+.kbars button[aria-pressed="true"] .kb i { background: var(--ink); }
+.kbars button[aria-pressed="true"] b { color: var(--ink); font-weight: 800; }
 .whybtn { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 10px 0; font-size: 13.5px; color: var(--ink2); }
 .whybtn .caret { width: 10px; height: 10px; transition: transform .15s; }
 .whybtn[aria-expanded="true"] .caret { transform: rotate(180deg); }
