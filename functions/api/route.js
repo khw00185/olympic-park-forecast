@@ -97,7 +97,7 @@ export async function onRequestGet({ request, env }) {
     const modes = ['transit', 'walk', 'car'].filter((m) => Object.values(centers).some((c) => c[m] != null));
     if (!modes.length) return new Response(JSON.stringify({ ok: false, why: 'noroute', errs }), { headers: HEAD });
     const full = src === 'kakao' && modes.length === 3;
-    const res = new Response(JSON.stringify({ ok: true, src, modes, centers, errs: errs.slice(0, 6) }), { headers: { ...HEAD, 'cache-control': `public, max-age=${full ? 2592000 : 3600}` } });
+    const res = new Response(JSON.stringify({ ok: true, src, modes, centers, errs: errs.slice(0, 6) }), { headers: { ...HEAD, 'cache-control': `public, max-age=${full ? 2592000 : 300}` } });
     if (cache && full) await cache.put(ck, res.clone());
     return res;
   } catch (e) {

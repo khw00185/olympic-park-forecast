@@ -51,6 +51,20 @@ const iso = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
 const md = (s: string) => `${Number(s.slice(4, 6))}.${Number(s.slice(6, 8))}`;
 const wdOf = (s: string) => (new Date(iso(s) + 'T00:00:00').getDay() + 6) % 7;
 const GK = ['ONE', 'TW', 'THREE', 'FR', 'FIV', 'SIX'];
+/** 일정 이름에서 '(1일차)', '2일차' 같은 꼬리를 떼어 같은 일정끼리 묶는다. */
+const evName = (n: string) => n.replace(/\s*[(\[]?\s*\d+\s*일\s*차\s*[)\]]?\s*$/, '').trim();
+/** 같은 일정이 며칠 이어지면(주말이 끼어도, 3일 안쪽 간격) 한 덩어리로. */
+function runsOf<T extends { AA_YMD: string; EVENT_NM: string; k: string }>(list: T[]): (T & { name: string; to?: string })[] {
+  const t = (x: string) => Date.parse(iso(x));
+  const out: (T & { name: string; to?: string })[] = [];
+  for (const e of [...list].sort((a, b) => a.AA_YMD.localeCompare(b.AA_YMD))) {
+    const name = evName(e.EVENT_NM);
+    const p = out.find((x) => x.name === name && x.k === e.k && (t(e.AA_YMD) - t(x.to ?? x.AA_YMD)) / 864e5 <= 3);
+    if (p) { if (e.AA_YMD > (p.to ?? p.AA_YMD)) p.to = e.AA_YMD; } else out.push({ ...e, name });
+  }
+  return out;
+}
+const span = (e: { AA_YMD: string; to?: string }) => (e.to ? `${md(e.AA_YMD)} ~ ${md(e.to)}` : md(e.AA_YMD));
 
 // 공휴일(성탄절 등)은 학교 자료가 아니어도 아는 날이라 따로 뺀다. 나머지는 그 학교만의 날.
 type Kind = 'holiday' | 'off' | 'exam' | 'trip' | 'vac' | 'etc';
@@ -185,7 +199,7 @@ function App() {
     if (!sc) return;
     let dead = false; setRoute(undefined);
     const q = new URLSearchParams({ code: sc.SD_SCHUL_CODE, addr: sc.ORG_RDNMA || '', name: sc.SCHUL_NM });
-    fetch(`${BASE}api/route?${q}`).then((r) => (r.ok ? r.json() : null)).then((j: Route | null) => { if (!dead) setRoute(j && j.ok ? j : null); }).catch(() => { if (!dead) setRoute(null); });
+    fetch(`${BASE}api/route?${q}&v=3`).then((r) => (r.ok ? r.json() : null)).then((j: Route | null) => { if (!dead) setRoute(j && j.ok ? j : null); }).catch(() => { if (!dead) setRoute(null); });
     return () => { dead = true; };
   }, [sc]);
 
@@ -218,6 +232,7 @@ function App() {
   const evs = useMemo(() => (sched ?? []).filter((e) => e.EVENT_NM !== '토요휴업일' && wdOf(e.AA_YMD) < 5 && (!grade || e[`${GK[grade - 1]}_GRADE_EVENT_YN`] !== 'N') && gradeOk(e, grade)).map((e) => ({ ...e, k: kindOf(e) })), [sched, grade]);
   const own = evs.filter((e) => e.k !== 'holiday');
   const hol = evs.filter((e) => e.k === 'holiday');
+  const ownRuns = useMemo(() => runsOf(own), [own]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 이동 수단: 고른 것 → 대중교통 → (가까우면 도보) → 자동차
   const md0: Mode | '' = !route ? '' : mode && route.modes.includes(mode) ? mode
@@ -307,7 +322,7 @@ function App() {
       {!sc && found && (
         <main className="wrap narrow find">
           <p className="step">학교 맞춤 운동반 <i>1 / 2</i></p>
-          <h1>아이가 다니는 학교를<br />알려 주세요</h1>
+          <h1>다니는 학교를<br />알려 주세요</h1>
           <p className="lead">학교 시간표에 맞춰, 수업 끝나고 다닐 수 있는 반만 골라 드려요.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); search(); }}>
             <label className="in"><ISearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="학교 이름" inputMode="search" enterKeyHint="search" aria-label="학교 이름" /></label>
@@ -403,8 +418,8 @@ function App() {
                     <h2>{mon} 이 학교 일정 <span>NEIS 학사일정</span></h2>
                     {own.length > 0 ? (
                       <ul className="evs">
-                        {own.map((e, i) => (
-                          <li key={i} className={e.k}><span className="num">{md(e.AA_YMD)} {WD[wdOf(e.AA_YMD)]}</span><b>{e.EVENT_NM}</b>{KLABEL[e.k] && <em>{KLABEL[e.k]}</em>}</li>
+                        {ownRuns.map((e, i) => (
+                          <li key={i} className={e.k}><span className="num">{e.to ? `${md(e.AA_YMD)} ~ ${md(e.to)}` : `${md(e.AA_YMD)} ${WD[wdOf(e.AA_YMD)]}`}</span><b>{e.name}</b>{KLABEL[e.k] && <em>{KLABEL[e.k]}</em>}</li>
                         ))}
                       </ul>
                     ) : <p className="hint">{mon}에 평일 학교 행사·시험·휴업일이 없어요.</p>}
@@ -461,11 +476,11 @@ function App() {
                             {c.hit.length > 0 && !c.fr && (
                               <span className="hits">
                                 <strong>{mon} 수업 {c.total}회 중 학교 종일 행사와 겹칠 수 있는 날 {c.hit.length}회</strong>
-                                {c.hit.map((h, i) => <em key={i} className={h.k}>{md(h.AA_YMD)} {h.EVENT_NM}</em>)}
+                                {runsOf(c.hit).map((h, i) => <em key={i} className={h.k}>{span(h)} {h.name}</em>)}
                               </span>
                             )}
                             {c.hit.length === 0 && sched && !c.fr && <span className="hits none">{mon} 수업 {c.total}회, 학교 종일 행사와 겹치는 날 없음</span>}
-                            {c.early.length > 0 && !c.fr && <span className="hits none">{[...new Set(c.early.map((h) => (h.k === 'exam' ? '시험' : h.EVENT_NM)))].join('·')} 날({c.early.map((h) => md(h.AA_YMD)).join(' · ')})은 학교가 일찍 끝나요</span>}
+                            {c.early.length > 0 && !c.fr && <span className="hits none">{[...new Set(c.early.map((h) => (h.k === 'exam' ? '시험' : evName(h.EVENT_NM))))].join('·')} 날({runsOf(c.early).map(span).join(' · ')})은 학교가 일찍 끝나요</span>}
                             {c.lateOn.length > 0 && <span className="hits none">평소보다 늦게 끝나는 날 {c.lateOn.map(md).join(" · ")}</span>}
                           </div>
                           <IChev />
