@@ -12,12 +12,15 @@ const UA = { 'User-Agent': 'olympark-undongban/1.0 (+https://olympic-park-foreca
 const HEAD = { 'content-type': 'application/json; charset=utf-8' };
 const min = (sec) => (sec == null ? null : Math.max(1, Math.round(sec / 60)));
 
+const errs = [];
+// 카카오 응답 오류는 코드·메시지만 남긴다(키는 남기지 않음)
+const kjson = async (r, what) => { const j = await r.json().catch(() => ({})); if (!r.ok) errs.push(`${what} ${r.status} ${j.errorType || j.code || ''} ${(j.message || j.msg || '').slice(0, 80)}`.trim()); return j; };
 async function kakaoGeo(key, addr, name) {
   const h = { Authorization: `KakaoAK ${key}` };
-  const a = await fetch(`https://dapi.kakao.com/v2/local/search/address.json?query=${encodeURIComponent(addr)}`, { headers: h }).then((r) => r.json());
+  const a = await fetch(`https://dapi.kakao.com/v2/local/search/address.json?query=${encodeURIComponent(addr)}`, { headers: h }).then((r) => kjson(r, 'geo'));
   const d = a.documents && a.documents[0];
   if (d) return { x: +d.x, y: +d.y };
-  const k = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(name)}`, { headers: h }).then((r) => r.json());
+  const k = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(name)}`, { headers: h }).then((r) => kjson(r, 'kw'));
   const p = k.documents && k.documents[0];
   return p ? { x: +p.x, y: +p.y } : null;
 }
@@ -27,9 +30,9 @@ async function kakaoRoutes(key, o) {
   const out = {};
   await Promise.all(Object.entries(CENTERS).map(async ([id, c]) => {
     const [t, w, car] = await Promise.all([
-      fetch(`https://dapi.kakao.com/v2/routing/publictraffic?${q(c)}`, { headers: h }).then((r) => r.json()).catch(() => null),
-      fetch(`https://dapi.kakao.com/v2/routing/walk?${q(c)}`, { headers: h }).then((r) => r.json()).catch(() => null),
-      fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${o.x},${o.y}&destination=${c.x},${c.y}`, { headers: h }).then((r) => r.json()).catch(() => null),
+      fetch(`https://dapi.kakao.com/v2/routing/publictraffic?${q(c)}`, { headers: h }).then((r) => kjson(r, 'transit')).catch(() => null),
+      fetch(`https://dapi.kakao.com/v2/routing/walk?${q(c)}`, { headers: h }).then((r) => kjson(r, 'walk')).catch(() => null),
+      fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${o.x},${o.y}&destination=${c.x},${c.y}`, { headers: h }).then((r) => kjson(r, 'car')).catch(() => null),
     ]);
     const tt = t && t.status === 'OK' && t.routes?.length ? Math.min(...t.routes.map((r) => r.properties.totalTime)) : null;
     const ww = w && w.status === 'OK' ? w.route?.properties?.totalTime : null;
@@ -69,18 +72,32 @@ export async function onRequestGet({ request, env }) {
   const code = u.searchParams.get('code') || '', addr = u.searchParams.get('addr') || '', name = u.searchParams.get('name') || '';
   if (!addr && !name) return new Response(JSON.stringify({ ok: false, why: 'noaddr' }), { headers: HEAD });
   const key = env.KAKAO_REST_KEY;
-  const src = key ? 'kakao' : 'osm';
+  errs.length = 0;
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const ck = new Request(`https://route.cache/${src}/${encodeURIComponent(code || addr)}`);
+  const ck = new Request(`https://route.cache/v2/${key ? 'k' : 'o'}/${encodeURIComponent(code || addr)}`);
   if (cache) { const hit = await cache.match(ck); if (hit) return hit; }
   try {
-    const o = key ? await kakaoGeo(key, addr, name) : await osmGeo(addr, name);
-    if (!o) return new Response(JSON.stringify({ ok: false, why: 'nogeo' }), { headers: HEAD });
-    const centers = key ? await kakaoRoutes(key, o) : await osmRoutes(o);
+    // 좌표: 카카오 → 안 되면 OpenStreetMap
+    const o = (key && await kakaoGeo(key, addr, name)) || await osmGeo(addr, name);
+    if (!o) return new Response(JSON.stringify({ ok: false, why: 'nogeo', errs }), { headers: HEAD });
+    // 경로: 카카오로 받은 수단은 그대로, 못 받은 도보·자동차는 OpenStreetMap 으로 채움
+    const centers = key ? await kakaoRoutes(key, o) : {};
+    const has = (m) => Object.values(centers).some((c) => c[m] != null);
+    let src = key && (has('transit') || has('walk') || has('car')) ? 'kakao' : 'osm';
+    if (!has('walk') || !has('car')) {
+      const osm = await osmRoutes(o);
+      for (const id of Object.keys(CENTERS)) {
+        centers[id] = centers[id] || {};
+        if (!has('walk')) centers[id].walk = osm[id].walk;
+        if (!has('car')) centers[id].car = osm[id].car;
+      }
+      if (src === 'kakao') src = 'mixed';
+    }
     const modes = ['transit', 'walk', 'car'].filter((m) => Object.values(centers).some((c) => c[m] != null));
-    if (!modes.length) return new Response(JSON.stringify({ ok: false, why: 'noroute' }), { headers: HEAD });
-    const res = new Response(JSON.stringify({ ok: true, src, modes, centers }), { headers: { ...HEAD, 'cache-control': 'public, max-age=2592000' } });
-    if (cache) await cache.put(ck, res.clone());
+    if (!modes.length) return new Response(JSON.stringify({ ok: false, why: 'noroute', errs }), { headers: HEAD });
+    const full = src === 'kakao' && modes.length === 3;
+    const res = new Response(JSON.stringify({ ok: true, src, modes, centers, errs: errs.slice(0, 6) }), { headers: { ...HEAD, 'cache-control': `public, max-age=${full ? 2592000 : 3600}` } });
+    if (cache && full) await cache.put(ck, res.clone());
     return res;
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, why: 'error' }), { headers: HEAD });
