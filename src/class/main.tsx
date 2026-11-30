@@ -1,8 +1,10 @@
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../shared/ui.css';
+import '../shared/brand.css';
 import './class.css';
-import { Caret, IconOut, IconRight, Picker, Sheet, Top, WD, man, readQuery, shortDay, useHash, useJson, useQuerySync, won, type Opt } from '../shared/ui';
+import { Footer, Header, IChev } from '../shared/brand';
+import { Caret, IconBack, IconOut, Picker, Sheet, WD, man, readQuery, shortDay, useHash, useJson, useQuerySync, won, type Opt } from '../shared/ui';
 
 type Course = {
   c: string; no: string; sport: string; name: string; lv: string; t0: string; t1: string; band: string;
@@ -150,7 +152,7 @@ function GroupCard({ cs, open, onToggle, onOpen }: { cs: Course[]; open: boolean
               <span className="num st0">{x.t0}<small>~{x.t1}</small></span>
               <span className="stags"><ChangeTags c={x} /><EvTag n={x.ev?.length ?? 0} /></span>
               <span className="num sfee">{x.fees.length ? won(x.fees[0]) : '문의'}</span>
-              <IconRight size={14} />
+              <IChev />
             </button>
           ))}
         </div>
@@ -199,8 +201,10 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
   const evs = (c.ev ?? []).map((day) => ({ day, list: d.events.filter((e) => e.date === day) }));
   const w = c.was;
   return (
-    <div className="page detail">
-      <Top title={center.short === center.name ? center.name : `${center.short} 스포츠센터`} back={onBack} />
+    <div className="cl detail">
+      <Header home="../" school="../school/" here="sub" />
+      <main className="cmain">
+      <button className="backrow" onClick={onBack}><IconBack />{center.short === center.name ? center.name : `${center.short} 스포츠센터`} 강좌 목록</button>
       <section className="dhead">
         <div className="dsport">{c.sport}{c.lv && ` · ${c.lv}`}</div>
         <h2>{shortName(c)}</h2>
@@ -249,6 +253,8 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
         <button className="btn primary" onClick={() => setApply(true)}>수강신청 하러 가기</button>
         {c.intro && <a className="btn ghost" href={c.intro} target="_blank" rel="noopener">{c.sport} 소개 보기 <IconOut /></a>}
       </section>
+      </main>
+      <Footer base="../" built={d.built} />
       {apply && <ApplySheet center={center} c={c} onClose={() => setApply(false)} />}
     </div>
   );
@@ -312,8 +318,8 @@ function App() {
       .sort((a, b) => (a.t0 + a.name).localeCompare(b.t0 + b.name));
   }, [base, center, sport, freq, band, who, fee, onlyCh]);
 
-  if (error) return <div className="page"><Top title="강좌 고르기" /><div className="empty"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></div>;
-  if (!d) return <div className="page"><Top title="강좌 고르기" /></div>;
+  if (error) return <div className="cl"><Header home="../" school="../school/" here="sub" /><main className="cmain"><div className="empty"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></main></div>;
+  if (!d) return <div className="cl"><Header home="../" school="../school/" here="sub" /><main className="cmain" /></div>;
 
   if (hash.startsWith('c=')) {
     const c = d.classes.find((x) => `c=${x.c}-${x.no}` === hash);
@@ -352,8 +358,10 @@ function App() {
   });
 
   return (
-    <div className="page">
-      <Top title="강좌 고르기" right={<span className="pill">{mon(d.month)} 강좌</span>} />
+    <div className="cl">
+      <Header home="../" school="../school/" here="sub" />
+      <main className="cmain">
+      <div className="ptitle"><h1>강좌 고르기</h1><span>{mon(d.month)} 강좌</span></div>
       <div className="stick">
         <div className="seg" role="tablist">
           {d.centers.map((x) => (
@@ -389,7 +397,7 @@ function App() {
         <button className="evbar" onClick={() => setSheet('ev')}>
           <span className="evdot" />
           <span>{mon(d.month)} 공연 날 <b className="num">{evN}일</b> · 주차장이 붐빌 수 있어요</span>
-          <IconRight />
+          <IChev />
         </button>
       )}
 
@@ -427,6 +435,8 @@ function App() {
         </p>
         <p>잔여석은 공개 자료에 없어요. 정원은 최대 인원이에요.</p>
       </footer>
+      </main>
+      <Footer base="../" built={d.built} />
 
       {sheet === 'freq' && <Picker title="일주일에 몇 번" opts={FREQ} value={freq} onPick={setFreq} onClose={() => setSheet('')} />}
       {sheet === 'band' && <Picker title="시작 시간" opts={BAND} value={band} onPick={setBand} onClose={() => setSheet('')} />}
