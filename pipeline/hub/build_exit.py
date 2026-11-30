@@ -8,7 +8,7 @@
 
 계산(예측 없음. 같은 공연장 지난 공연 날의 실측만)
 - 처리량 C: 5분 칸 출차 수 가운데 가장 큰 6칸의 중앙값 ÷ 5 (1분에 몇 대까지 나갔나).
-- 평소선: 공원 공연장(DOME·핸드볼·올림픽홀·88잔디마당)에 공연이 없던 날의 5분 칸별 중앙값(평일/주말 따로).
+- 평소선: KSPO DOME 공연이 없던 날의 5분 칸별 중앙값(평일/주말 따로. 2024-07 은 평일 22일·주말 2일).
 - 공연 날 밤: KSPO DOME 공연 시작 뒤 60분~6시간 사이.
   · 몰림 = 5분 칸 출차가 평소선의 2배 이상이면서 C의 45% 이상.  · 꽉 참 = C의 80% 이상.
   · 관객 차 = 시작 4시간 전~시작 30분 뒤에 들어와서 시작 60분 뒤 이후에 나간 차.
@@ -118,7 +118,7 @@ def main():
         return any(e['v'] in BIG for e in ev.get(d.isoformat(), []))
     base = {}
     for wk in (0, 1):
-        ds = [d for d in days if (d.weekday() >= 5) == bool(wk) and not is_event(d)]
+        ds = [d for d in days if (d.weekday() >= 5) == bool(wk) and not any(e['v'] == 'dome' for e in ev.get(d.isoformat(), []))]
         base[wk] = [st.median([outc[d][i] for d in ds]) if ds else 0 for i in range(NB)]
         base[f'n{wk}'] = len(ds)
 
