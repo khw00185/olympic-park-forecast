@@ -70,23 +70,24 @@ export async function onRequestGet({ request, env }) {
   if (!addr && !name) return new Response(JSON.stringify({ ok: false, why: 'noaddr' }), { headers: HEAD });
   const key = env.KAKAO_REST_KEY;
   const kv = env.ROUTES; // Workers KV(있으면): 학교별 결과를 오래 보관
-  const kk = `r4:${key ? 'k' : 'o'}:${code || addr}`;
+  const kk = `r5:${key ? 'k' : 'o'}:${code || addr}`;
   errs.length = 0;
   if (kv) {
     const hit = await kv.get(kk);
     if (hit) return new Response(hit, { headers: { ...HEAD, 'x-cache': 'kv', 'cache-control': 'public, max-age=86400' } });
   }
   try {
-    // 좌표: 카카오와 OpenStreetMap 을 동시에, 카카오가 되면 카카오
-    const [kg, og] = await Promise.all([key ? kakaoGeo(key, addr, name).catch(() => null) : null, osmGeo(addr, name).catch(() => null)]);
-    const o = kg || og;
+    // 좌표: 카카오 → 안 되면 OpenStreetMap
+    const o = (key && await kakaoGeo(key, addr, name).catch(() => null)) || await osmGeo(addr, name).catch(() => null);
     ms.geo = Date.now() - t0;
     if (!o) return new Response(JSON.stringify({ ok: false, why: 'nogeo', errs }), { headers: HEAD });
     // 경로: 카카오(대중교통·도보·자동차)와 OpenStreetMap 도보를 동시에. 자동차는 카카오가 없을 때만 OpenStreetMap
-    const [kc, ow] = await Promise.all([key ? kakaoRoutes(key, o).catch(() => ({})) : {}, osmTable(o, 'routed-foot', 'foot')]);
+    const kc = key ? await kakaoRoutes(key, o).catch(() => ({})) : {};
+    const has = (m) => Object.values(kc).some((c) => c && c[m] != null);
+    // 카카오 도보가 없을 때만 OpenStreetMap 도보
+    const ow = has('walk') ? {} : await osmTable(o, 'routed-foot', 'foot');
     ms.route = Date.now() - t0;
     const centers = {};
-    const has = (m) => Object.values(kc).some((c) => c && c[m] != null);
     const needC = !has('car');
     const oc = needC ? await osmTable(o, 'routed-car', 'driving') : null;
     for (const id of Object.keys(CENTERS)) {
