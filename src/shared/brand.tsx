@@ -49,12 +49,12 @@ export function Footer({ base = './' }: { base?: string; built?: string }) {
         <div className="cols">
           <div>
             <a className="logo" href={base}><Mark />{site.name}</a>
-            <p style={{ marginTop: 12 }}>공공데이터로 만든 시민 서비스예요. 학교 시간표와 스포츠센터 강좌표를 이어서, 아이가 실제로 갈 수 있는 반을 보여 드려요.</p>
+            <p style={{ marginTop: 12 }}>공공데이터로 만든 올림픽공원 시민 서비스예요. 운동반, 공연 뒤 퇴장, 분실물을 한곳에서 찾아요.</p>
           </div>
           <div>
             <h3>이 사이트의 도구</h3>
             <ul>
-              <li><a href={`${base}school/`}>학교 맞춤 운동반</a></li>
+              <li><a href={`${base}school/`}>운동반 찾기</a></li>
               <li><a href={`${base}class/`}>조건으로 강좌 고르기</a></li>
               <li><a href={`${base}exit/`}>공연 뒤 퇴장 길잡이</a></li>
               <li><a href={`${base}lost/`}>분실물 찾기</a></li>

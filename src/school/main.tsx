@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../shared/ui.css';
 import '../shared/brand.css';
 import './school.css';
+import { Landing } from './Landing';
 import { Caret, Picker, WD, man, useJson, type Opt } from '../shared/ui';
 import { Footer, Header, IArrow, ICheck, IChev, IData, ISchool, ISearch } from '../shared/brand';
 import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course, type St } from '../shared/judge';
@@ -257,7 +258,20 @@ function App() {
     <div className="sch">
       <Header home="../" here="school" />
 
-      {!sc && (
+      {!sc && !found && (
+        <Landing c={d as unknown as Parameters<typeof Landing>[0]['c']} busy={busy} onSearch={(n) => { setQ(n); search(n); }} below={<>
+          {recent.length > 0 && (
+            <div className="recent">
+              <p>최근 찾은 학교</p>
+              <div className="chips">
+                {recent.map((x) => <button key={x.s.SD_SCHUL_CODE} className="chip" onClick={() => choose(x.s, x.g)}>{x.s.SCHUL_NM}{x.g ? ` ${x.g}학년` : ''}</button>)}
+              </div>
+            </div>
+          )}
+          {err && <p className="warn">{err}</p>}
+        </>} />
+      )}
+      {!sc && found && (
         <main className="wrap narrow find">
           <p className="step">학교 맞춤 운동반 <i>1 / 2</i></p>
           <h1>아이가 다니는 학교를<br />알려 주세요</h1>

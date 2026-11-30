@@ -1,223 +1,133 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../shared/brand.css';
 import './home.css';
-import { WD, man, useJson } from '../shared/ui';
-import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course } from '../shared/judge';
-import { Footer, Header, IArrow, ICal, ICheck, IChev, IClock, IData, ISchool, ISearch } from '../shared/brand';
+import { shortDay, useJson } from '../shared/ui';
+import { Footer, Header, IArrow, IChev } from '../shared/brand';
 
-type Courses = { month: string; built: string; centers: { id: string; short: string; n: number }[]; classes: Course[] };
+// 새 첫 화면: 올팍 길잡이 전체 소개. 도구 4개 → 지금 올림픽공원(실제 자료) → 실제 화면 → 자료 출처 한 줄.
+// 숫자·공연·습득물은 모두 그날 자료에서 계산한다.
+type Courses = { month: string; centers: { n: number }[]; classes: { tg: string; hide?: number }[] };
+type Rent = { events: { d: string; v: string; t: string; s: string }[] };
+type Lost = { items: { id: string; d: string; item: string; place: string; back: number; police: string }[] };
 
-/** 학교 이름을 받아 학교 맞춤 운동반으로 넘긴다. 비어 있으면 그 화면의 찾기부터. */
-function Ask({ id, cta = '맞는 반 찾기' }: { id: string; cta?: string }) {
-  const [q, setQ] = useState('');
-  return (
-    <form className="ask" onSubmit={(e) => { e.preventDefault(); const n = q.trim(); location.href = n.length >= 2 ? `./school/?q=${encodeURIComponent(n)}` : './school/'; }}>
-      <label className="in" htmlFor={id}><ISearch /><input id={id} value={q} onChange={(e) => setQ(e.target.value)} placeholder="학교 이름" inputMode="search" enterKeyHint="search" aria-label="학교 이름" /></label>
-      <button className="bt pri">{cta}</button>
-    </form>
-  );
-}
+const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const daysAgo = (iso: string, today: string) => Math.round((Date.parse(today) - Date.parse(iso)) / 86400e3);
 
-// 첫 화면 예시: 특정 학교가 아니라 '화·목이 7교시인 중학생, 분당 센터, 이동·준비 45분'이라는 가상의 주를
-// 학교 맞춤 화면과 같은 규칙(shared/judge)으로 실제 강좌 자료에 돌린다. 강좌 자료가 바뀌면 숫자와 반도 같이 바뀐다.
-const EXK = '중학교', EXG = 2, EXC = 'bundang', EXM = 45, EXP = [6, 7, 6, 7, 6];
-const LATE = EXP.indexOf(Math.max(...EXP)); // 하교가 늦은 첫 요일(화)
-const days = (c: Course) => [...c.days].join('·');
-const short = (n: string) => n.replace(/\)\s.*$/, ')').replace(/\]\s.*$/, ']');
-
-function example(c: Courses) {
-  const y = Number(c.month.slice(0, 4)), m = Number(c.month.slice(5, 7)), last = new Date(y, m, 0).getDate();
-  const ends = EXP.map((p) => endMin(KIND[EXK], p));
-  const born = bornYear(y, m, EXK, EXG);
-  const cand = c.classes.filter((x) => !x.hide && x.t0 && x.days && x.tg === 'teen' && x.c === EXC);
-  const out = cand.filter((x) => ageOk(x, born, EXK)).map((x) => ({ ...x, ...judge(x, ends, EXM) }));
-  const n = { ok: out.filter((x) => x.st === 'ok' && x.g < 3).length, tight: out.filter((x) => x.st === 'tight' && x.g < 3).length, no: out.filter((x) => x.g === 3).length, wk: out.filter((x) => x.g === 4).length };
-  // 보여 줄 반: 늦게 끝나는 요일 기준 빠듯한 반 하나, 여유 있는 반 하나(시작 시각 빠른 순)
-  const byT = (a: Course, b: Course) => a.t0.localeCompare(b.t0);
-  const tight = out.filter((x) => x.g === 0 && x.st === 'tight' && x.wd === LATE).sort(byT)[0];
-  const ok = out.filter((x) => x.g === 0 && x.st === 'ok' && x.wd === LATE).sort(byT)[0];
-  // 그 달 날짜: 빠듯한 반 요일의 수업 횟수, 마지막 수업일(예시 축제), 둘째 주 수업일(예시 시험)
-  const dates = (d: string) => Array.from({ length: last }, (_, i) => i + 1).filter((i) => d.includes(WD[(new Date(y, m - 1, i).getDay() + 6) % 7]));
-  const td = tight ? dates(tight.days) : [];
-  const fest = tight ? dates(tight.days[0]).pop() : undefined;
-  const exam = tight ? [...tight.days].slice(0, 2).map((ch) => dates(ch)[1]).filter(Boolean) : [];
-  return { ends, pool: out.length, n, tight, ok, times: td.length, fest: fest ? `${m}.${fest}` : '', exam: exam.map((d) => `${m}.${d}`) };
-}
+const Ic = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+const ICON = {
+  school: <Ic><path d="M3 10l9-5 9 5-9 5-9-5z" /><path d="M7 12.5V17c1.5 1.3 3.2 2 5 2s3.5-.7 5-2v-4.5" /></Ic>,
+  class: <Ic><rect x="4" y="4.5" width="16" height="15" rx="2.5" /><path d="M8 9.5h8M8 13h8M8 16.5h5" /></Ic>,
+  exit: <Ic><path d="M4 16v-3.2l1.7-4.4A2 2 0 0 1 7.6 7h8.8a2 2 0 0 1 1.9 1.4l1.7 4.4V16M4 16h16M4 16v2M20 16v2M7.5 13h.01M16.5 13h.01" /></Ic>,
+  lost: <Ic><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Ic>,
+};
 
 function App() {
   const { data: c } = useJson<Courses>('./data/courses.json');
-  const mon = c ? `${Number(c.month.slice(5, 7))}월` : '이번 달';
-  const kids = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen')).length : null;
+  const { data: r } = useJson<Rent>('./data/rent.json');
+  const { data: l } = useJson<Lost>('./data/lost.json');
+  const today = todayKST();
+  const mon = c ? `${Number(c.month.slice(5, 7))}월` : '';
   const total = c ? c.centers.reduce((a, x) => a + x.n, 0) : null;
-  const ex = c ? example(c) : null;
-  const fees = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen') && x.fees.length).map((x) => x.fees[0]) : [];
-  const fee = fees.length ? [Math.min(...fees), Math.max(...fees)] : null;
-  const end = ex ? ex.ends[LATE] : endMin(KIND[EXK], 7), arrive = end + EXM;
-  const gap = endMin(KIND[EXK], 7) - endMin(KIND[EXK], 6);
-  const ctrName = c?.centers.find((x) => x.id === EXC)?.short ?? '';
+  const kids = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen')).length : null;
+  const shows = r ? r.events.filter((e) => e.v === 'dome' && e.s && e.s >= '14:00' && e.d >= today) : [];
+  const keep = l ? l.items.filter((x) => !x.back && !x.police && daysAgo(x.d, today) <= 30) : [];
+
+  const tools = [
+    { href: './school/', ic: ICON.school, who: '학부모', name: '운동반 찾기', what: '학교 이름만 넣으면 수업 끝나고 다닐 수 있는 반만 골라 드려요.', stat: kids != null ? <><b>{kids}</b>개 어린이·청소년 반 · {mon}</> : null, go: '우리 학교로 찾기' },
+    { href: './class/', ic: ICON.class, who: '운동 시작하려는 누구나', name: '강좌 고르기', what: '올림픽수영장·일산·분당 강좌를 요일·시간·수강료로 한 번에 비교해요.', stat: total != null ? <><b>{total}</b>개 반 · {mon}</> : null, go: '강좌 둘러보기' },
+    { href: './exit/', ic: ICON.exit, who: 'KSPO DOME 공연 보러 갈 때', name: '퇴장 길잡이', what: '공연 끝나고 언제 나가야 덜 막히는지, 지하철 막차까지 알려 드려요.', stat: shows[0] ? <>다음 공연 <b>{shortDay(shows[0].d)}</b> {shows[0].s}</> : null, go: '퇴장 시간 보기' },
+    { href: './lost/', ic: ICON.lost, who: '공원에서 물건을 잃어버렸을 때', name: '분실물 찾기', what: '안내센터가 보관 중인 물건을 종류·장소로 바로 찾아요.', stat: l ? <>지금 보관 중 <b>{keep.length}</b>개</> : null, go: '분실물 찾기' },
+  ];
+  const recentLost = l ? [...l.items].sort((a, b) => b.d.localeCompare(a.d)).slice(0, 4) : [];
+  const lostSt = (x: Lost['items'][number]) => (x.back ? '주인 찾음' : x.police ? '경찰서로 넘어감' : daysAgo(x.d, today) > 30 ? '' : '보관 중');
+  // 같은 공연이 며칠 이어지면 한 줄로(첫날~마지막 날)
+  const runs: { d: string; to: string; s: string; t: string }[] = [];
+  shows.forEach((e) => { const p = runs[runs.length - 1]; if (p && p.t === e.t) p.to = e.d; else runs.push({ d: e.d, to: e.d, s: e.s, t: e.t }); });
 
   return (
-    <div className="home">
+    <div className="hub">
       <Header />
 
-      <section className="hero">
+      <section className="hhero">
         <div className="wrap">
-          <div className="copy">
-            <h1>하교 시간에 딱 맞는<br />운동반을 찾아 드려요</h1>
-            <p className="lead">학교와 학년만 고르세요. 올림픽수영장·일산·분당 스포츠센터 반 가운데 수업 끝나고 다닐 수 있는 반만 추려 드려요.</p>
-            <Ask id="q1" />
-            <ul className="assure">
-              <li><ICheck />가입 없이 무료</li>
-              <li><ICheck />교육부·공공데이터포털 자료</li>
-            </ul>
-          </div>
-
-          <div className="art" aria-label="OO중학교 하교 뒤 다닐 수 있는 운동반 화면">
-            <span className="blob a" /><span className="blob b" />
-            <div className="trip" aria-hidden="true">
-              <p className="tag"><ISchool />OO중학교 · {WD[LATE]}요일</p>
-              <ol>
-                <li className="p school"><time className="num">{hm(end)}</time><b>학교 끝</b><small>7교시</small></li>
-                <li className="leg"><span>이동·준비 {EXM}분</span></li>
-                <li className="p arrive"><time className="num">{hm(arrive)}</time><b>센터 도착</b></li>
-                {ex?.tight && <li className="p cls tight"><time className="num">{ex.tight.t0}</time><b>{ex.tight.sport}</b><i className="stt tight">빠듯</i><small>도착하고 {dur(toMin(ex.tight.t0) - arrive)} 뒤 시작</small></li>}
-                {ex?.ok && <li className="p cls ok"><time className="num">{ex.ok.t0}</time><b>{ex.ok.sport}</b><i className="stt ok">여유</i><small>도착하고 {dur(toMin(ex.ok.t0) - arrive)} 뒤 시작</small></li>}
-              </ol>
-            </div>
-            <div className="clash" aria-hidden="true">
-              <ICal />
-              <p><b>{ex?.fest || '12.29'} 학교 축제</b>{ex?.tight ? days(ex.tight) : '화·목'} 반은 {ex?.times || 10}회 중 1회가 겹칠 수 있어요</p>
-            </div>
-          </div>
+          <h1>올림픽공원 갈 때<br />필요한 건 여기서</h1>
+          <p className="lead">아이 운동반부터 공연 뒤 퇴장, 잃어버린 물건까지. 가입 없이 바로 찾아요.</p>
         </div>
       </section>
 
-      <section className="sec why">
+      <section className="tools">
         <div className="wrap">
-          <h2>강좌표는 길고,<br />하교 시각은 요일마다 달라요</h2>
-          <p className="desc">시간표를 옆에 펴 놓고 반마다 하나씩 맞춰 보던 일을 대신해 드려요.</p>
-          <div className="facts">
-            <div className="fact">
-              <p className="big num">{total ?? '–'}<span>개</span></p>
-              <p className="cap">{mon}에 열리는 반. 이 가운데 어린이·청소년 반은 {kids ?? '–'}개예요.</p>
-              <div className="rows" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ width: `${[92, 78, 86, 64, 90, 72, 82][i]}%` }} />)}</div>
-            </div>
-            <div className="fact">
-              <p className="big num">{gap}<span>분</span></p>
-              <p className="cap">6교시와 7교시, 하교 시간은 이만큼 차이 나요. 요일마다 달라지는 하교 시간에 맞춰 선택하세요.</p>
-              <div className="wk num" aria-hidden="true">
-                {EXP.map((p, i) => (
-                  <div key={i} className={p === Math.max(...EXP) ? 'late' : ''}><span>{WD[i]}</span><i /><b>{p}교시</b></div>
+          <ul className="tgrid">
+            {tools.map((t) => (
+              <li key={t.href}>
+                <a className="tcard" href={t.href}>
+                  <span className="tic">{t.ic}</span>
+                  <span className="twho">{t.who}</span>
+                  <b className="tname">{t.name}</b>
+                  <span className="twhat">{t.what}</span>
+                  <span className="tstat num">{t.stat ?? ' '}</span>
+                  <span className="tgo">{t.go}<IArrow /></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="now">
+        <div className="wrap">
+          <h2>지금 올림픽공원</h2>
+          <div className="ncols">
+            <div className="nbox">
+              <div className="nhead"><b>다가오는 KSPO DOME 공연</b><a href="./exit/">퇴장 시간 보기<IChev /></a></div>
+              <ul>
+                {runs.slice(0, 4).map((e) => (
+                  <li key={e.d + e.s}><a href="./exit/"><span className="nd num">{shortDay(e.d)}<small>{e.to !== e.d ? `~${Number(e.to.slice(8, 10))}일` : e.s}</small></span><span className="nt">{e.t}</span></a></li>
                 ))}
-              </div>
+                {r && shows.length === 0 && <li className="empty">잡힌 저녁 공연이 없어요</li>}
+              </ul>
+            </div>
+            <div className="nbox">
+              <div className="nhead"><b>최근 들어온 분실물</b><a href="./lost/">전체 보기<IChev /></a></div>
+              <ul>
+                {recentLost.map((x) => (
+                  <li key={x.id}><a href={`./lost/#${encodeURIComponent(`i=${x.id}`)}`}><span className="nd num">{shortDay(x.d)}</span><span className="nt">{x.item}<small>{x.place}</small></span>{lostSt(x) && <em className={`nst${x.back || x.police ? ' off' : ''}`}>{lostSt(x)}</em>}</a></li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="sec how band" id="how">
+      <section className="shots">
         <div className="wrap">
-          <h2>세 번이면 끝나요</h2>
-          <ol className="steps">
-            <li>
-              <div className="shot" aria-hidden="true"><div className="mini-in"><ISearch /><span>OO중학교</span><em /></div></div>
-              <p className="n num">1</p><h3>학교 이름을 넣어요</h3>
-              <p>전국 초·중·고등학교를 교육부 NEIS에서 찾아요.</p>
-            </li>
-            <li>
-              <div className="shot" aria-hidden="true"><div className="mini-seg"><span>1학년</span><span className="on">2학년</span><span>3학년</span></div></div>
-              <p className="n num">2</p><h3>학년을 골라요</h3>
-              <p>요일마다 다른 하교 시간에 맞춰 드려요.</p>
-            </li>
-            <li>
-              <div className="shot" aria-hidden="true"><div className="mini-res"><p><i className="stt ok">여유</i>18:00 검도</p><p><i className="stt tight">빠듯</i>17:00 배드민턴</p><p className="off"><i className="stt no">못 감</i>16:00 스피드</p></div></div>
-              <p className="n num">3</p><h3>다닐 수 있는 반이 나와요</h3>
-              <p>하교 뒤 시간이 얼마나 남는지 반마다 보여 주고, 체험학습·축제와 겹치는 날도 알려 드려요.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section className="sec sample" id="sample">
-        <div className="wrap">
-          <div className="txt">
-            <h2>결과는 이렇게 나와요</h2>
-            <p className="desc">{mon}에 개설된 청소년 반 가운데 평일 수업 끝나고 다닐 수 있는 반만 따로 모아 보여 드려요.</p>
-            <ul className="points">
-              <li><IClock /><span><b>하교 뒤 남는 시간</b>반마다 여유가 얼마나 있는지 바로 보여 드려요.</span></li>
-              <li><ICal /><span><b>학교 행사와 겹치는 날</b>체험학습·축제와 겹치는 날도 미리 알려 드려요.</span></li>
-            </ul>
-            <a className="bt pri" href="./school/">우리 학교로 확인하기<IArrow /></a>
-          </div>
-          {ex && (() => {
-            const { n, pool, tight, ok } = ex, pc = (k: number) => `${pool ? (k / pool) * 100 : 0}%`;
-            const card = (x: NonNullable<typeof tight>, st: 'ok' | 'tight') => (
-              <div className="card">
-                <p className="t num">{x.t0}<small>~{x.t1}</small></p>
-                <div><b>{short(x.name)}</b><span>{ctrName} · {days(x)} · {man(x.fees[0])}원</span><p className="w"><i className={`stt ${st}`}>{st === 'ok' ? '여유' : '빠듯'}</i>{WD[x.wd]} {hm(ex.ends[x.wd] ?? 0)} 하교 → {dur(x.slack)} 뒤 시작</p>
-                  {st === 'tight' && ex.fest && <p className="hit"><strong>{mon} 수업 {ex.times}회 중 학교 종일 행사와 겹칠 수 있는 날 1회</strong><em>{ex.fest} 축제</em></p>}
-                  {st === 'tight' && ex.exam.length > 0 && <p className="early">시험 날({ex.exam.join(' · ')})은 학교가 일찍 끝나요</p>}</div>
-              </div>
-            );
-            return (
-              <div className="frame" aria-hidden="true">
-                <p className="k">{mon} 청소년 반 {pool}개 가운데</p>
-                <p className="h">평일 하교 뒤 다닐 수 있는 반 <strong className="num">{n.ok + n.tight}</strong>개</p>
-                <div className="bar"><i className="ok" style={{ width: pc(n.ok) }} /><i className="tight" style={{ width: pc(n.tight) }} /><i className="no" style={{ width: pc(n.no) }} /><i className="we" style={{ width: pc(n.wk) }} /></div>
-                <ul className="leg num"><li className="ok"><i />여유 <b>{n.ok}</b></li><li className="tight"><i />빠듯 <b>{n.tight}</b></li><li className="no"><i />못 감 <b>{n.no}</b></li><li className="we"><i />주말 반 <b>{n.wk}</b></li></ul>
-                {ok && card(ok, 'ok')}
-                {tight && card(tight, 'tight')}
-              </div>
-            );
-          })()}
-        </div>
-      </section>
-
-      <section className="sec trust band" id="trust">
-        <div className="wrap">
-          <h2>공식 자료로 찾고,<br />신청은 공식 창구에서</h2>
-          <div className="srcs">
-            <article>
-              <h3><ISchool />교육부 NEIS</h3>
-              <p>학교기본정보 · 시간표 · 학사일정</p>
-              <p className="when">찾을 때마다 바로 불러와요</p>
-            </article>
-            <article>
-              <h3><IData />공식 강좌 정보</h3>
-              <p>한국체육산업개발이 공개한 올림픽수영장 · 일산 · 분당 스포츠센터 강좌</p>
-              <p className="when">매일 아침 새로 받아요</p>
-            </article>
-            <article>
-              <h3><IArrow />수강 신청 바로가기</h3>
-              <p>마음에 드는 반을 고르면 한국체육산업개발 스포츠센터 수강신청 페이지로 바로 이어져요.</p>
-              <p className="when"><a href="https://www.ksponco.or.kr/spm/lesson/index.do" target="_blank" rel="noopener">공식 수강신청 열기</a></p>
-            </article>
+          <h2>이렇게 찾아 드려요</h2>
+          <div className="srow">
+            {[
+              ['./school/', 'img/shot-school.webp', '운동반 찾기', '하교 시각에 맞춰 다닐 수 있는 반만'],
+              ['./class/', 'img/shot-class.webp', '강좌 고르기', '요일·시간·수강료로 한 번에'],
+              ['./exit/', 'img/shot-exit.webp', '퇴장 길잡이', '출구에서 기다리는 시간까지'],
+              ['./lost/', 'img/shot-lost.webp', '분실물 찾기', '종류·장소로 바로'],
+            ].map(([href, src, name, cap]) => (
+              <a key={href} className="shot" href={href}>
+                <span className="phone"><img src={src} alt={`${name} 화면`} loading="lazy" width="390" height="560" /></span>
+                <b>{name}</b><span>{cap}</span>
+              </a>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="sec faq">
-        <div className="wrap narrow">
-          <h2>자주 묻는 것</h2>
-          <details><summary>수강료는 얼마예요?<IChev /></summary><p>{fee ? <>{mon} 어린이·청소년 반은 한 달 {man(fee[0])}~{man(fee[1])}원이에요. </> : null}결과 화면에서 반마다 수강료를 바로 볼 수 있어요.</p></details>
-          <details><summary>우리 아이 나이에 맞는 반만 나오나요?<IChev /></summary><p>네. 학년을 고르면 반 이름에 적힌 나이(예: 17년~08년생)와 맞지 않는 반은 빼고 보여 드려요.</p></details>
-          <details><summary>신청은 어떻게 해요?<IChev /></summary><p>결과에서 반을 누르면 &lsquo;이 반 신청하기&rsquo; 버튼이 나와요. 한국체육산업개발 스포츠센터 공식 수강신청으로 바로 이어져요.</p></details>
-          <details><summary>학원 들렀다 가는 날도 있어요.<IChev /></summary><p>결과 화면에서 이동·준비 시간을 30분부터 1시간 30분까지 바꿀 수 있어요. 바꾸는 즉시 다닐 수 있는 반이 다시 나와요.</p></details>
-          <details><summary>어느 스포츠센터 반이 나오나요?<IChev /></summary><p>올림픽수영장(서울 송파), 일산올림픽스포츠센터(고양), 분당올림픽스포츠센터(성남) 세 곳이에요. 학교 주소에 맞춰 가까운 센터 반을 보여 드리고, 다른 센터로 바꿀 수 있어요.</p></details>
-          <details><summary>회원가입을 해야 하나요?<IChev /></summary><p>아니요. 가입·로그인 없이 학교 이름만 넣으면 바로 볼 수 있어요.</p></details>
+      <section className="trust">
+        <div className="wrap">
+          <p>교육부 NEIS, 한국체육산업개발, 서울교통공사가 공개한 공식 자료로 찾아 드려요.</p>
         </div>
       </section>
 
-      <section className="last">
-        <div className="wrap narrow">
-          <h2>우리 아이 학교로<br />바로 확인해 보세요</h2>
-          <Ask id="q2" />
-          <a className="alt" href="#sample">예시 결과 먼저 볼게요<IArrow /></a>
-        </div>
-      </section>
-
-      <Footer built={c?.built} />
+      <Footer />
     </div>
   );
 }
