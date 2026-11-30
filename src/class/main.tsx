@@ -261,7 +261,7 @@ function EventSheet({ d, onClose }: { d: Data; onClose: () => void }) {
 const Q0 = readQuery();
 /** 학교 맞춤 결과에서 강좌를 눌러 왔으면 상세의 뒤로가기는 그 결과 화면으로. (주소의 from 은 첫 동기화 때 지워지므로 처음에 읽어 둔다) */
 const FROM_SCHOOL = Q0.get('from') === 'school';
-const toSchool = () => { if (document.referrer && new URL(document.referrer).pathname.endsWith('/school/')) history.back(); else { try { sessionStorage.setItem('schoolBack', '1'); } catch { /* 없음 */ } location.href = '../school/'; } };
+const toSchool = () => { const home = location.pathname.replace(/class\/?$/, ''); const from = document.referrer ? new URL(document.referrer).pathname : ''; if (from === home || from === home + 'school/') history.back(); else { try { sessionStorage.setItem('schoolBack', '1'); } catch { /* 없음 */ } location.href = '../'; } };
 const pickOpt = (opts: Opt[], v: string | null) => (v && opts.some((o) => o.v === v) ? v : '');
 
 function App() {

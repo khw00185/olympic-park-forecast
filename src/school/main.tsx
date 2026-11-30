@@ -10,6 +10,8 @@ import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course, type
 
 /** 강좌 상세로 갔다가 돌아왔을 때 보던 그대로(조건·펼침·스크롤) 보여 주려고 이 탭에만 잠깐 남긴다. */
 type View = { sc: School; grade: number; margin: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
+/** 첫 화면(/)과 /school/ 둘 다 이 화면. 다른 화면·자료로 가는 경로의 기준. */
+const BASE = /\/school\/?$/.test(location.pathname) ? '../' : './';
 const V0: View | null = (() => { try { return JSON.parse(sessionStorage.getItem('schoolView') || 'null'); } catch { return null; } })();
 /** 뒤로가기로 돌아왔거나, 상세의 '학교 맞춤 결과로' 버튼으로 왔을 때만 되살린다. */
 const BACK = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward' || (() => { try { const b = sessionStorage.getItem('schoolBack') === '1'; sessionStorage.removeItem('schoolBack'); return b; } catch { return false; } })();
@@ -84,7 +86,7 @@ const EXAMPLES = [
 const STL: Record<St, string> = { ok: '여유', tight: '빠듯', no: '못 감' };
 
 function App() {
-  const { data: d } = useJson<Data>('../data/courses.json');
+  const { data: d } = useJson<Data>(`${BASE}data/courses.json`);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<{ total: number; rows: School[] } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -256,7 +258,7 @@ function App() {
 
   return (
     <div className="sch">
-      <Header home="../" here="school" />
+      <Header home={BASE} />
 
       {!sc && !found && (
         <Landing c={d as unknown as Parameters<typeof Landing>[0]['c']} busy={busy} onSearch={(n) => { setQ(n); search(n); }} below={<>
@@ -395,7 +397,7 @@ function App() {
                     <div className="clist">
                       {shown.map((c, idx) => (<Fragment key={c.c + c.no}>
                         {(idx === 0 ? c.g > 0 : shown[idx - 1].g !== c.g) && GRP[c.g] && <h3 className="grp">{GRP[c.g][0]} <span>{GRP[c.g][1]}</span></h3>}
-                        <a className={`ccard ${c.st}`} href={`../class/?c=${c.c}&from=school#${encodeURIComponent(`c=${c.c}-${c.no}`)}`} onClick={remember}>
+                        <a className={`ccard ${c.st}`} href={`${BASE}class/?c=${c.c}&from=school#${encodeURIComponent(`c=${c.c}-${c.no}`)}`} onClick={remember}>
                           <div className="ct num">{c.t0}<small>~{c.t1}</small></div>
                           <div className="cb">
                             <b>{c.name}</b>
@@ -434,7 +436,7 @@ function App() {
                     <li><ISchool /><span><b>교육부 학교 시간표·학사일정</b>NEIS에서 이 학교의 이번 주 시간표와 {mon} 학사일정을 바로 불러와요.</span></li>
                     <li><IData /><span><b>한국체육산업개발 공식 강좌 정보</b>올림픽수영장·일산·분당 스포츠센터의 {mon} 강좌를 매일 아침 새로 받아요.</span></li>
                   </ul>
-                  <a className="bt line" href="../class/">조건으로 전체 강좌 고르기<IArrow /></a>
+                  <a className="bt line" href={`${BASE}class/`}>조건으로 전체 강좌 고르기<IArrow /></a>
                 </section>
               </>
             )}
@@ -442,7 +444,7 @@ function App() {
         </main>
       )}
 
-      <Footer base="../" built={d?.built} />
+      <Footer base={BASE} built={d?.built} />
 
       {sheet === 'margin' && <Picker title="학교에서 센터까지" opts={MARGIN} value={margin} onPick={setMargin} onClose={() => setSheet('')} />}
       {sheet === 'center' && <Picker title="어느 센터" opts={centerOpts} value={ctr} onPick={setCenter} onClose={() => setSheet('')} />}
