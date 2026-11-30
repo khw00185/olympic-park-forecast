@@ -1,4 +1,4 @@
-"""올림픽공원 공연·행사 월별 공개 목록(ksponco.or.kr 홈페이지, 로그인·키 없음)을 이번 달·다음 달(한국 시간) 받아
+"""올림픽공원 공연·행사 월별 공개 목록(ksponco.or.kr 홈페이지, 로그인·키 없음)을 이번 달부터 8달 뒤까지(한국 시간) 받아
 data/hub/events/YYYYMM.json 을 교체한다. 실패하거나 0건이면 이전 파일 유지(종료코드 0). 요청 간 3~5초."""
 import json, time, random, pathlib, datetime as dt, urllib.request
 
@@ -8,8 +8,10 @@ URL = 'https://www.ksponco.or.kr/olympicpark/eventInfo/eventInfoListAjax.es'
 
 def months():
     t = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date().replace(day=1)
-    n = (t + dt.timedelta(days=32)).replace(day=1)
-    return [t.strftime('%Y%m'), n.strftime('%Y%m')]
+    out = []
+    for _ in range(9):  # 이번 달부터 8달 뒤까지(대관 날짜 고르기에서 앞으로 잡힌 공연을 봄)
+        out.append(t.strftime('%Y%m')); t = (t + dt.timedelta(days=32)).replace(day=1)
+    return out
 
 
 def main():

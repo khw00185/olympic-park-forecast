@@ -26,8 +26,24 @@ jobs:
         env:
           CULTURE_SERVICE_KEY: ${{ secrets.CULTURE_SERVICE_KEY }}
         run: python -I pipeline/hub/fetch_lost.py
+      - name: 주변 큰 공연장 공연 받기(KOPIS, 키가 있을 때만)
+        env:
+          KOPIS_KEY: ${{ secrets.KOPIS_KEY }}
+        run: python -I pipeline/hub/fetch_kopis.py
+      - name: 한 달에 한 번(1일·수동 실행) 받는 것 - 입출차·월별주차 파일, 과거 강수, 막차 시각
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
+        run: |
+          if [ "$(date -u +%d)" = "01" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -I pipeline/hub/fetch_courses.py --park
+            python -I pipeline/hub/fetch_rain.py
+            python -I pipeline/hub/fetch_lasttrain.py
+          fi
       - name: 화면 자료 만들기
         run: |
+          python -I pipeline/hub/build_exit.py
+          python -I pipeline/hub/build_rent.py
           if [ -f data/hub/raw/15101610.csv ]; then python -I pipeline/hub/build_courses.py; else echo "강좌 원본 없음: 이전 courses.json 유지"; fi
           python -I pipeline/hub/build_lost.py
       - name: Secret scan
@@ -37,7 +53,8 @@ jobs:
         run: |
           git config user.name "olympicpark-bot"
           git config user.email "noreply@example.com"
-          git add public/data data/hub/events data/hub/lost_posts
+          git add public/data data/hub/events data/hub/lost_posts data/hub/static
+          [ -f data/hub/kopis.json ] && git add data/hub/kopis.json
           if git diff --cached --quiet; then echo "변경 없음"; echo "changed=0" >> "$GITHUB_OUTPUT"; else
             git commit -m "data $(date -u +%F)"; git push; echo "changed=1" >> "$GITHUB_OUTPUT"; fi
   # Actions 가 만든 푸시는 pages 워크플로를 깨우지 않으므로 여기서 직접 부른다(Cloudflare Pages 배포).

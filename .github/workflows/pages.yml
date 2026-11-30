@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['public/**', 'src/**', 'index.html', 'class/**', 'lost/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'site.config.json', '.github/workflows/pages.yml']
+    paths: ['public/**', 'src/**', 'index.html', 'class/**', 'lost/**', 'exit/**', 'rent/**', 'school/**', 'functions/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'site.config.json', '.github/workflows/pages.yml']
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -28,6 +28,15 @@ jobs:
         run: python3 -I scripts/check_secrets.py dist
       - name: Create Pages project if missing (무료 플랜, 이미 있으면 통과)
         run: npx --yes wrangler@4 pages project create olympic-park-forecast --production-branch main || echo "이미 있음"
+      - name: 실시간 지하철·따릉이용 키를 Pages 비밀값으로(저장소 Secrets 에 있을 때만, 브라우저에는 안 나감)
+        env:
+          SEOUL_KEY: ${{ secrets.SEOUL_KEY }}
+          SEOUL_SUBWAY_KEY: ${{ secrets.SEOUL_SUBWAY_KEY }}
+        run: |
+          for k in SEOUL_KEY SEOUL_SUBWAY_KEY; do
+            v="${!k}"
+            if [ -n "$v" ]; then printf '%s' "$v" | npx --yes wrangler@4 pages secret put "$k" --project-name olympic-park-forecast || echo "$k 넣기 실패"; fi
+          done
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

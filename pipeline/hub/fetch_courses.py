@@ -55,7 +55,9 @@ def fetch(i):
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     RAW.mkdir(parents=True, exist_ok=True)
-    for k, i in enumerate(IDS):
+    # --park: 입출차(15138735, 2024-07 고정 파일)·월별 주차(15131671, 연 1회 갱신)만 받는다(한 달에 한 번이면 충분)
+    ids = ['15138735', '15131671'] if '--park' in sys.argv else IDS
+    for k, i in enumerate(ids):
         if k:
             nap()
         try:

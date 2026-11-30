@@ -12,6 +12,8 @@
 .tnum { margin-top: 18px; font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--ink); }
 .tnum small { font-size: 17px; font-weight: 600; color: var(--ink2); margin-left: 4px; letter-spacing: -0.01em; }
 .tile:first-child .tnum { color: var(--accent); }
+.tnum small { display: inline-block; }
+.tnum { font-size: 46px; }
 .tfoot { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink3); }
 .tfoot > span:first-child { flex: 1; }
 .tfoot svg { color: var(--ink3); flex: none; }

@@ -1,0 +1,40 @@
+name: parking-all
+# 손으로 한 번 돌린다: 공사 2025 입출차 전체구역(15159093, 약 241만 줄)을 문화데이터광장 키로 전부 받아
+# 퇴장 길잡이 실측(public/data/exit.json)을 2024-07 한 달에서 2025년 전체로 넓힌다. 원본은 저장소에 올리지 않는다.
+# 필요한 Secrets: CULTURE_SERVICE_KEY. 1000줄씩 약 2,400번, 1~2시간.
+on:
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: 받을 최대 쪽 수(1000줄/쪽). 시험은 30
+        default: '4000'
+permissions:
+  contents: write
+concurrency: parking-all
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: python -I pipeline/hub/fetch_courses.py --park
+      - name: 2025 입출차 전체 받기
+        env:
+          CULTURE_SERVICE_KEY: ${{ secrets.CULTURE_SERVICE_KEY }}
+        run: python -I pipeline/hub/fetch_parking_all.py "${{ inputs.max_pages }}"
+      - run: |
+          python -I pipeline/hub/build_exit.py
+          python -I pipeline/hub/build_rent.py
+          python -I scripts/check_secrets.py
+      - name: Commit
+        run: |
+          git config user.name "olympicpark-bot"
+          git config user.email "noreply@example.com"
+          git add public/data
+          if git diff --cached --quiet; then echo "변경 없음"; else git commit -m "exit data $(date -u +%F)"; git pull --rebase; git push; fi
+  deploy:
+    needs: build
+    uses: ./.github/workflows/pages.yml
+    secrets: inherit
