@@ -199,7 +199,7 @@ function App() {
     if (!sc) return;
     let dead = false; setRoute(undefined);
     const q = new URLSearchParams({ code: sc.SD_SCHUL_CODE, addr: sc.ORG_RDNMA || '', name: sc.SCHUL_NM });
-    fetch(`${BASE}api/route?${q}&v=3`).then((r) => (r.ok ? r.json() : null)).then((j: Route | null) => { if (!dead) setRoute(j && j.ok ? j : null); }).catch(() => { if (!dead) setRoute(null); });
+    fetch(`${BASE}api/route?${q}&v=4`).then((r) => (r.ok ? r.json() : null)).then((j: Route | null) => { if (!dead) setRoute(j && j.ok ? j : null); }).catch(() => { if (!dead) setRoute(null); });
     return () => { dead = true; };
   }, [sc]);
 
@@ -255,7 +255,8 @@ function App() {
       const mg = mgOf(c.c);
       const j = judge(c, ends, mg);
       // 이동만 1시간 30분이 넘는 센터는 평일엔 못 가는 반으로
-      const far = route && md0 ? (route.centers[c.c]?.[md0] ?? 0) > 90 : false;
+      const tm = route && md0 ? route.centers[c.c]?.[md0] : undefined; // null = 그 수단 경로 없음(너무 멂)
+      const far = route && md0 ? tm == null || tm > 90 : false;
       const { slack, wd, fr } = j;
       const st: St = far && j.wd >= 0 ? 'no' : j.st;
       const g = far && j.wd >= 0 ? 3 : j.g;
@@ -468,7 +469,7 @@ function App() {
                             <span className="why">
                               <i className={`stt ${c.st}`}>{STL[c.st]}</i>
                               {c.wd < 0 ? '주말 반'
-                                : c.far && md0 ? `${md0 === 'transit' ? '대중교통으로' : md0 === 'walk' ? '걸어서' : '차로'} ${dur(route!.centers[c.c]![md0]!)} 걸려요`
+                                : c.far && md0 ? (route!.centers[c.c]?.[md0] == null ? (md0 === 'walk' ? '걸어서 가기엔 너무 멀어요' : md0 === 'transit' ? '대중교통 경로가 없어요' : '차로 가는 경로가 없어요') : `${md0 === 'transit' ? '대중교통으로' : md0 === 'walk' ? '걸어서' : '차로'} ${dur(route!.centers[c.c]![md0]!)} 걸려요`)
                                 : c.fr ? (c.fr.days.length
                                   ? `${c.fr.all ? '' : `${c.fr.days.map((i) => WD[i]).join('·')}만 · `}${WD[c.wd]} ${hm(Math.max(toMin(c.t0), ends[c.wd]! + c.mg))} 도착 → ${c.t1}까지 ${dur(c.fr.min)}`
                                   : `도착하면 ${c.t1} 마감까지 30분이 안 남아요`)

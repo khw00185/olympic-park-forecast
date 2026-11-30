@@ -70,7 +70,7 @@ export async function onRequestGet({ request, env }) {
   if (!addr && !name) return new Response(JSON.stringify({ ok: false, why: 'noaddr' }), { headers: HEAD });
   const key = env.KAKAO_REST_KEY;
   const kv = env.ROUTES; // Workers KV(있으면): 학교별 결과를 오래 보관
-  const kk = `r3:${key ? 'k' : 'o'}:${code || addr}`;
+  const kk = `r4:${key ? 'k' : 'o'}:${code || addr}`;
   errs.length = 0;
   if (kv) {
     const hit = await kv.get(kk);
