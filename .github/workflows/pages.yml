@@ -38,6 +38,25 @@ jobs:
             v="${!k}"
             if [ -n "$v" ]; then printf '%s' "$v" | npx --yes wrangler@4 pages secret put "$k" --project-name olympic-park-forecast || echo "$k 넣기 실패"; fi
           done
+      - name: 길찾기 결과 보관용 KV(ROUTES) 연결(토큰에 KV 권한이 없으면 건너뜀, 사이트는 그대로 동작)
+        run: |
+          set +e
+          find_id() { npx --yes wrangler@4 kv namespace list 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>x.title==="olympic-routes");process.stdout.write(n?n.id:"")}catch(e){}})'; }
+          id=$(find_id)
+          if [ -z "$id" ]; then npx --yes wrangler@4 kv namespace create olympic-routes >/dev/null 2>&1; id=$(find_id); fi
+          if [ -n "$id" ]; then
+            printf 'name = "olympic-park-forecast"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-11-01"
+
+[[kv_namespaces]]
+binding = "ROUTES"
+id = "%s"
+' "$id" > wrangler.toml
+            echo "KV 연결됨"
+          else
+            echo "KV 없음(토큰 권한 확인 필요) — 보관 없이 배포"
+          fi
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

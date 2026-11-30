@@ -121,7 +121,7 @@ function App() {
   const [lateDays, setLateDays] = useState<string[]>([]); // 그 달 평소보다 늦게 끝나는 날(YYYYMMDD)
   const [sched, setSched] = useState<Sched[] | null>(null);
   const v0 = b0;
-  const [margin, setMargin] = useState(v0?.margin ?? '45'); // 이동 시간을 못 받았을 때만 쓰는 선택
+  const [margin, setMargin] = useState(v0?.margin ?? '30'); // 이동 시간을 못 받았을 때만 쓰는 선택
   const [mode, setMode] = useState<Mode | ''>(v0?.mode ?? '');
   const [prep, setPrep] = useState(v0?.prep ?? '10');
   const [route, setRoute] = useState<Route | null | undefined>(undefined); // undefined = 불러오는 중, null = 못 받음
@@ -239,7 +239,7 @@ function App() {
     : route.modes.includes('transit') ? 'transit'
     : route.modes.includes('car') ? 'car' : route.modes[0];
   const result = useMemo(() => {
-    if (!d || !ends || !sc || route === undefined) return null;
+    if (!d || !ends || !sc) return null; // 이동 시간은 도착하는 대로 다시 계산(그동안은 기본 이동 시간)
     const mgOf = (cid: string) => {
       const t = route && md0 ? route.centers[cid]?.[md0] : null;
       return t != null ? t + Number(prep) : Number(margin);
@@ -446,7 +446,9 @@ function App() {
                       <p className="mtimes num">{Object.keys(route.centers).filter((id) => route.centers[id]?.[md0] != null).map((id) => `${cname(id)} ${dur(route.centers[id][md0]!)}`).join(' · ')}</p>
                     )}
                     <div className="chips opts">
-                      {route && md0 ? (
+                      {route === undefined ? (
+                        <span className="chip loading">이동 시간 찾는 중</span>
+                      ) : route && md0 ? (
                         <button className="chip set" onClick={() => setSheet('prep')}>출발 준비 {PREP.find((m) => m.v === prep)!.label}<Caret /></button>
                       ) : (
                         <button className="chip set" onClick={() => setSheet('margin')}>학교에서 센터까지 {MARGIN.find((m) => m.v === margin)!.label}<Caret /></button>
