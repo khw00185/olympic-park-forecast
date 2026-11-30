@@ -9,7 +9,12 @@ import { Footer, Header, IArrow, ICheck, IChev, IData, ISchool, ISearch } from '
 import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course, type St } from '../shared/judge';
 
 /** 강좌 상세로 갔다가 돌아왔을 때 보던 그대로(조건·펼침·스크롤) 보여 주려고 이 탭에만 잠깐 남긴다. */
-type View = { sc: School; grade: number; margin: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
+type View = { sc: School; grade: number; margin: string; mode?: Mode; prep?: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
+/** 학교 → 센터 이동 시간(분), /api/route */
+type Mode = 'transit' | 'walk' | 'car';
+type Route = { ok: boolean; src: string; modes: Mode[]; centers: Record<string, Partial<Record<Mode, number | null>>> };
+const MODE_L: Record<Mode, string> = { transit: '대중교통', walk: '도보', car: '자동차' };
+const PREP: Opt[] = [{ v: '0', label: '바로 출발' }, { v: '10', label: '10분' }, { v: '20', label: '20분' }];
 /** 첫 화면(/)과 /school/ 둘 다 이 화면. 다른 화면·자료로 가는 경로의 기준. */
 const BASE = /\/school\/?$/.test(location.pathname) ? '../' : './';
 const V0: View | null = (() => { try { return JSON.parse(sessionStorage.getItem('schoolView') || 'null'); } catch { return null; } })();
@@ -102,7 +107,10 @@ function App() {
   const [lateDays, setLateDays] = useState<string[]>([]); // 그 달 평소보다 늦게 끝나는 날(YYYYMMDD)
   const [sched, setSched] = useState<Sched[] | null>(null);
   const v0 = b0;
-  const [margin, setMargin] = useState(v0?.margin ?? '45');
+  const [margin, setMargin] = useState(v0?.margin ?? '45'); // 이동 시간을 못 받았을 때만 쓰는 선택
+  const [mode, setMode] = useState<Mode | ''>(v0?.mode ?? '');
+  const [prep, setPrep] = useState(v0?.prep ?? '10');
+  const [route, setRoute] = useState<Route | null | undefined>(undefined); // undefined = 불러오는 중, null = 못 받음
   const [center, setCenter] = useState<string | null>(v0 ? v0.center : null); // null = 학교 주소로 자동
   const [mixed, setMixed] = useState(v0?.mixed ?? false);
   const [showNo, setShowNo] = useState(v0?.showNo ?? false);
@@ -172,6 +180,15 @@ function App() {
     })();
   }, [sc, grade, d?.month]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 학교 → 세 센터 이동 시간(도보·대중교통·자동차). 서버가 키를 들고 부르고 학교별로 캐시한다.
+  useEffect(() => {
+    if (!sc) return;
+    let dead = false; setRoute(undefined);
+    const q = new URLSearchParams({ code: sc.SD_SCHUL_CODE, addr: sc.ORG_RDNMA || '', name: sc.SCHUL_NM });
+    fetch(`${BASE}api/route?${q}`).then((r) => (r.ok ? r.json() : null)).then((j: Route | null) => { if (!dead) setRoute(j && j.ok ? j : null); }).catch(() => { if (!dead) setRoute(null); });
+    return () => { dead = true; };
+  }, [sc]);
+
   // 학사일정: 강좌가 열리는 달. 한 주씩 나눠 부른다(5줄 제한, 넘치면 반으로 쪼갬).
   useEffect(() => {
     if (!sc || !d) return;
@@ -202,9 +219,17 @@ function App() {
   const own = evs.filter((e) => e.k !== 'holiday');
   const hol = evs.filter((e) => e.k === 'holiday');
 
+  // 이동 수단: 고른 것 → 대중교통 → (가까우면 도보) → 자동차
+  const md0: Mode | '' = !route ? '' : mode && route.modes.includes(mode) ? mode
+    : route.modes.includes('transit') ? 'transit'
+    : route.modes.includes('walk') && Math.min(...Object.values(route.centers).map((c) => c.walk ?? 999)) <= 30 ? 'walk'
+    : route.modes.includes('car') ? 'car' : route.modes[0];
   const result = useMemo(() => {
-    if (!d || !ends || !sc) return null;
-    const mg = Number(margin);
+    if (!d || !ends || !sc || route === undefined) return null;
+    const mgOf = (cid: string) => {
+      const t = route && md0 ? route.centers[cid]?.[md0] : null;
+      return t != null ? t + Number(prep) : Number(margin);
+    };
     const y = Number(d.month.slice(0, 4)), m = Number(d.month.slice(5, 7)), lastDay = new Date(y, m, 0).getDate();
     const cnt = [0, 0, 0, 0, 0, 0, 0];
     for (let i = 1; i <= lastDay; i++) cnt[(new Date(y, m - 1, i).getDay() + 6) % 7]++;
@@ -213,19 +238,25 @@ function App() {
     const cand = d.classes.filter((c) => !c.hide && c.t0 && c.days && (tgs.includes(c.tg) || (mixed && c.tg === 'all')) && (!ctr || c.c === ctr));
     const pool = cand.filter((c) => ageOk(c, born, sc.SCHUL_KND_SC_NM));
     const out = pool.map((c) => {
-      const { st, slack, wd, fr, g } = judge(c, ends, mg);
+      const mg = mgOf(c.c);
+      const j = judge(c, ends, mg);
+      // 이동만 1시간 30분이 넘는 센터는 평일엔 못 가는 반으로
+      const far = route && md0 ? (route.centers[c.c]?.[md0] ?? 0) > 90 : false;
+      const { slack, wd, fr } = j;
+      const st: St = far && j.wd >= 0 ? 'no' : j.st;
+      const g = far && j.wd >= 0 ? 3 : j.g;
       const total = [...c.days].reduce((a, ch) => a + (cnt[WD.indexOf(ch)] ?? 0), 0);
       const on = (k: (typeof evs)[number]) => c.days.includes(WD[wdOf(k.AA_YMD)]);
       const hit = own.filter((e) => e.k === 'trip' && on(e)); // 빠질 수 있는 날: 종일·늦게 끝나는 행사만
       const early = own.filter((e) => (e.k === 'exam' || e.k === 'vac') && on(e)); // 일찍 끝나는 날: 갈 수 있음
       const hday = hol.filter(on);
       const lateOn = lateDays.filter((x) => c.days.includes(WD[wdOf(x)])); // 평소보다 늦게 끝나는 날
-      return { ...c, st, slack, wd, total, hit, early, hday, lateOn, fr, g };
+      return { ...c, st, slack, wd, total, hit, early, hday, lateOn, fr, g, mg, far };
     });
     const rank = { ok: 0, tight: 1, no: 2 };
     out.sort((a, b) => a.g - b.g || rank[a.st] - rank[b.st] || a.c.localeCompare(b.c) || a.t0.localeCompare(b.t0) || a.name.localeCompare(b.name));
     return { list: out, aged: cand.length - pool.length, n: { wk: out.filter((x) => x.g === 4).length, ok: out.filter((x) => x.st === 'ok' && x.g < 3).length, tight: out.filter((x) => x.st === 'tight' && x.g < 3).length, no: out.filter((x) => x.g === 3).length, free: out.filter((x) => x.g === 1).length, noage: out.filter((x) => x.g === 2).length } };
-  }, [d, ends, sc, grade, margin, ctr, mixed, evs, lateDays]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d, ends, sc, grade, margin, ctr, mixed, evs, lateDays, route, md0, prep]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mon = d ? `${Number(d.month.slice(5, 7))}월` : '';
   const cname = (id: string) => d?.centers.find((c) => c.id === id)?.short ?? id;
@@ -250,7 +281,7 @@ function App() {
   }, [result, sched]);
   const remember = () => {
     if (!sc) return;
-    const v: View = { sc, grade, margin, center, mixed, showNo, showWk, adj, y: window.scrollY };
+    const v: View = { sc, grade, margin, mode: mode || undefined, prep, center, mixed, showNo, showWk, adj, y: window.scrollY };
     try { sessionStorage.setItem('schoolView', JSON.stringify(v)); } catch { /* 저장 못 해도 이동은 그대로 */ }
   };
   const pct = (n: number) => (result && result.list.length ? `${(n / result.list.length) * 100}%` : '0%');
@@ -365,11 +396,6 @@ function App() {
                       <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
                     ))}
                   </div>
-                  <div className="adj">
-                    <button onClick={() => setAdj(adj - 10)} aria-label="10분 이르게">−10분</button>
-                    <span>{adj === 0 ? '우리 아이 하교 시각 맞추기' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
-                    <button onClick={() => setAdj(adj + 10)} aria-label="10분 늦게">+10분</button>
-                  </div>
                 </section>
 
                 {sched && (
@@ -389,11 +415,32 @@ function App() {
                 {result && (
                   <section className="blk list">
                     <h2>갈 수 있는 반</h2>
+                    {route && md0 && (
+                      <div className="modes" role="group" aria-label="이동 수단">
+                        {route.modes.map((m) => {
+                          const ts = (ctr ? [ctr] : Object.keys(route.centers)).map((id) => route.centers[id]?.[m]).filter((x): x is number => x != null);
+                          return (
+                            <button key={m} aria-pressed={m === md0} onClick={() => setMode(m)}>
+                              <b>{MODE_L[m]}</b>
+                              <small className="num">{ts.length ? (ctr ? dur(ts[0]) : `${dur(Math.min(...ts))}부터`) : '–'}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {route && md0 && !ctr && (
+                      <p className="mtimes num">{Object.keys(route.centers).filter((id) => route.centers[id]?.[md0] != null).map((id) => `${cname(id)} ${dur(route.centers[id][md0]!)}`).join(' · ')}</p>
+                    )}
                     <div className="chips opts">
-                      <button className="chip set" onClick={() => setSheet('margin')}>이동·준비 {MARGIN.find((m) => m.v === margin)!.label}<Caret /></button>
+                      {route && md0 ? (
+                        <button className="chip set" onClick={() => setSheet('prep')}>출발 준비 {PREP.find((m) => m.v === prep)!.label}<Caret /></button>
+                      ) : (
+                        <button className="chip set" onClick={() => setSheet('margin')}>학교에서 센터까지 {MARGIN.find((m) => m.v === margin)!.label}<Caret /></button>
+                      )}
                       <button className={`chip ${ctr ? 'set' : ''}`} onClick={() => setSheet('center')}>{ctr ? cname(ctr) : '세 센터 모두'}<Caret /></button>
                       <button className="chip" aria-pressed={mixed} onClick={() => setMixed(!mixed)}>성인과 함께 듣는 반도</button>
                     </div>
+                    {route?.src === 'osm' && <p className="mtimes">길찾기 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>}
                     <div className="clist">
                       {shown.map((c, idx) => (<Fragment key={c.c + c.no}>
                         {(idx === 0 ? c.g > 0 : shown[idx - 1].g !== c.g) && GRP[c.g] && <h3 className="grp">{GRP[c.g][0]} <span>{GRP[c.g][1]}</span></h3>}
@@ -405,10 +452,11 @@ function App() {
                             <span className="why">
                               <i className={`stt ${c.st}`}>{STL[c.st]}</i>
                               {c.wd < 0 ? '주말 반'
+                                : c.far && md0 ? `${md0 === 'transit' ? '대중교통으로' : md0 === 'walk' ? '걸어서' : '차로'} ${dur(route!.centers[c.c]![md0]!)} 걸려요`
                                 : c.fr ? (c.fr.days.length
-                                  ? `${c.fr.all ? '' : `${c.fr.days.map((i) => WD[i]).join('·')}만 · `}${WD[c.wd]} ${hm(Math.max(toMin(c.t0), ends[c.wd]! + Number(margin)))} 도착 → ${c.t1}까지 ${dur(c.fr.min)}`
+                                  ? `${c.fr.all ? '' : `${c.fr.days.map((i) => WD[i]).join('·')}만 · `}${WD[c.wd]} ${hm(Math.max(toMin(c.t0), ends[c.wd]! + c.mg))} 도착 → ${c.t1}까지 ${dur(c.fr.min)}`
                                   : `도착하면 ${c.t1} 마감까지 30분이 안 남아요`)
-                                : c.slack >= 0 ? `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${dur(c.slack)} 뒤 시작` : `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교, 수업이 ${dur(-c.slack)} 먼저 시작`}
+                                : c.slack >= c.mg ? `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${hm(ends[c.wd]! + c.mg)} 도착, ${dur(c.slack - c.mg) === '0분' ? '바로' : `${dur(c.slack - c.mg)} 뒤`} 시작` : `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${hm(ends[c.wd]! + c.mg)} 도착, 수업 시작 ${c.t0}`}
                             </span>
                             {c.hit.length > 0 && !c.fr && (
                               <span className="hits">
@@ -446,6 +494,7 @@ function App() {
 
       <Footer base={BASE} built={d?.built} />
 
+      {sheet === 'prep' && <Picker title="출발 전 준비 시간" opts={PREP} value={prep} onPick={setPrep} onClose={() => setSheet('')} />}
       {sheet === 'margin' && <Picker title="학교에서 센터까지" opts={MARGIN} value={margin} onPick={setMargin} onClose={() => setSheet('')} />}
       {sheet === 'center' && <Picker title="어느 센터" opts={centerOpts} value={ctr} onPick={setCenter} onClose={() => setSheet('')} />}
     </div>

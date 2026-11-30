@@ -164,8 +164,6 @@ function GroupCard({ cs, open, onToggle, onOpen }: { cs: Course[]; open: boolean
 /** 공사 수강신청에는 반마다 주소가 없다(로그인·센터 가입 뒤 한 화면에서 센터·종목을 골라 조회).
  *  그래서 수강신청 조회 화면으로 바로 보내고(로그인 안 했으면 공사 쪽이 첫 화면으로 돌려보냄), 그 센터의 종목 시간표·요금 페이지도 함께 연다. */
 const LESSON = 'https://www.ksponco.or.kr/spm/lesson/index.do';
-/** 받침 있으면 '을', 없으면 '를' */
-const eul = (w: string) => { const k = w.charCodeAt(w.length - 1) - 0xac00; return k >= 0 && k < 11172 && k % 28 ? '을' : '를'; };
 const SPORT_LIST: Record<string, string> = { pool: 'a50101000000', ilsan: 'a90101000000', bundang: 'b10101000000' };
 
 function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () => void; backLabel?: string }) {
@@ -224,7 +222,7 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
       <section className="sec dact">
         <a className="btn primary" href={LESSON} target="_blank" rel="noopener">이 반 신청하기 <IconOut /></a>
         <a className="btn ghost" href={c.intro || `https://www.ksponco.or.kr/sports/courses?mid=${SPORT_LIST[c.c]}`} target="_blank" rel="noopener">{center.short} {c.intro ? c.sport : '종목'} 시간표·요금 보기 <IconOut /></a>
-        <p className="fine">신청 화면에서 {c.intro ? `${center.name} · ${c.sport}${eul(c.sport)}` : `${center.name}${eul(center.name)}`} 고르면 이 반이 나와요.</p>
+        <p className="fine">신청 화면에서 {center.name} · 신규등록 · {c.sport} · {Number(c.t0.slice(0, 2))}시를 고르면 이 반이 나와요.</p>
       </section>
       </main>
       <Footer base="../" built={d.built} />
