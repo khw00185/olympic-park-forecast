@@ -191,7 +191,7 @@ function App() {
             <article>
               <h3><IArrow />수강 신청 바로가기</h3>
               <p>마음에 드는 반을 고르면 한국체육산업개발 스포츠센터 수강신청 페이지로 바로 이어져요.</p>
-              <p className="when"><a href="https://www.ksponco.or.kr/spm" target="_blank" rel="noopener">공식 수강신청 열기</a></p>
+              <p className="when"><a href="https://www.ksponco.or.kr/spm/lesson/index.do" target="_blank" rel="noopener">공식 수강신청 열기</a></p>
             </article>
           </div>
         </div>
@@ -202,7 +202,7 @@ function App() {
           <h2>자주 묻는 것</h2>
           <details><summary>수강료는 얼마예요?<IChev /></summary><p>{fee ? <>{mon} 어린이·청소년 반은 한 달 {man(fee[0])}~{man(fee[1])}원이에요. </> : null}결과 화면에서 반마다 수강료를 바로 볼 수 있어요.</p></details>
           <details><summary>우리 아이 나이에 맞는 반만 나오나요?<IChev /></summary><p>네. 학년을 고르면 반 이름에 적힌 나이(예: 17년~08년생)와 맞지 않는 반은 빼고 보여 드려요.</p></details>
-          <details><summary>신청은 어떻게 해요?<IChev /></summary><p>결과에서 반을 누르면 &lsquo;수강신청 하러 가기&rsquo; 버튼이 나와요. 한국체육산업개발 스포츠센터 공식 수강신청으로 바로 이어져요.</p></details>
+          <details><summary>신청은 어떻게 해요?<IChev /></summary><p>결과에서 반을 누르면 &lsquo;이 반 신청하기&rsquo; 버튼이 나와요. 한국체육산업개발 스포츠센터 공식 수강신청으로 바로 이어져요.</p></details>
           <details><summary>학원 들렀다 가는 날도 있어요.<IChev /></summary><p>결과 화면에서 이동·준비 시간을 30분부터 1시간 30분까지 바꿀 수 있어요. 바꾸는 즉시 다닐 수 있는 반이 다시 나와요.</p></details>
           <details><summary>어느 스포츠센터 반이 나오나요?<IChev /></summary><p>올림픽수영장(서울 송파), 일산올림픽스포츠센터(고양), 분당올림픽스포츠센터(성남) 세 곳이에요. 학교 주소에 맞춰 가까운 센터 반을 보여 드리고, 다른 센터로 바꿀 수 있어요.</p></details>
           <details><summary>회원가입을 해야 하나요?<IChev /></summary><p>아니요. 가입·로그인 없이 학교 이름만 넣으면 바로 볼 수 있어요.</p></details>

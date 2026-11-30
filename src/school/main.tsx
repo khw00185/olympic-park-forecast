@@ -95,7 +95,8 @@ function App() {
   const [mine, setMine] = useState(!!b0); // 사용자가 직접 고른 학교인가(예시 버튼은 아님)
   const [recent, setRecent] = useState<Recent[]>(readRecent);
   const [periods, setPeriods] = useState<(number | null)[] | null>(null);
-  const [week, setWeek] = useState('');
+  const [monthly, setMonthly] = useState(false); // 강좌 달 시간표로 정했나
+  const [lateDays, setLateDays] = useState<string[]>([]); // 그 달 평소보다 늦게 끝나는 날(YYYYMMDD)
   const [sched, setSched] = useState<Sched[] | null>(null);
   const v0 = b0;
   const [margin, setMargin] = useState(v0?.margin ?? '45');
@@ -137,29 +138,36 @@ function App() {
   }, [sc, d]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctr = center ?? autoCenter;
 
-  // 시간표: 이번 주(자료가 비면 한두 주 앞) 월~금, 1반 기준. 하루씩 불러 '전체 건수' = 그날 교시 수.
+  // 시간표: 강좌는 한 달 단위로 등록하므로 강좌가 열리는 달의 평일 전부를 하루씩 불러 '전체 건수' = 그날 교시 수(1반 기준).
+  // 요일마다 그 달 가장 흔한 교시 수(같으면 늦은 쪽)가 대표 → 시험·단축수업 주가 끌어내리지 않는다. 대표보다 많은 날은 '늦게 끝나는 날'.
+  // 그 달 자료가 아직 없는 요일만 최근 3주로 채운다.
   useEffect(() => {
-    if (!sc || !kind || !grade) return;
+    if (!sc || !kind || !grade || !d) return;
     const my = ++seq.current;
-    setPeriods(null); if (mine) setRecent(saveRecent(sc, grade));
+    setPeriods(null); setLateDays([]); if (mine) setRecent(saveRecent(sc, grade));
     (async () => {
-      const now = new Date(); const dow = (now.getDay() + 6) % 7;
-      const mon = new Date(now); mon.setDate(now.getDate() - dow);
       const base = { ATPT_OFCDC_SC_CODE: sc.ATPT_OFCDC_SC_CODE, SD_SCHUL_CODE: sc.SD_SCHUL_CODE, GRADE: String(grade), CLASS_NM: '1' };
-      const get = (off: number) => Promise.all([0, 1, 2, 3, 4].map(async (i) => {
-        const day = new Date(mon); day.setDate(mon.getDate() + i + off);
-        try { const r = await neis(kind.svc, { ...base, ALL_TI_YMD: ymd(day) }); return r.total ? Math.min(r.total, 7) : null; } catch { return null; }
+      const read = (days: Date[]) => Promise.all(days.map(async (day) => {
+        try { const r = await neis(kind.svc, { ...base, ALL_TI_YMD: ymd(day) }); return { day: ymd(day), wd: (day.getDay() + 6) % 7, p: r.total ? Math.min(r.total, 7) : 0 }; } catch { return { day: ymd(day), wd: (day.getDay() + 6) % 7, p: 0 }; }
       }));
-      const n = (p: (number | null)[]) => p.filter((x) => x).length;
-      let p = await get(0); let w = new Date(mon);
-      for (const off of [-7, -14]) {
-        if (n(p) >= 4) break;
-        const p2 = await get(off);
-        if (n(p2) > n(p)) { p = p2; w = new Date(mon); w.setDate(mon.getDate() + off); }
+      const y = Number(d.month.slice(0, 4)), m = Number(d.month.slice(5, 7)), last = new Date(y, m, 0).getDate();
+      const inMonth = Array.from({ length: last }, (_, i) => new Date(y, m - 1, i + 1)).filter((x) => x.getDay() % 6 !== 0);
+      const got = (await read(inMonth)).filter((x) => x.p > 0);
+      const mode = (ps: number[]) => { const c: Record<number, number> = {}; ps.forEach((x) => { c[x] = (c[x] || 0) + 1; }); return ps.length ? Number(Object.keys(c).sort((a, b) => c[+b] - c[+a] || +b - +a)[0]) : null; };
+      const rep: (number | null)[] = [0, 1, 2, 3, 4].map((wd) => mode(got.filter((x) => x.wd === wd).map((x) => x.p)));
+      const fromMonth = rep.filter((x) => x).length >= 4;
+      if (rep.some((x) => !x)) {
+        const now = new Date(), recent: Date[] = [];
+        for (let k = 1; k <= 21; k++) { const x = new Date(now); x.setDate(now.getDate() - k); if (x.getDay() % 6 !== 0) recent.push(x); }
+        const r2 = (await read(recent)).filter((x) => x.p > 0);
+        rep.forEach((v, wd) => { if (!v) rep[wd] = mode(r2.filter((x) => x.wd === wd).map((x) => x.p)); });
       }
-      if (my === seq.current) { setPeriods(p); setWeek(`${w.getMonth() + 1}.${w.getDate()}`); }
+      if (my === seq.current) {
+        setPeriods(rep); setMonthly(fromMonth);
+        setLateDays(got.filter((x) => rep[x.wd] && x.p > rep[x.wd]!).map((x) => x.day));
+      }
     })();
-  }, [sc, grade]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sc, grade, d?.month]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 학사일정: 강좌가 열리는 달. 한 주씩 나눠 부른다(5줄 제한, 넘치면 반으로 쪼갬).
   useEffect(() => {
@@ -208,12 +216,13 @@ function App() {
       const hit = own.filter((e) => e.k === 'trip' && on(e)); // 빠질 수 있는 날: 종일·늦게 끝나는 행사만
       const early = own.filter((e) => (e.k === 'exam' || e.k === 'vac') && on(e)); // 일찍 끝나는 날: 갈 수 있음
       const hday = hol.filter(on);
-      return { ...c, st, slack, wd, total, hit, early, hday, fr, g };
+      const lateOn = lateDays.filter((x) => c.days.includes(WD[wdOf(x)])); // 평소보다 늦게 끝나는 날
+      return { ...c, st, slack, wd, total, hit, early, hday, lateOn, fr, g };
     });
     const rank = { ok: 0, tight: 1, no: 2 };
     out.sort((a, b) => a.g - b.g || rank[a.st] - rank[b.st] || a.c.localeCompare(b.c) || a.t0.localeCompare(b.t0) || a.name.localeCompare(b.name));
     return { list: out, aged: cand.length - pool.length, n: { wk: out.filter((x) => x.g === 4).length, ok: out.filter((x) => x.st === 'ok' && x.g < 3).length, tight: out.filter((x) => x.st === 'tight' && x.g < 3).length, no: out.filter((x) => x.g === 3).length, free: out.filter((x) => x.g === 1).length, noage: out.filter((x) => x.g === 2).length } };
-  }, [d, ends, sc, grade, margin, ctr, mixed, evs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d, ends, sc, grade, margin, ctr, mixed, evs, lateDays]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mon = d ? `${Number(d.month.slice(5, 7))}월` : '';
   const cname = (id: string) => d?.centers.find((c) => c.id === id)?.short ?? id;
@@ -311,7 +320,7 @@ function App() {
 
           <div className="wrap narrow">
             {!grade && <div className="hold"><p className="step">학교 맞춤 운동반 <i>2 / 2</i></p><b>몇 학년인가요?</b>학년마다 끝나는 시각이 달라요.</div>}
-            {grade > 0 && !periods && <div className="hold"><span className="spin" /><b>이번 주 시간표를 읽고 있어요</b>교육부 NEIS에서 바로 가져와요.</div>}
+            {grade > 0 && !periods && <div className="hold"><span className="spin" /><b>{mon} 시간표를 읽고 있어요</b>교육부 NEIS에서 바로 가져와요.</div>}
 
             {grade > 0 && periods && ends && (
               <>
@@ -334,7 +343,7 @@ function App() {
                 )}
 
                 <section className="blk">
-                  <h2>요일별 하교 시각 <span>{week} 주 시간표</span></h2>
+                  <h2>{monthly ? `${mon} ` : ''}요일별 하교 시각</h2>
                   <div className="week">
                     {ends.slice(0, 5).map((e, i) => (
                       <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
@@ -342,7 +351,7 @@ function App() {
                   </div>
                   <div className="adj">
                     <button onClick={() => setAdj(adj - 10)} aria-label="10분 이르게">−10분</button>
-                    <span>{adj === 0 ? '우리 학교 하교 시각에 맞추기' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
+                    <span>{adj === 0 ? '우리 아이 하교 시각 맞추기' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
                     <button onClick={() => setAdj(adj + 10)} aria-label="10분 늦게">+10분</button>
                   </div>
                 </section>
@@ -393,6 +402,7 @@ function App() {
                             )}
                             {c.hit.length === 0 && sched && !c.fr && <span className="hits none">{mon} 수업 {c.total}회, 학교 종일 행사와 겹치는 날 없음</span>}
                             {c.early.length > 0 && !c.fr && <span className="hits none">{[...new Set(c.early.map((h) => (h.k === 'exam' ? '시험' : h.EVENT_NM)))].join('·')} 날({c.early.map((h) => md(h.AA_YMD)).join(' · ')})은 학교가 일찍 끝나요</span>}
+                            {c.lateOn.length > 0 && <span className="hits none">평소보다 늦게 끝나는 날 {c.lateOn.map(md).join(" · ")}</span>}
                           </div>
                           <IChev />
                         </a>

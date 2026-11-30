@@ -118,11 +118,6 @@
 .slot svg { color: var(--ink3); }
 
 /* 신청 안내 시트 */
-.ainfo { margin: 4px 0 0; border-top: 1px solid var(--line); }
-.ainfo div { display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
-.ainfo dt { flex: none; width: 64px; color: var(--ink3); }
-.ainfo dd { margin: 0; font-weight: 600; }
-.aact { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 16px; }
 
 /* 새 바탕(shared/brand.css) 위에 얹는 틀 */
 .cl { min-height: 100vh; display: flex; flex-direction: column; }

@@ -63,7 +63,7 @@ export function Footer({ base = './' }: { base?: string; built?: string }) {
           <div>
             <h3>수강 신청·공식 안내</h3>
             <ul>
-              <li><a href={`${K}/spm`} target="_blank" rel="noopener">스포츠센터 수강신청<IOut /></a></li>
+              <li><a href={`${K}/spm/lesson/index.do`} target="_blank" rel="noopener">스포츠센터 수강신청<IOut /></a></li>
               <li><a href="https://open.neis.go.kr" target="_blank" rel="noopener">교육부 NEIS 교육정보 개방 포털<IOut /></a></li>
               <li><a href="https://www.data.go.kr" target="_blank" rel="noopener">공공데이터포털<IOut /></a></li>
               

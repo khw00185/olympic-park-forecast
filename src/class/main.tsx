@@ -161,43 +161,15 @@ function GroupCard({ cs, open, onToggle, onOpen }: { cs: Course[]; open: boolean
   );
 }
 
-async function copyText(t: string) {
-  try { await navigator.clipboard.writeText(t); return true; } catch { /* 아래로 */ }
-  const ta = document.createElement('textarea');
-  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch { ok = false; }
-  ta.remove();
-  return ok;
-}
-
-/** 공사 수강신청은 반마다 주소가 없어 첫 화면으로만 갈 수 있다 → 찾을 때 쓸 정보를 먼저 보여 주고 복사. */
-function ApplySheet({ center, c, onClose }: { center: Center; c: Course; onClose: () => void }) {
-  const [done, setDone] = useState(false);
-  const rows: [string, string][] = [
-    ['센터', center.name], ['종목', c.sport], ['반 이름', c.name], ['시간', `${daysText(c.days)} ${c.t0}~${c.t1}`], ['강좌번호', c.no],
-  ];
-  const text = rows.map(([k, v]) => `${k}: ${v}`).join('\n');
-  return (
-    <Sheet title="이 반 찾아 신청하기" onClose={onClose}>
-      <div className="sec">
-        <dl className="ainfo">
-          {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === '강좌번호' || k === '시간' ? 'num' : ''}>{v}</dd></div>)}
-        </dl>
-        <div className="aact">
-          <button className="btn ghost" onClick={() => copyText(text).then(setDone)}>{done ? '복사했어요' : '반 정보 복사'}</button>
-          <a className="btn primary" href={center.apply} target="_blank" rel="noopener">공사 수강신청으로 <IconOut /></a>
-        </div>
-        <p className="fine">신청 화면에서 센터·종목을 고른 뒤 위 반 이름과 시간을 찾으세요.</p>
-      </div>
-    </Sheet>
-  );
-}
+/** 공사 수강신청에는 반마다 주소가 없다(로그인·센터 가입 뒤 한 화면에서 센터·종목을 골라 조회).
+ *  그래서 수강신청 조회 화면으로 바로 보내고(로그인 안 했으면 공사 쪽이 첫 화면으로 돌려보냄), 그 센터의 종목 시간표·요금 페이지도 함께 연다. */
+const LESSON = 'https://www.ksponco.or.kr/spm/lesson/index.do';
+/** 받침 있으면 '을', 없으면 '를' */
+const eul = (w: string) => { const k = w.charCodeAt(w.length - 1) - 0xac00; return k >= 0 && k < 11172 && k % 28 ? '을' : '를'; };
+const SPORT_LIST: Record<string, string> = { pool: 'a50101000000', ilsan: 'a90101000000', bundang: 'b10101000000' };
 
 function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () => void; backLabel?: string }) {
   const center = d.centers.find((x) => x.id === c.c)!;
-  const [apply, setApply] = useState(false);
   const evs = (c.ev ?? []).map((day) => ({ day, list: d.events.filter((e) => e.date === day) }));
   const w = c.was;
   return (
@@ -250,12 +222,12 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
         </section>
       )}
       <section className="sec dact">
-        <button className="btn primary" onClick={() => setApply(true)}>수강신청 하러 가기</button>
-        {c.intro && <a className="btn ghost" href={c.intro} target="_blank" rel="noopener">{c.sport} 소개 보기 <IconOut /></a>}
+        <a className="btn primary" href={LESSON} target="_blank" rel="noopener">이 반 신청하기 <IconOut /></a>
+        <a className="btn ghost" href={c.intro || `https://www.ksponco.or.kr/sports/courses?mid=${SPORT_LIST[c.c]}`} target="_blank" rel="noopener">{center.short} {c.intro ? c.sport : '종목'} 시간표·요금 보기 <IconOut /></a>
+        <p className="fine">신청 화면에서 {c.intro ? `${center.name} · ${c.sport}${eul(c.sport)}` : `${center.name}${eul(center.name)}`} 고르면 이 반이 나와요.</p>
       </section>
       </main>
       <Footer base="../" built={d.built} />
-      {apply && <ApplySheet center={center} c={c} onClose={() => setApply(false)} />}
     </div>
   );
 }
