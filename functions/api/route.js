@@ -84,12 +84,13 @@ export async function onRequestGet({ request, env }) {
     const centers = key ? await kakaoRoutes(key, o) : {};
     const has = (m) => Object.values(centers).some((c) => c[m] != null);
     let src = key && (has('transit') || has('walk') || has('car')) ? 'kakao' : 'osm';
-    if (!has('walk') || !has('car')) {
+    const needW = !has('walk'), needC = !has('car');
+    if (needW || needC) {
       const osm = await osmRoutes(o);
       for (const id of Object.keys(CENTERS)) {
         centers[id] = centers[id] || {};
-        if (!has('walk')) centers[id].walk = osm[id].walk;
-        if (!has('car')) centers[id].car = osm[id].car;
+        if (needW) centers[id].walk = osm[id].walk;
+        if (needC) centers[id].car = osm[id].car;
       }
       if (src === 'kakao') src = 'mixed';
     }
