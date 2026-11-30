@@ -83,7 +83,7 @@
 .evs span { flex: none; width: 60px; color: var(--t2); font-size: 14px; }
 .evs b { flex: 1; font-weight: 600; }
 .evs em { flex: none; font-style: normal; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--no-soft); color: var(--no); }
-.evs .trip em, .evs .exam em { background: var(--tight-soft); color: var(--tight); }
+.evs .trip em { background: var(--tight-soft); color: var(--tight); }
 .evs .off em, .evs .vac em { background: var(--ok-soft); color: var(--ok); }
 .hint { font-size: 14px; color: var(--t2); margin: 10px 0 0; }
 
