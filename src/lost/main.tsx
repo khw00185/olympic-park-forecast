@@ -1,8 +1,10 @@
 import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../shared/ui.css';
+import '../shared/brand.css';
 import './lost.css';
-import { IconOut, Top, dayLabel, readQuery, shortDay, useHash, useJson, useQuerySync } from '../shared/ui';
+import { Footer, Header, ISearch } from '../shared/brand';
+import { IconBack, IconOut, dayLabel, readQuery, shortDay, useHash, useJson, useQuerySync } from '../shared/ui';
 
 type Item = { id: string; d: string; item: string; qty: number; place: string; desc: string; note: string; cat: string; center: string; back: number; police: string; pon?: string; post: string };
 type CenterInfo = { name: string; phone: string; phones: string };
@@ -92,8 +94,10 @@ function Detail({ d, it, onBack, today }: { d: Data; it: Item; onBack: () => voi
   const c = d.centers[it.center];
   const post = `${d.source.board}&act=view&list_no=${it.post}`;
   return (
-    <div className="page detail">
-      <Top title="습득물" back={onBack} />
+    <div className="lo detail">
+      <Header home="../" school="../school/" here="sub" />
+      <main className="lmain">
+      <button className="backrow" onClick={onBack}><IconBack />습득물 목록</button>
       <section className="lhead">
         <span className={`st ${st}`}>{ST_LABEL[st]}</span>
         <h2>{it.item}{it.qty > 1 && <small> {it.qty}개</small>}</h2>
@@ -128,6 +132,8 @@ function Detail({ d, it, onBack, today }: { d: Data; it: Item; onBack: () => voi
         {VENUES.includes(placeOf(it.place)) && <VenueNote />}
         <a className="srclink" href={post} target="_blank" rel="noopener">공사 유실물센터 원래 글 보기 <IconOut size={13} /></a>
       </section>
+      </main>
+      <Footer base="../" />
     </div>
   );
 }
@@ -167,8 +173,8 @@ function App() {
     return PLACES.map(([p]) => p).filter((p) => n.has(p));
   }, [d]);
 
-  if (error) return <div className="page"><Top title="분실물 찾기" /><div className="empty"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></div>;
-  if (!d) return <div className="page"><Top title="분실물 찾기" /></div>;
+  if (error) return <div className="lo"><Header home="../" school="../school/" here="sub" /><main className="lmain"><div className="empty"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></main></div>;
+  if (!d) return <div className="lo"><Header home="../" school="../school/" here="sub" /><main className="lmain" /></div>;
   if (hash.startsWith('i=')) {
     const it = d.items.find((x) => `i=${x.id}` === hash);
     if (it) return <Detail d={d} it={it} today={today} onBack={back} />;
@@ -183,10 +189,12 @@ function App() {
   const backN = d.items.filter((it) => it.back).length;
 
   return (
-    <div className="page">
-      <Top title="분실물 찾기" />
+    <div className="lo">
+      <Header home="../" school="../school/" here="sub" />
+      <main className="lmain">
+      <div className="ptitle"><h1>분실물 찾기</h1><span>올림픽공원 안내센터</span></div>
       <div className="search sec">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <ISearch />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="물건이나 장소 (예: 지갑, 평화의문)" aria-label="물건이나 장소 검색" />
       </div>
       <div className="chips cats">
@@ -234,7 +242,7 @@ function App() {
       </div>
       {backN > 0 && <div className="sec"><button className="linkbtn" onClick={() => setHideBack(!hideBack)}>{hideBack ? `주인 찾은 물건 ${backN}개도 보기` : '주인 찾은 물건 숨기기'}</button></div>}
 
-      <section className="sec ask">
+      <section className="sec lask">
         <h4>목록에 없다면</h4>
         {Object.values(d.centers).map((c) => (
           <a key={c.name} className="callrow" href={`tel:${c.phone}`}><span>{c.name}</span><b className="num">{c.phones}</b></a>
@@ -246,6 +254,8 @@ function App() {
       <footer className="foot">
         <p>자료: <a href={d.source.board} target="_blank" rel="noopener">공사 유실물센터 게시판</a>의 습득물 공고 {d.posts}개 글에 든 표를 물건 한 줄씩으로 풀었어요. 같은 내용이 공공데이터포털 <a href={d.source.openapi} target="_blank" rel="noopener">유실물 정보(15038496)</a>로도 열려 있어요. 매일 새 글만 받아요. 마지막 확인 {d.built}.</p>
       </footer>
+      </main>
+      <Footer base="../" />
     </div>
   );
 }
