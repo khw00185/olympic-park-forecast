@@ -57,7 +57,7 @@ function App() {
             </div>
             <div className="clash" aria-hidden="true">
               <ICal />
-              <p><b>12.8~10 시험 기간</b>화·목 반은 10회 중 2회가 겹쳐요</p>
+              <p><b>12.29 학교 축제(서현제)</b>화·목 반은 10회 중 1회가 겹칠 수 있어요</p>
             </div>
           </div>
         </div>
@@ -103,7 +103,7 @@ function App() {
             <li>
               <div className="shot" aria-hidden="true"><div className="mini-res"><p><i className="stt ok">여유</i>18:00 검도</p><p><i className="stt tight">빠듯</i>17:00 배드민턴</p><p className="off"><i className="stt no">못 감</i>16:00 스피드</p></div></div>
               <p className="n num">3</p><h3>갈 수 있는 반만 봐요</h3>
-              <p>여유·빠듯·못 감으로 나누고, 시험·체험학습과 겹치는 날도 알려 드려요.</p>
+              <p>여유·빠듯·못 감으로 나누고, 체험학습·축제와 겹치는 날도 알려 드려요.</p>
             </li>
           </ol>
         </div>
@@ -113,18 +113,18 @@ function App() {
         <div className="wrap">
           <div className="txt">
             <h2>결과는 이렇게 나와요</h2>
-            <p className="desc">서현중학교 2학년으로 2026년 11월 30일에 실제로 돌린 결과예요. 청소년 반 49개 가운데 평일에 갈 수 있는 반이 16개였어요.</p>
+            <p className="desc">서현중학교 2학년으로 2026년 11월 30일에 실제로 돌린 결과예요. 청소년 반 49개 가운데 평일에 갈 수 있는 반이 18개였어요.</p>
             <ul className="points">
               <li><IClock /><span><b>하교 뒤 몇 분 남는지</b>가장 빠듯한 요일을 기준으로 알려 드려요.</span></li>
-              <li><ICal /><span><b>학교 일정과 겹치는 날</b>시험·체험학습 날 빠지는 수업이 몇 번인지 미리 보여요.</span></li>
+              <li><ICal /><span><b>학교 행사와 겹치는 날</b>체험학습·축제처럼 하루 종일인 날만 세요. 시험 날은 일찍 끝나서 세지 않아요.</span></li>
             </ul>
             <a className="bt pri" href={EX}>이 결과 직접 열어 보기<IArrow /></a>
           </div>
           <div className="frame" aria-hidden="true">
             <p className="k">서현중학교 2학년 · 12월 청소년 반 49개 가운데</p>
-            <p className="h">평일 하교 뒤 갈 수 있는 반 <strong className="num">16</strong>개</p>
-            <div className="bar"><i className="ok" style={{ width: '18.4%' }} /><i className="tight" style={{ width: '14.3%' }} /><i className="no" style={{ width: '14.3%' }} /><i className="we" style={{ width: '53%' }} /></div>
-            <ul className="leg num"><li className="ok"><i />여유 <b>9</b></li><li className="tight"><i />빠듯 <b>7</b></li><li className="no"><i />못 감 <b>7</b></li><li className="we"><i />주말 반 <b>26</b></li></ul>
+            <p className="h">평일 하교 뒤 갈 수 있는 반 <strong className="num">18</strong>개</p>
+            <div className="bar"><i className="ok" style={{ width: '20.4%' }} /><i className="tight" style={{ width: '16.3%' }} /><i className="no" style={{ width: '10.2%' }} /><i className="we" style={{ width: '53%' }} /></div>
+            <ul className="leg num"><li className="ok"><i />여유 <b>10</b></li><li className="tight"><i />빠듯 <b>8</b></li><li className="no"><i />못 감 <b>5</b></li><li className="we"><i />주말 반 <b>26</b></li></ul>
             <div className="card">
               <p className="t num">18:00<small>~18:50</small></p>
               <div><b>18시 검도 (19년~11년생)</b><span>분당 · 월·화·수·목·금 · 7.4만원</span><p className="w"><i className="stt ok">여유</i>화 16:05 하교 → 115분 뒤 시작</p></div>
@@ -132,7 +132,7 @@ function App() {
             <div className="card">
               <p className="t num">17:00<small>~17:50</small></p>
               <div><b>17시 청소년 배드민턴 (17년~08년생)</b><span>분당 · 화·목 · 4.3만원</span><p className="w"><i className="stt tight">빠듯</i>화 16:05 하교 → 55분 뒤 시작</p>
-                <p className="hit"><strong>12월 수업 10회 중 학교 일정과 겹침 2회</strong><em>12.8 2차 지필평가</em><em>12.10 2차 지필평가</em></p></div>
+                <p className="hit"><strong>12월 수업 10회 중 학교 종일 행사와 겹칠 수 있는 날 1회</strong><em>12.29 2학년 서현제</em></p><p className="early">시험 날(12.8 · 12.10)은 학교가 일찍 끝나요</p></div>
             </div>
           </div>
         </div>
