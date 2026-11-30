@@ -46,10 +46,19 @@ h1, h2, h3, p { margin: 0; }
 .bhead .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
 .logo { display: inline-flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--navy); }
 .logo svg { width: 30px; height: 30px; flex: none; }
-.bhead nav { display: flex; align-items: center; gap: 4px; }
-.bhead nav a { font-size: 14.5px; font-weight: 600; color: var(--t2); padding: 8px 10px; border-radius: 10px; }
-.bhead nav a.go { color: var(--blue-d); background: var(--blue-soft); padding: 8px 14px; }
-@media (max-width: 599px) { .bhead nav a:not(.go):not(:only-child) { display: none; } }
+:root { --hh: 61px; }
+.bhead nav { display: flex; align-items: center; gap: 2px; }
+.bhead nav a { font-size: 14.5px; font-weight: 600; color: var(--t2); padding: 8px 11px; border-radius: 10px; white-space: nowrap; }
+.bhead nav a:hover { color: var(--navy); }
+.bhead nav a[aria-current="page"] { color: var(--blue-d); background: var(--blue-soft); }
+@media (max-width: 719px) {
+  :root { --hh: 94px; }
+  .bhead .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; }
+  .bhead .logo { height: 36px; }
+  .bhead nav { width: calc(100% + 2 * var(--gut)); margin: 4px calc(-1 * var(--gut)) 0; padding: 0 calc(var(--gut) - 8px) 8px; overflow-x: auto; scrollbar-width: none; }
+  .bhead nav::-webkit-scrollbar { display: none; }
+  .bhead nav a { font-size: 14px; padding: 7px 10px; }
+}
 
 /* 버튼 */
 .bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 56px; padding: 0 24px; border-radius: var(--r-s); font-size: 17px; font-weight: 700; white-space: nowrap; transition: background .15s; }

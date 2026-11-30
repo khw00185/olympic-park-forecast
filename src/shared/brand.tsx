@@ -25,14 +25,16 @@ export const ICal = () => <I><rect x="4" y="5.500" width="16" height="14.500" rx
 export const IData = () => <I><ellipse cx="12" cy="6.500" rx="7" ry="3" /><path d="M5 6.500v5.500c0 1.700 3.100 3 7 3s7-1.300 7-3V6.500M5 12v5.500c0 1.700 3.100 3 7 3s7-1.300 7-3V12" /></I>;
 export const IChev = () => <I><path d="M9 5l7 7-7 7" /></I>;
 
-export function Header({ home = './', school = './school/', here }: { home?: string; school?: string; here?: 'school' | 'sub' }) {
+const TABS = [['school/', '운동반 찾기'], ['class/', '강좌 고르기'], ['exit/', '퇴장 길잡이'], ['lost/', '분실물 찾기']];
+/** 머리줄: 로고 + 모든 도구 탭(모든 화면에서 같은 탭). 지금 화면은 주소로 표시. */
+export function Header({ home = './' }: { home?: string; school?: string; here?: 'school' | 'sub' }) {
+  const at = typeof location === 'undefined' ? '' : location.pathname;
   return (
     <header className="bhead">
       <div className="wrap">
         <a className="logo" href={home} aria-label={`${site.name} 첫 화면`}><Mark />{site.name}</a>
-        <nav>
-          {!here && <><a href="#how">이용 방법</a><a href="#trust">자료 출처</a><a href="#more">다른 도구</a></>}
-          {here ? <a href={home}>첫 화면</a> : <a className="go" href={school}>운동반 찾기</a>}
+        <nav aria-label="도구">
+          {TABS.map(([p, t]) => <a key={p} href={home + p} aria-current={at.endsWith('/' + p) ? 'page' : undefined}>{t}</a>)}
         </nav>
       </div>
     </header>
@@ -55,7 +57,6 @@ export function Footer({ base = './', built }: { base?: string; built?: string }
               <li><a href={`${base}school/`}>학교 맞춤 운동반</a></li>
               <li><a href={`${base}class/`}>조건으로 강좌 고르기</a></li>
               <li><a href={`${base}exit/`}>공연 뒤 퇴장 길잡이</a></li>
-              <li><a href={`${base}rent/`}>대관 날짜 고르기</a></li>
               <li><a href={`${base}lost/`}>분실물 찾기</a></li>
             </ul>
           </div>

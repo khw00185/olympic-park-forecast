@@ -194,13 +194,6 @@ function App() {
               <p className="when"><a href="https://www.ksponco.or.kr/spm" target="_blank" rel="noopener">공식 수강신청 열기</a></p>
             </article>
           </div>
-          <div className="honest">
-            <h3>미리 알려 드려요</h3>
-            <ul>
-              <li>하교 시각은 9시 시작, 쉬는 시간 10분, 4교시 뒤 점심으로 계산한 <b>추정</b>이에요. 학교마다 종 치는 시각이 달라서 결과 화면에서 10분씩 고칠 수 있어요.</li>
-              <li>방과후 수업·돌봄은 계산에 들어 있지 않아요.</li>
-            </ul>
-          </div>
         </div>
       </section>
 
@@ -209,20 +202,8 @@ function App() {
           <h2>자주 묻는 것</h2>
           <details><summary>회원가입을 해야 하나요?<IChev /></summary><p>아니요. 학교 이름과 학년만 넣으면 돼요. 고른 학교는 이 기기에만 기억해 두고 어디에도 보내지 않아요.</p></details>
           <details><summary>어느 스포츠센터 반이 나오나요?<IChev /></summary><p>올림픽수영장(서울 송파), 일산올림픽스포츠센터(고양), 분당올림픽스포츠센터(성남) 세 곳이에요. 학교 주소에 가까운 센터를 먼저 보여 드리고, 바꿀 수 있어요.</p></details>
-          <details><summary>우리 학교 하교 시각과 달라요.<IChev /></summary><p>NEIS에는 교시 수만 있고 종 치는 시각은 없어서 표준 수업 시간으로 계산해요. 결과 화면의 &lsquo;−10분 / +10분&rsquo;으로 맞추면 반 목록이 바로 다시 계산돼요.</p></details>
+          <details><summary>우리 학교 하교 시각과 달라요.<IChev /></summary><p>결과 화면의 &lsquo;−10분 / +10분&rsquo;으로 우리 학교 하교 시각에 맞추면 반 목록이 바로 다시 나와요.</p></details>
           <details><summary>학교에서 센터까지 걸리는 시간은요?<IChev /></summary><p>이동·준비 시간을 30분, 45분, 1시간, 1시간 30분 가운데 골라요. 기본은 45분이에요.</p></details>
-        </div>
-      </section>
-
-      <section className="sec more band" id="more">
-        <div className="wrap">
-          <h2>올림픽공원 갈 때 쓰는 다른 도구</h2>
-          <div className="tools">
-            <a href="./class/"><b>조건으로 강좌 고르기</b><span>세 센터 {total ?? ''}개 반을 요일·시간·수강료로</span><IChev /></a>
-            <a href="./exit/"><b>공연 뒤 퇴장 길잡이</b><span>KSPO DOME 공연이 끝나고 언제 차를 뺄지</span><IChev /></a>
-            <a href="./rent/"><b>대관 날짜 고르기</b><span>같은 날 공연 겹침·주차·지하철·비</span><IChev /></a>
-            <a href="./lost/"><b>분실물 찾기</b><span>올림픽공원 안내센터 보관 물건</span><IChev /></a>
-          </div>
         </div>
       </section>
 

@@ -1,5 +1,5 @@
 /* 센터·조건: 목록을 내려도 위에 붙어 있게 */
-.stick { position: sticky; top: 61px; z-index: 15; background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); padding: 12px 0 10px; box-shadow: 0 1px 0 var(--ln); }
+.stick { position: sticky; top: var(--hh); z-index: 15; background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); padding: 12px 0 10px; box-shadow: 0 1px 0 var(--ln); }
 /* 센터 고르기 */
 .seg { display: flex; gap: 4px; margin: 0 var(--pad); background: #e6ebf4; border-radius: 14px; padding: 4px; }
 .seg button { flex: 1; height: 40px; border-radius: 10px; font-size: 14.5px; font-weight: 600; color: var(--t2); }

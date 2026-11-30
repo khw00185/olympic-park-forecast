@@ -251,9 +251,6 @@ function App() {
         <p className="fine">{HOURS}</p>
       </section>
 
-      <footer className="foot">
-        <p>자료: <a href={d.source.board} target="_blank" rel="noopener">공사 유실물센터 게시판</a>의 습득물 공고 {d.posts}개 글에 든 표를 물건 한 줄씩으로 풀었어요. 같은 내용이 공공데이터포털 <a href={d.source.openapi} target="_blank" rel="noopener">유실물 정보(15038496)</a>로도 열려 있어요. 매일 새 글만 받아요. 마지막 확인 {d.built}.</p>
-      </footer>
       </main>
       <Footer base="../" />
     </div>

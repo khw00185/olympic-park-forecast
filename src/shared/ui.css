@@ -82,6 +82,8 @@ input { font: inherit; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 12px; background: rgba(21,24,29,.92); color: #fff; font-size: 14px; font-weight: 600; animation: fade .15s ease; }
 .opt { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 15px var(--pad); font-size: 16px; text-align: left; }
 .opt .sub { color: var(--ink3); font-size: 14px; }
+.opt .desc { display: block; margin-top: 3px; color: var(--ink2); font-size: 14px; font-weight: 400; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+@media (min-width: 720px) { .sheet .grab { display: none; } .sheet { padding-top: 16px; } }
 .opt[aria-checked="true"] { color: var(--accent); font-weight: 700; }
 .opt .tick { width: 20px; height: 20px; }
 @keyframes up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }

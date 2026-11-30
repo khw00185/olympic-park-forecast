@@ -124,14 +124,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export type Opt = { v: string; label: string; sub?: string };
+export type Opt = { v: string; label: string; sub?: string; desc?: string };
 
 export function Picker({ title, opts, value, onPick, onClose }: { title: string; opts: Opt[]; value: string; onPick: (v: string) => void; onClose: () => void }) {
   return (
     <Sheet title={title} onClose={onClose}>
       {(close) => opts.map((o) => (
         <button key={o.v} className="opt" role="radio" aria-checked={o.v === value} onClick={() => { onPick(o.v); close(); }}>
-          <span>{o.label}{o.sub && <span className="sub"> · {o.sub}</span>}</span>
+          <span>{o.label}{o.sub && <span className="sub"> · {o.sub}</span>}{o.desc && <span className="desc">{o.desc}</span>}</span>
           {o.v === value && <Tick />}
         </button>
       ))}

@@ -8,7 +8,9 @@
 
 .showbar { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 11px 14px; background: var(--band); border: 1px solid var(--ln); border-radius: var(--r-s); text-align: left; font-size: 14px; color: var(--t2); }
 .showbar .num { flex: none; font-weight: 700; color: var(--t1); }
-.showbar .stitle { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.showbar { flex-wrap: wrap; }
+.showbar .stitle { flex: 1 1 100%; min-width: 0; order: 3; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.showbar .num { flex: 1; }
 .showbar .caret { width: 10px; height: 10px; color: var(--t3); flex: none; }
 
 .hero { padding: 36px 0 30px; }
@@ -96,3 +98,8 @@
 .hb i.dome { background: var(--blue-d); height: 10px; }
 .hb b { flex: none; width: 46px; text-align: right; color: var(--t1); }
 .out { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; height: 52px; padding: 0 18px; border-radius: var(--r-s); border: 1px solid var(--ln); color: var(--navy); font-weight: 700; font-size: 15px; }
+
+.choices em.good { color: var(--ok); }
+.hline + .hline { margin-top: 14px; }
+.hl { margin: 10px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--t2); }
+.car .dim { margin-top: 10px; }

@@ -236,7 +236,7 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
         </section>
       )}
       {c.ch.includes('new') && (
-        <section className="dbox"><h4>{mon(d.month)}에 새로 생긴 반</h4><p className="muted">{mon(d.prev)} 파일에 없던 강좌번호예요.</p></section>
+        <section className="dbox"><h4>{mon(d.month)}에 새로 생긴 반</h4><p className="muted">{mon(d.prev)}에는 없던 반이에요.</p></section>
       )}
       {evs.length > 0 && (
         <section className="dbox warnbox">
@@ -423,20 +423,11 @@ function App() {
           {gone.length > 0 && <button className="linkbtn" onClick={() => setSheet('gone')}>{mon(d.prev)}에 있다가 없어진 반 {gone.length}개</button>}
         </div>
       )}
-      {!ce.compare && <div className="sec gone"><p>{mon(d.prev)} 파일이 평소보다 많이 비어 있어 달라진 점 표시는 껐어요.</p></div>}
 
       <footer className="foot">
         <a className="csv" href={`../${d.csv}`} download>
           <span><b>세 센터 통합 강좌표</b><br />{mon(d.month)} · 한 형식으로 정리한 CSV</span><span className="dl">받기</span>
         </a>
-        <p>
-          자료: 공공데이터포털 <a href="https://www.data.go.kr/data/15101610/fileData.do" target="_blank" rel="noopener">올림픽수영장</a>·
-          <a href="https://www.data.go.kr/data/15114776/fileData.do" target="_blank" rel="noopener">일산</a>·
-          <a href="https://www.data.go.kr/data/15118652/fileData.do" target="_blank" rel="noopener">분당</a> 강좌정보,
-          <a href="https://www.data.go.kr/data/15147992/fileData.do" target="_blank" rel="noopener"> 종목 소개</a>,
-          공연 일정은 올림픽공원 홈페이지. 매달 자동으로 새 파일을 받아요. 마지막 확인 {d.built}.
-        </p>
-        <p>잔여석은 공개 자료에 없어요. 정원은 최대 인원이에요.</p>
       </footer>
       </main>
       <Footer base="../" built={d.built} />
