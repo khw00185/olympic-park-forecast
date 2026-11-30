@@ -175,8 +175,12 @@ function App() {
     const el = sc.SCHUL_KND_SC_NM === '초등학교', mid = sc.SCHUL_KND_SC_NM === '중학교';
     const born = el ? ay - 6 - grade : mid ? ay - 12 - grade : ay - 15 - grade;
     const ageOk = (c: Course) => {
-      const r = c.name.match(/(\d{2})\s*년생?\s*[~-]\s*(\d{2})\s*년/);
+      // 출생연도 범위: '19년생~14년생', '17년~08년생', '(19~14년생)', '19 ~ 14년생 ' 등(앞 숫자의 '년(생)'은 없어도 됨)
+      const r = c.name.match(/(\d{2})\s*(?:년\s*생?)?\s*[~∼～\-–]\s*(\d{2})\s*년/);
       if (r) { const a = 2000 + Number(r[1]), z = 2000 + Number(r[2]); if (born < Math.min(a, z) || born > Math.max(a, z)) return false; }
+      // 아래로만 막힌 표기: '13년생 이상', '13세이상(13년생)', '7세이상(19년생)' → 그 해나 그보다 먼저 태어난 학생만
+      const lo = c.name.match(/(\d{2})\s*년\s*생\s*\)?\s*이상/) || c.name.match(/세\s*이상\s*[(/[]?\s*(\d{2})\s*년\s*생/);
+      if (!r && lo && born > 2000 + Number(lo[1])) return false;
       const hasEl = /초등|초\d/.test(c.name), hasUp = /중등|중학|고등|중고/.test(c.name);
       if (!el && hasEl && !hasUp) return false;
       if (el && hasUp && !hasEl) return false;
