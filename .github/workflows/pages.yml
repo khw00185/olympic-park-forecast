@@ -45,14 +45,7 @@ jobs:
           id=$(find_id)
           if [ -z "$id" ]; then npx --yes wrangler@4 kv namespace create olympic-routes >/dev/null 2>&1; id=$(find_id); fi
           if [ -n "$id" ]; then
-            printf 'name = "olympic-park-forecast"
-pages_build_output_dir = "dist"
-compatibility_date = "2024-11-01"
-
-[[kv_namespaces]]
-binding = "ROUTES"
-id = "%s"
-' "$id" > wrangler.toml
+            { echo 'name = "olympic-park-forecast"'; echo 'pages_build_output_dir = "dist"'; echo 'compatibility_date = "2024-11-01"'; echo '[[kv_namespaces]]'; echo 'binding = "ROUTES"'; echo "id = \"$id\""; } > wrangler.toml
             echo "KV 연결됨"
           else
             echo "KV 없음(토큰 권한 확인 필요) — 보관 없이 배포"
