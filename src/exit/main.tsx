@@ -1,8 +1,10 @@
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../shared/ui.css';
+import '../shared/brand.css';
 import './exit.css';
-import { Caret, IconOut, IconRight, Picker, Sheet, Top, WD, shortDay, useJson } from '../shared/ui';
+import { Caret, IconOut, Picker, Sheet, WD, shortDay, useJson } from '../shared/ui';
+import { Footer, Header, IChev } from '../shared/brand';
 
 type Night = {
   date: string; title: string; start: string; run: number | null; others: string[]; bins: number[]; base: number[];
@@ -63,8 +65,8 @@ function App() {
   const shows = useMemo(() => (r ? r.events.filter((e) => e.v === 'dome' && e.s && e.s >= '14:00' && e.d >= todayKST()).slice(0, 12) : []), [r]);
   const show = shows.find((s) => s.d === pick) ?? shows[0];
 
-  if (error) return <div className="page"><Top title="퇴장 길잡이" /><div className="empty"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></div>;
-  if (!d || !r) return <div className="page"><Top title="퇴장 길잡이" /></div>;
+  if (error) return <div className="ex"><Header home="../" school="../school/" here="sub" /><main className="wrap narrow"><div className="hold"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></main></div>;
+  if (!d || !r) return <div className="ex"><Header home="../" school="../school/" here="sub" /><main className="wrap narrow" /></div>;
   const nights = d.nights.filter((n) => n.surge);
   const N = nights.length;
   // 공연이 끝난 시각은 기록에 없다. 지난 공연 밤마다 '차가 몰려 나오기 시작한 때'(몰림 시작)를 0분으로 놓는다.
@@ -85,8 +87,10 @@ function App() {
   const openCar = (x: number) => { setW(x); setWhy(false); setSheet('car'); };
 
   return (
-    <div className="page exit">
-      <Top title="퇴장 길잡이" />
+    <div className="ex">
+      <Header home="../" school="../school/" here="sub" />
+      <main className="wrap narrow">
+      <p className="step">퇴장 길잡이</p>
       {show ? (
         <button className="showbar" onClick={() => setSheet('show')}>
           <span className="num">{shortDay(show.d)} {show.s}</span>
@@ -96,7 +100,7 @@ function App() {
       ) : <div className="showbar"><span className="stitle">앞으로 잡힌 KSPO DOME 저녁 공연이 없어요</span></div>}
 
       <section className="hero">
-        <h2 className="num">{late > 0 ? <>{LATER}분 쉬다 나가도 <b>{late}분만 늦어요</b></> : <>{LATER}분 쉬다 나가도 <b>늦지 않아요</b></>}</h2>
+        <h1 className="num">{late > 0 ? <>{LATER}분 쉬다 나가도 <b>{late}분만 늦어요</b></> : <>{LATER}분 쉬다 나가도 <b>늦지 않아요</b></>}</h1>
         <p className="num">출구 줄은 보통 {now.q}분에서 {later.q}분으로 줄어요</p>
       </section>
 
@@ -104,17 +108,17 @@ function App() {
         <li><button onClick={() => openCar(0)}>
           <i className="ic"><IcCar /></i>
           <span className="ct"><b>바로 나가기</b><small className="num">출구 줄 <u>{now.text}</u></small></span>
-          <em className="num"><small>끝나고</small>{now.out}분 뒤 출구</em><IconRight />
+          <em className="num"><small>끝나고</small>{now.out}분 뒤 출구</em><IChev />
         </button></li>
         <li><button onClick={() => openCar(LATER)}>
           <i className="ic"><IcWait /></i>
           <span className="ct"><b>{LATER}분 쉬다 나가기</b><small className="num">출구 줄 <u className="good">{later.text}</u></small></span>
-          <em className="num"><small>끝나고</small>{later.out}분 뒤 출구</em><IconRight />
+          <em className="num"><small>끝나고</small>{later.out}분 뒤 출구</em><IChev />
         </button></li>
         <li><button onClick={() => setSheet('subway')}>
           <i className="ic"><IcTrain /></i>
           <span className="ct"><b>지하철 타기</b><small>올림픽공원역 5·9호선</small></span>
-          <em className="num"><small>역까지</small>걸어서 {WALK.min}분</em><IconRight />
+          <em className="num"><small>역까지</small>걸어서 {WALK.min}분</em><IChev />
         </button></li>
       </ul>
 
@@ -122,6 +126,8 @@ function App() {
         {ym}KSPO DOME 저녁 공연 {N}번의 출차 기록이에요. 실제와 다를 수 있어요.{' '}
         <button onClick={() => { setWhy(true); setSheet('car'); }}>어떻게 계산했나요</button>
       </p>
+      </main>
+      <Footer base="../" />
 
       {sheet === 'show' && <Picker title="어느 공연" opts={shows.map((s) => ({ v: s.d, label: `${shortDay(s.d)} ${s.s}`, sub: s.t.length > 22 ? s.t.slice(0, 22) + '…' : s.t }))} value={show?.d ?? ''} onPick={setPick} onClose={() => setSheet('')} />}
       {sheet === 'car' && (

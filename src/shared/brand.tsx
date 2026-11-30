@@ -25,14 +25,14 @@ export const ICal = () => <I><rect x="4" y="5.500" width="16" height="14.500" rx
 export const IData = () => <I><ellipse cx="12" cy="6.500" rx="7" ry="3" /><path d="M5 6.500v5.500c0 1.700 3.100 3 7 3s7-1.300 7-3V6.500M5 12v5.500c0 1.700 3.100 3 7 3s7-1.300 7-3V12" /></I>;
 export const IChev = () => <I><path d="M9 5l7 7-7 7" /></I>;
 
-export function Header({ home = './', school = './school/', here }: { home?: string; school?: string; here?: 'school' }) {
+export function Header({ home = './', school = './school/', here }: { home?: string; school?: string; here?: 'school' | 'sub' }) {
   return (
     <header className="bhead">
       <div className="wrap">
         <a className="logo" href={home} aria-label={`${site.name} 첫 화면`}><Mark />{site.name}</a>
         <nav>
-          {here !== 'school' && <><a href="#how">이용 방법</a><a href="#trust">자료 출처</a><a href="#more">다른 도구</a></>}
-          {here === 'school' ? <a href={home}>첫 화면</a> : <a className="go" href={school}>운동반 찾기</a>}
+          {!here && <><a href="#how">이용 방법</a><a href="#trust">자료 출처</a><a href="#more">다른 도구</a></>}
+          {here ? <a href={home}>첫 화면</a> : <a className="go" href={school}>운동반 찾기</a>}
         </nav>
       </div>
     </header>
