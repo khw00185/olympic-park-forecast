@@ -8,7 +8,7 @@ import { Footer, Header, IArrow, ICheck, IChev, IData, ISchool, ISearch } from '
 import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course, type St } from '../shared/judge';
 
 /** 강좌 상세로 갔다가 돌아왔을 때 보던 그대로(조건·펼침·스크롤) 보여 주려고 이 탭에만 잠깐 남긴다. */
-type View = { code: string; grade: number; margin: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
+type View = { sc: School; grade: number; margin: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
 const V0: View | null = (() => { try { return JSON.parse(sessionStorage.getItem('schoolView') || 'null'); } catch { return null; } })();
 /** 뒤로가기로 돌아왔거나, 상세의 '학교 맞춤 결과로' 버튼으로 왔을 때만 되살린다. */
 const BACK = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward' || (() => { try { const b = sessionStorage.getItem('schoolBack') === '1'; sessionStorage.removeItem('schoolBack'); return b; } catch { return false; } })();
@@ -17,6 +17,16 @@ type Center = { id: string; name: string; short: string };
 type Data = { month: string; built: string; centers: Center[]; classes: Course[] };
 type School = { ATPT_OFCDC_SC_CODE: string; SD_SCHUL_CODE: string; SCHUL_NM: string; SCHUL_KND_SC_NM: string; ORG_RDNMA: string; LCTN_SC_NM: string };
 type Sched = { AA_YMD: string; EVENT_NM: string; SBTR_DD_SC_NM: string; [k: string]: string };
+/** 사용자가 직접 고른 학교만 최근 목록(이 기기, 3곳)에 남긴다. 예전에 자동으로 다시 열던 저장값은 지운다. */
+type Recent = { s: School; g: number };
+function readRecent(): Recent[] {
+  try { localStorage.removeItem('school'); localStorage.removeItem('grade'); return JSON.parse(localStorage.getItem('recentSchools') || '[]'); } catch { return []; }
+}
+function saveRecent(s: School, g: number): Recent[] {
+  const next = [{ s, g }, ...readRecent().filter((x) => x.s.SD_SCHUL_CODE !== s.SD_SCHUL_CODE)].slice(0, 3);
+  try { localStorage.setItem('recentSchools', JSON.stringify(next)); } catch { /* 기억 못 해도 그대로 */ }
+  return next;
+}
 
 const NEIS = 'https://open.neis.go.kr/hub/';
 /** 교육부 NEIS 공개 API. 인증키 없이 부르면 한 번에 5줄까지만 주므로, 줄 대신 '전체 건수'를 읽거나 날짜를 좁혀 부른다. */
@@ -60,7 +70,7 @@ function gradeOk(e: Sched, g: number) {
 const MARGIN: Opt[] = [{ v: '30', label: '30분', sub: '걸어서 가까움' }, { v: '45', label: '45분' }, { v: '60', label: '1시간' }, { v: '90', label: '1시간 30분' }];
 const GRP: Record<number, [string, string]> = {
   1: ['자유이용', '운영 시간 안에 아무 때나 가는 반이에요'],
-  2: ['나이 표기가 없는 반', '대상 칸에는 청소년으로 적혀 있어요'],
+  2: ['그 밖의 청소년 반', ''],
   3: ['못 가는 반', '하교가 늦어요'],
   4: ['주말 반', '학교 시간과 상관없이 갈 수 있어요'],
 };
@@ -78,12 +88,16 @@ function App() {
   const [found, setFound] = useState<{ total: number; rows: School[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [sc, setSc] = useState<School | null>(() => { try { return JSON.parse(localStorage.getItem('school') || 'null'); } catch { return null; } });
-  const [grade, setGrade] = useState(() => Number(localStorage.getItem('grade') || 0));
+  // 학교는 자동으로 다시 열지 않는다. 강좌 상세에서 뒤로 돌아온 때만 보던 결과를 되살린다.
+  const b0 = BACK && V0?.sc && !location.search ? V0 : null;
+  const [sc, setSc] = useState<School | null>(b0 ? b0.sc : null);
+  const [grade, setGrade] = useState(b0 ? b0.grade : 0);
+  const [mine, setMine] = useState(!!b0); // 사용자가 직접 고른 학교인가(예시 버튼은 아님)
+  const [recent, setRecent] = useState<Recent[]>(readRecent);
   const [periods, setPeriods] = useState<(number | null)[] | null>(null);
   const [week, setWeek] = useState('');
   const [sched, setSched] = useState<Sched[] | null>(null);
-  const v0 = V0 && sc && V0.code === sc.SD_SCHUL_CODE && V0.grade === grade && !location.search && BACK ? V0 : null;
+  const v0 = b0;
   const [margin, setMargin] = useState(v0?.margin ?? '45');
   const [center, setCenter] = useState<string | null>(v0 ? v0.center : null); // null = 학교 주소로 자동
   const [mixed, setMixed] = useState(v0?.mixed ?? false);
@@ -104,13 +118,13 @@ function App() {
     try { setFound(await neis<School>('schoolInfo', { SCHUL_NM: name })); } catch { setErr('학교 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); }
     setBusy(false);
   }
-  function choose(s: School, g = 0) {
-    setSc(s); setGrade(g); setPeriods(null); setSched(null); setFound(null); setCenter(null); setShowNo(false); setAdj(0);
-    localStorage.setItem('school', JSON.stringify(s)); if (!g) localStorage.removeItem('grade');
+  function choose(s: School, g = 0, own = true) {
+    setSc(s); setGrade(g); setMine(own); setPeriods(null); setSched(null); setFound(null); setCenter(null); setShowNo(false); setAdj(0);
+    if (own) setRecent(saveRecent(s, g));
   }
   async function example(code: string, g: number) {
     setBusy(true); setErr('');
-    try { const r = await neis<School>('schoolInfo', { SD_SCHUL_CODE: code }); if (r.rows[0]) choose(r.rows[0], g); } catch { setErr('학교 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+    try { const r = await neis<School>('schoolInfo', { SD_SCHUL_CODE: code }); if (r.rows[0]) choose(r.rows[0], g, false); } catch { setErr('학교 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); }
     setBusy(false);
   }
 
@@ -127,7 +141,7 @@ function App() {
   useEffect(() => {
     if (!sc || !kind || !grade) return;
     const my = ++seq.current;
-    setPeriods(null); localStorage.setItem('grade', String(grade));
+    setPeriods(null); if (mine) setRecent(saveRecent(sc, grade));
     (async () => {
       const now = new Date(); const dow = (now.getDay() + 6) % 7;
       const mon = new Date(now); mon.setDate(now.getDate() - dow);
@@ -224,7 +238,7 @@ function App() {
   }, [result, sched]);
   const remember = () => {
     if (!sc) return;
-    const v: View = { code: sc.SD_SCHUL_CODE, grade, margin, center, mixed, showNo, showWk, adj, y: window.scrollY };
+    const v: View = { sc, grade, margin, center, mixed, showNo, showWk, adj, y: window.scrollY };
     try { sessionStorage.setItem('schoolView', JSON.stringify(v)); } catch { /* 저장 못 해도 이동은 그대로 */ }
   };
   const pct = (n: number) => (result && result.list.length ? `${(n / result.list.length) * 100}%` : '0%');
@@ -238,11 +252,19 @@ function App() {
         <main className="wrap narrow find">
           <p className="step">학교 맞춤 운동반 <i>1 / 2</i></p>
           <h1>아이가 다니는 학교를<br />알려 주세요</h1>
-          <p className="lead">그 학교 시간표로 하교 시각을 계산해서, 끝나고 갈 수 있는 반만 가려 드려요.</p>
+          <p className="lead">학교 시간표에 맞춰, 수업 끝나고 다닐 수 있는 반만 골라 드려요.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); search(); }}>
             <label className="in"><ISearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="학교 이름" inputMode="search" enterKeyHint="search" aria-label="학교 이름" /></label>
             <button className="bt pri" disabled={busy || q.trim().length < 2}>{busy ? '찾는 중' : '찾기'}</button>
           </form>
+          {!found && recent.length > 0 && (
+            <div className="recent">
+              <p>최근 찾은 학교</p>
+              <div className="chips">
+                {recent.map((x) => <button key={x.s.SD_SCHUL_CODE} className="chip" onClick={() => choose(x.s, x.g)}>{x.s.SCHUL_NM}{x.g ? ` ${x.g}학년` : ''}</button>)}
+              </div>
+            </div>
+          )}
           {err && <p className="warn">{err}</p>}
           {found && found.rows.length === 0 && <p className="warn">그 이름의 학교가 없어요. 줄임말 대신 &lsquo;OO중학교&rsquo;처럼 전체 이름으로 넣어 보세요.</p>}
           {found && found.rows.length > 0 && (
@@ -275,7 +297,7 @@ function App() {
         <main>
           <div className="who">
             <div className="wrap narrow">
-              <button className="scbar" onClick={() => { setSc(null); setQ(''); localStorage.removeItem('school'); }}>
+              <button className="scbar" onClick={() => { setSc(null); setQ(''); }}>
                 <span className="ic"><ISchool /></span>
                 <span><b>{sc.SCHUL_NM}</b><small>{sc.ORG_RDNMA}</small></span><em>학교 바꾸기</em>
               </button>
@@ -312,7 +334,7 @@ function App() {
                 )}
 
                 <section className="blk">
-                  <h2>요일별 하교 시각 <span>{week} 주 시간표 기준</span></h2>
+                  <h2>요일별 하교 시각 <span>{week} 주 시간표</span></h2>
                   <div className="week">
                     {ends.slice(0, 5).map((e, i) => (
                       <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
@@ -320,7 +342,7 @@ function App() {
                   </div>
                   <div className="adj">
                     <button onClick={() => setAdj(adj - 10)} aria-label="10분 이르게">−10분</button>
-                    <span>{adj === 0 ? '실제와 다르면 10분씩 고쳐 주세요' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
+                    <span>{adj === 0 ? '우리 학교 하교 시각에 맞추기' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
                     <button onClick={() => setAdj(adj + 10)} aria-label="10분 늦게">+10분</button>
                   </div>
                 </section>
@@ -347,7 +369,6 @@ function App() {
                       <button className={`chip ${ctr ? 'set' : ''}`} onClick={() => setSheet('center')}>{ctr ? cname(ctr) : '세 센터 모두'}<Caret /></button>
                       <button className="chip" aria-pressed={mixed} onClick={() => setMixed(!mixed)}>성인과 함께 듣는 반도</button>
                     </div>
-                    <p className="hint">하교 뒤 이동·준비 시간을 빼고 30분 넘게 남으면 여유, 그 안이면 빠듯이에요. 시험 날은 일찍 끝나서 겹치는 날로 세지 않아요.{result.aged > 0 && ` 반 이름의 나이·학년이 안 맞는 ${result.aged}개는 뺐어요.`}</p>
                     <div className="clist">
                       {shown.map((c, idx) => (<Fragment key={c.c + c.no}>
                         {(idx === 0 ? c.g > 0 : shown[idx - 1].g !== c.g) && GRP[c.g] && <h3 className="grp">{GRP[c.g][0]} <span>{GRP[c.g][1]}</span></h3>}
@@ -372,7 +393,6 @@ function App() {
                             )}
                             {c.hit.length === 0 && sched && !c.fr && <span className="hits none">{mon} 수업 {c.total}회, 학교 종일 행사와 겹치는 날 없음</span>}
                             {c.early.length > 0 && !c.fr && <span className="hits none">{[...new Set(c.early.map((h) => (h.k === 'exam' ? '시험' : h.EVENT_NM)))].join('·')} 날({c.early.map((h) => md(h.AA_YMD)).join(' · ')})은 학교가 일찍 끝나요</span>}
-                            {c.g === 2 && <span className="hits none">반 이름에 나이·학년 표기가 없는 청소년 반이에요.</span>}
                           </div>
                           <IChev />
                         </a>

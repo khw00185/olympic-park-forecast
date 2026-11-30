@@ -51,10 +51,11 @@ function App() {
   const kids = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen')).length : null;
   const total = c ? c.centers.reduce((a, x) => a + x.n, 0) : null;
   const ex = c ? example(c) : null;
+  const fees = c ? c.classes.filter((x) => !x.hide && (x.tg === 'kids' || x.tg === 'teen') && x.fees.length).map((x) => x.fees[0]) : [];
+  const fee = fees.length ? [Math.min(...fees), Math.max(...fees)] : null;
   const end = ex ? ex.ends[LATE] : endMin(KIND[EXK], 7), arrive = end + EXM;
   const gap = endMin(KIND[EXK], 7) - endMin(KIND[EXK], 6);
   const ctrName = c?.centers.find((x) => x.id === EXC)?.short ?? '';
-  const late = EXP.map((p, i) => (p === Math.max(...EXP) ? WD[i] : '')).filter(Boolean).join('·');
 
   return (
     <div className="home">
@@ -72,7 +73,7 @@ function App() {
             </ul>
           </div>
 
-          <div className="art" aria-label={`예시: OO중학교, 7교시인 ${WD[LATE]}요일. ${hm(end)}에 학교가 끝나 이동·준비 ${EXM}분 뒤 ${hm(arrive)} 센터 도착.`}>
+          <div className="art" aria-label="OO중학교 하교 뒤 다닐 수 있는 운동반 화면">
             <span className="blob a" /><span className="blob b" />
             <div className="trip" aria-hidden="true">
               <p className="tag"><ISchool />OO중학교 · {WD[LATE]}요일</p>
@@ -127,7 +128,7 @@ function App() {
             <li>
               <div className="shot" aria-hidden="true"><div className="mini-seg"><span>1학년</span><span className="on">2학년</span><span>3학년</span></div></div>
               <p className="n num">2</p><h3>학년을 골라요</h3>
-              <p>그 주 시간표의 교시 수로 요일별 하교 시각을 계산해요.</p>
+              <p>요일마다 다른 하교 시간에 맞춰 드려요.</p>
             </li>
             <li>
               <div className="shot" aria-hidden="true"><div className="mini-res"><p><i className="stt ok">여유</i>18:00 검도</p><p><i className="stt tight">빠듯</i>17:00 배드민턴</p><p className="off"><i className="stt no">못 감</i>16:00 스피드</p></div></div>
@@ -143,10 +144,9 @@ function App() {
           <div className="txt">
             <h2>결과는 이렇게 나와요</h2>
             <p className="desc">{mon}에 개설된 청소년 반 가운데 평일 수업 끝나고 다닐 수 있는 반만 따로 모아 보여 드려요.</p>
-            <p className="note">예시는 {late}요일이 7교시인 중학생, {ctrName} 센터, 이동·준비 {EXM}분 기준이에요.</p>
             <ul className="points">
-              <li><IClock /><span><b>하교 뒤 몇 분 남는지</b>가장 빠듯한 요일을 기준으로 알려 드려요.</span></li>
-              <li><ICal /><span><b>학교 행사와 겹치는 날</b>체험학습·축제처럼 하루 종일인 날만 세요. 시험 날은 일찍 끝나서 세지 않아요.</span></li>
+              <li><IClock /><span><b>하교 뒤 남는 시간</b>반마다 여유가 얼마나 있는지 바로 보여 드려요.</span></li>
+              <li><ICal /><span><b>학교 행사와 겹치는 날</b>체험학습·축제와 겹치는 날도 미리 알려 드려요.</span></li>
             </ul>
             <a className="bt pri" href="./school/">우리 학교로 확인하기<IArrow /></a>
           </div>
@@ -186,7 +186,7 @@ function App() {
             <article>
               <h3><IData />공식 강좌 정보</h3>
               <p>한국체육산업개발이 공개한 올림픽수영장 · 일산 · 분당 스포츠센터 강좌</p>
-              <p className="when">매일 아침 새로 받아요{c ? ` · ${c.built} 기준` : ''}</p>
+              <p className="when">매일 아침 새로 받아요</p>
             </article>
             <article>
               <h3><IArrow />수강 신청 바로가기</h3>
@@ -200,10 +200,12 @@ function App() {
       <section className="sec faq">
         <div className="wrap narrow">
           <h2>자주 묻는 것</h2>
-          <details><summary>회원가입을 해야 하나요?<IChev /></summary><p>아니요. 학교 이름과 학년만 넣으면 돼요. 고른 학교는 이 기기에만 기억해 두고 어디에도 보내지 않아요.</p></details>
-          <details><summary>어느 스포츠센터 반이 나오나요?<IChev /></summary><p>올림픽수영장(서울 송파), 일산올림픽스포츠센터(고양), 분당올림픽스포츠센터(성남) 세 곳이에요. 학교 주소에 가까운 센터를 먼저 보여 드리고, 바꿀 수 있어요.</p></details>
-          <details><summary>우리 학교 하교 시각과 달라요.<IChev /></summary><p>결과 화면의 &lsquo;−10분 / +10분&rsquo;으로 우리 학교 하교 시각에 맞추면 반 목록이 바로 다시 나와요.</p></details>
-          <details><summary>학교에서 센터까지 걸리는 시간은요?<IChev /></summary><p>이동·준비 시간을 30분, 45분, 1시간, 1시간 30분 가운데 골라요. 기본은 45분이에요.</p></details>
+          <details><summary>수강료는 얼마예요?<IChev /></summary><p>{fee ? <>{mon} 어린이·청소년 반은 한 달 {man(fee[0])}~{man(fee[1])}원이에요. </> : null}결과 화면에서 반마다 수강료를 바로 볼 수 있어요.</p></details>
+          <details><summary>우리 아이 나이에 맞는 반만 나오나요?<IChev /></summary><p>네. 학년을 고르면 반 이름에 적힌 나이(예: 17년~08년생)와 맞지 않는 반은 빼고 보여 드려요.</p></details>
+          <details><summary>신청은 어떻게 해요?<IChev /></summary><p>결과에서 반을 누르면 &lsquo;수강신청 하러 가기&rsquo; 버튼이 나와요. 한국체육산업개발 스포츠센터 공식 수강신청으로 바로 이어져요.</p></details>
+          <details><summary>학원 들렀다 가는 날도 있어요.<IChev /></summary><p>결과 화면에서 이동·준비 시간을 30분부터 1시간 30분까지 바꿀 수 있어요. 바꾸는 즉시 다닐 수 있는 반이 다시 나와요.</p></details>
+          <details><summary>어느 스포츠센터 반이 나오나요?<IChev /></summary><p>올림픽수영장(서울 송파), 일산올림픽스포츠센터(고양), 분당올림픽스포츠센터(성남) 세 곳이에요. 학교 주소에 맞춰 가까운 센터 반을 보여 드리고, 다른 센터로 바꿀 수 있어요.</p></details>
+          <details><summary>회원가입을 해야 하나요?<IChev /></summary><p>아니요. 가입·로그인 없이 학교 이름만 넣으면 바로 볼 수 있어요.</p></details>
         </div>
       </section>
 

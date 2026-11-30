@@ -92,6 +92,42 @@ export const IconX = () => (
 
 /** 바닥 시트. 열 때 history 에 한 칸 쌓아서 폰 뒤로 가기 = 시트만 닫힘. 닫기(X·바깥·Esc·고르기)도 그 칸을 되돌린다. */
 let sheetSeq = 0;
+
+/* 가로 칩 줄(.chips): 폰은 손가락으로, 데스크탑은 마우스로 끌거나 휠을 굴려 끝까지 넘긴다. 끝이 남았으면 가장자리를 흐리게(.more-l/.more-r). */
+if (typeof window !== 'undefined' && !(window as unknown as { __chips?: 1 }).__chips) {
+  (window as unknown as { __chips?: 1 }).__chips = 1;
+  const edge = (el: HTMLElement) => {
+    el.classList.toggle('more-l', el.scrollLeft > 2);
+    el.classList.toggle('more-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+  const all = () => document.querySelectorAll<HTMLElement>('.chips').forEach(edge);
+  new MutationObserver(all).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', all);
+  document.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (t.classList?.contains('chips')) edge(t); }, true);
+  let drag: { el: HTMLElement; x: number; left: number; moved: boolean } | null = null;
+  document.addEventListener('mousedown', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.chips');
+    if (el && e.button === 0 && el.scrollWidth > el.clientWidth) drag = { el, x: e.clientX, left: el.scrollLeft, moved: false };
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 5) { drag.moved = true; drag.el.classList.add('dragging'); }
+    if (drag.moved) drag.el.scrollLeft = drag.left - dx;
+  });
+  document.addEventListener('mouseup', () => {
+    if (!drag) return;
+    const d = drag; drag = null; d.el.classList.remove('dragging');
+    if (d.moved) { const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', stop, true), 0); }
+  });
+  document.addEventListener('wheel', (e) => {
+    const el = (e.target as HTMLElement).closest?.<HTMLElement>('.chips');
+    if (!el || el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if ((e.deltaY < 0 && el.scrollLeft <= 0) || (e.deltaY > 0 && el.scrollLeft >= max)) return;
+    el.scrollLeft += e.deltaY; e.preventDefault();
+  }, { passive: false });
+}
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode | ((close: () => void) => ReactNode) }) {
   const id = useRef(0);
   const closeRef = useRef(onClose);

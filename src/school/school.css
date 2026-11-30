@@ -121,3 +121,8 @@
 .leg { flex-wrap: wrap; gap: 4px 16px; }
 .grp { margin: 18px 0 2px; font-size: 16px; font-weight: 800; }
 .grp span { font-size: 13px; font-weight: 500; color: var(--t3); margin-left: 6px; }
+
+.find .recent { margin-top: 18px; }
+.find .recent p { font-size: 13.5px; font-weight: 700; color: var(--t3); margin-bottom: 8px; }
+.find .recent .chips { padding: 2px 0; }
+.find .recent .chip { border-color: var(--ln); }

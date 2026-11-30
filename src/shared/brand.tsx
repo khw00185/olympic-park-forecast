@@ -42,7 +42,7 @@ export function Header({ home = './' }: { home?: string; school?: string; here?:
 }
 
 const K = 'https://www.ksponco.or.kr';
-export function Footer({ base = './', built }: { base?: string; built?: string }) {
+export function Footer({ base = './' }: { base?: string; built?: string }) {
   return (
     <footer className="bfoot">
       <div className="wrap">
@@ -72,7 +72,6 @@ export function Footer({ base = './', built }: { base?: string; built?: string }
         </div>
         <p className="note">
           <b>공공데이터 활용 서비스</b> · 한국체육산업개발이나 교육부가 운영하는 공식 서비스가 아니에요. 수강 신청은 각 센터 공식 수강신청에서 할 수 있어요.
-          {built && <> 강좌 자료 {built} 기준.</>}
         </p>
       </div>
     </footer>
