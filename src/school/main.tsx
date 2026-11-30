@@ -234,10 +234,9 @@ function App() {
   const hol = evs.filter((e) => e.k === 'holiday');
   const ownRuns = useMemo(() => runsOf(own), [own]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 이동 수단: 고른 것 → 대중교통 → (가까우면 도보) → 자동차
+  // 이동 수단: 고른 것 → 대중교통 → 자동차
   const md0: Mode | '' = !route ? '' : mode && route.modes.includes(mode) ? mode
     : route.modes.includes('transit') ? 'transit'
-    : route.modes.includes('walk') && Math.min(...Object.values(route.centers).map((c) => c.walk ?? 999)) <= 30 ? 'walk'
     : route.modes.includes('car') ? 'car' : route.modes[0];
   const result = useMemo(() => {
     if (!d || !ends || !sc || route === undefined) return null;
@@ -488,6 +487,7 @@ function App() {
                       </Fragment>))}
                       {result.n.no > 0 && <button className="morebtn" onClick={() => setShowNo(!showNo)}>{showNo ? '못 가는 반 접기' : `하교가 늦어 못 가는 반 ${result.n.no}개 보기`}</button>}
                       {result.n.wk > 0 && <button className="morebtn" onClick={() => setShowWk(!showWk)}>{showWk ? '주말 반 접기' : `주말 반 ${result.n.wk}개 보기`}</button>}
+                      {result.list.length > 0 && result.list.every((c) => c.g >= 3) && md0 && <div className="hold"><b>{md0 === 'transit' ? '대중교통으로는' : md0 === 'walk' ? '걸어서는' : '차로는'} 평일에 다닐 수 있는 반이 없어요</b>다른 이동 수단을 골라 보세요.</div>}
                       {result.list.length === 0 && <div className="hold"><b>맞는 반이 없어요</b>&lsquo;성인과 함께 듣는 반도&rsquo;를 켜거나 센터를 바꿔 보세요.</div>}
                     </div>
                   </section>

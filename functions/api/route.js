@@ -97,8 +97,8 @@ export async function onRequestGet({ request, env }) {
     const modes = ['transit', 'walk', 'car'].filter((m) => Object.values(centers).some((c) => c[m] != null));
     if (!modes.length) return new Response(JSON.stringify({ ok: false, why: 'noroute', errs }), { headers: HEAD });
     const full = src === 'kakao' && modes.length === 3;
-    const res = new Response(JSON.stringify({ ok: true, src, modes, centers, errs: errs.slice(0, 6) }), { headers: { ...HEAD, 'cache-control': `public, max-age=${full ? 2592000 : 300}` } });
-    if (cache && full) await cache.put(ck, res.clone());
+    const res = new Response(JSON.stringify({ ok: true, src, modes, centers, errs: errs.slice(0, 6) }), { headers: { ...HEAD, 'cache-control': `public, max-age=${full ? 2592000 : 1800}` } });
+    if (cache) await cache.put(ck, res.clone()); // 일부만 받은 결과도 30분 캐시(카카오가 켜지면 곧 새로 받음)
     return res;
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, why: 'error' }), { headers: HEAD });
