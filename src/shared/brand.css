@@ -1,0 +1,87 @@
+/* 올팍 길잡이 디자인 시스템 (첫 화면·학교 맞춤 운동반에만 적용. 다른 화면은 ui.css 그대로)
+   색: 남색(글·어두운 띠) + 파랑(누르는 것) + 노랑(로고 점·강조 한 군데). 상태색은 초록/주황/회색.
+   면: 흰 바탕이 기본, 구역을 나눌 때만 옅은 파랑 띠. 테두리 1px 이 기본이고 그림자는 '떠 있는 제품 조각' 한 종류뿐.
+   모서리: 누르는 것 12, 판 20, 큰 그림판 28. 간격: 8 배수, 구역 사이 64(넓은 화면 104). */
+:root {
+  --navy: #0b1f44;
+  --blue: #1f5eff;
+  --blue-d: #1548d4;
+  --blue-soft: #eaf0ff;
+  --band: #f4f7fc;
+  --sun: #ffb81c;
+  --t1: #0b1f44;
+  --t2: #46526a;
+  --t3: #5f6b80;
+  --ln: #e3e8f0;
+  --ok: #0b7d55; --ok-soft: #e2f5ec;
+  --tight: #9a4b02; --tight-soft: #fdf0de;
+  --no: #6b7486; --no-soft: #eef0f4;
+  --r-s: 12px; --r-m: 20px; --r-l: 28px;
+  --float: 0 10px 30px rgba(11, 31, 68, .10), 0 1px 2px rgba(11, 31, 68, .06);
+  --gut: 20px;
+  /* ui.css 변수도 같은 색으로 맞춘다(바닥 시트·칩이 이 화면에서 같은 톤이 되도록) */
+  --ink: var(--t1); --ink2: var(--t2); --ink3: var(--t3); --line: var(--ln);
+  --bg: #fff; --card: #fff; --accent: var(--blue-d); --accent-soft: var(--blue-soft);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--t1); background: #fff;
+  -webkit-font-smoothing: antialiased;
+  font-size: 16px; line-height: 1.6; letter-spacing: -0.012em; word-break: keep-all;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid rgba(31, 94, 255, .45); outline-offset: 2px; border-radius: 6px; }
+
+.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 var(--gut); }
+
+/* 머리줄 */
+.bhead { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ln); }
+.bhead .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { display: inline-flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--navy); }
+.logo svg { width: 30px; height: 30px; flex: none; }
+.bhead nav { display: flex; align-items: center; gap: 4px; }
+.bhead nav a { font-size: 14.5px; font-weight: 600; color: var(--t2); padding: 8px 10px; border-radius: 10px; }
+.bhead nav a.go { color: var(--blue-d); background: var(--blue-soft); padding: 8px 14px; }
+@media (max-width: 599px) { .bhead nav a:not(.go) { display: none; } }
+
+/* 버튼 */
+.bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 56px; padding: 0 24px; border-radius: var(--r-s); font-size: 17px; font-weight: 700; white-space: nowrap; transition: background .15s; }
+.bt.pri { background: var(--blue); color: #fff; }
+.bt.pri:hover { background: var(--blue-d); }
+.bt.pri:disabled { background: #b9c6e6; cursor: default; }
+.bt.line { border: 1px solid var(--ln); color: var(--navy); background: #fff; }
+.bt.line:hover { border-color: #c5cede; }
+.bt svg { width: 18px; height: 18px; }
+
+/* 학교 이름 넣는 칸 (첫 화면·학교 화면 공통) */
+.ask { display: flex; gap: 8px; }
+.ask .in { flex: 1; min-width: 0; position: relative; }
+.ask .in svg { position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: var(--t3); pointer-events: none; }
+.ask input { width: 100%; height: 56px; border-radius: var(--r-s); border: 1.5px solid #c9d2e3; background: #fff; padding: 0 14px 0 46px; font-size: 17px; outline: none; }
+.ask input::placeholder { color: #6a7488; }
+.ask input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(31, 94, 255, .14); }
+.ask .bt { flex: none; }
+
+/* 상태 딱지 */
+.stt { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 99px; font-size: 12.5px; font-weight: 800; font-style: normal; white-space: nowrap; }
+.stt.ok { background: var(--ok-soft); color: var(--ok); }
+.stt.tight { background: var(--tight-soft); color: var(--tight); }
+.stt.no { background: var(--no-soft); color: var(--no); }
+
+/* 바닥글 */
+.bfoot { background: var(--band); border-top: 1px solid var(--ln); padding: 40px 0 48px; font-size: 13.5px; color: var(--t2); line-height: 1.7; }
+.bfoot .cols { display: grid; gap: 28px; }
+.bfoot h3 { font-size: 13px; font-weight: 700; color: var(--t3); margin-bottom: 8px; }
+.bfoot ul { list-style: none; margin: 0; padding: 0; }
+.bfoot li a { display: inline-flex; align-items: center; gap: 4px; padding: 3px 0; color: var(--t1); font-weight: 500; }
+.bfoot li a svg { width: 13px; height: 13px; color: var(--t3); }
+.bfoot .note { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--ln); font-size: 12.5px; color: var(--t3); }
+.bfoot .note b { color: var(--t2); font-weight: 600; }
+@media (min-width: 760px) { .bfoot .cols { grid-template-columns: 1.4fr 1fr 1fr; } }

@@ -1,8 +1,10 @@
-import { StrictMode, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, StrictMode, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../shared/ui.css';
+import '../shared/brand.css';
 import './school.css';
-import { Caret, IconRight, Picker, Top, WD, man, useJson, type Opt } from '../shared/ui';
+import { Caret, Picker, WD, man, useJson, type Opt } from '../shared/ui';
+import { Footer, Header, IArrow, ICheck, IChev, IClock, IData, ISchool, ISearch } from '../shared/brand';
 
 type Course = { c: string; no: string; sport: string; name: string; t0: string; t1: string; days: string; target: string; tg: string; fees: number[]; hide?: number };
 type Center = { id: string; name: string; short: string };
@@ -77,6 +79,7 @@ function App() {
   const [center, setCenter] = useState<string | null>(null); // null = 학교 주소로 자동
   const [mixed, setMixed] = useState(false);
   const [showNo, setShowNo] = useState(false);
+  const [showWk, setShowWk] = useState(false);
   const [adj, setAdj] = useState(0);
   const [sheet, setSheet] = useState('');
   const seq = useRef(0);
@@ -84,8 +87,8 @@ function App() {
   const kind = sc ? KIND[sc.SCHUL_KND_SC_NM] : undefined;
   const tgs = sc?.SCHUL_KND_SC_NM === '초등학교' ? ['kids', 'teen'] : ['teen'];
 
-  async function search() {
-    const name = q.trim();
+  async function search(given?: string) {
+    const name = (given ?? q).trim();
     if (name.length < 2) return;
     setBusy(true); setErr('');
     try { setFound(await neis<School>('schoolInfo', { SCHUL_NM: name })); } catch { setErr('학교 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.'); }
@@ -200,145 +203,191 @@ function App() {
       return { ...c, st, slack, wd, total, hit, hday };
     });
     const rank = { ok: 0, tight: 1, no: 2 };
-    out.sort((a, b) => rank[a.st] - rank[b.st] || a.c.localeCompare(b.c) || a.t0.localeCompare(b.t0) || a.name.localeCompare(b.name));
-    return { list: out, aged: cand.length - pool.length, n: { ok: out.filter((x) => x.st === 'ok').length, tight: out.filter((x) => x.st === 'tight').length, no: out.filter((x) => x.st === 'no').length } };
+    out.sort((a, b) => Number(a.wd < 0) - Number(b.wd < 0) || rank[a.st] - rank[b.st] || a.c.localeCompare(b.c) || a.t0.localeCompare(b.t0) || a.name.localeCompare(b.name));
+    return { list: out, aged: cand.length - pool.length, n: { wk: out.filter((x) => x.wd < 0).length, ok: out.filter((x) => x.st === 'ok' && x.wd >= 0).length, tight: out.filter((x) => x.st === 'tight').length, no: out.filter((x) => x.st === 'no').length } };
   }, [d, ends, sc, grade, margin, ctr, mixed, evs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mon = d ? `${Number(d.month.slice(5, 7))}월` : '';
   const cname = (id: string) => d?.centers.find((c) => c.id === id)?.short ?? id;
   const centerOpts: Opt[] = [{ v: '', label: '세 센터 모두' }, ...(d?.centers ?? []).map((c) => ({ v: c.id, label: c.short }))];
-  const shown = result ? result.list.filter((c) => showNo || c.st !== 'no') : [];
+  const shown = result ? result.list.filter((c) => (c.wd < 0 ? showWk : showNo || c.st !== 'no')) : [];
+
+  // 첫 화면에서 넘어온 주소: ?q=학교이름(바로 찾기), ?ex=학교코드&g=학년(예시 바로 열기)
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    const ex = p.get('ex'), name = (p.get('q') || '').trim();
+    if (ex) { setSc(null); example(ex, Number(p.get('g') || 0)); } else if (name.length >= 2) { setSc(null); setQ(name); search(name); }
+    if (ex || name) history.replaceState(null, '', location.pathname);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const go = result ? result.n.ok + result.n.tight : 0;
+  const pct = (n: number) => (result && result.list.length ? `${(n / result.list.length) * 100}%` : '0%');
+  const who = sc?.SCHUL_KND_SC_NM === '초등학교' ? '어린이·청소년' : '청소년';
 
   return (
-    <div className="page school">
-      <Top title="학교 맞춤 운동반" />
+    <div className="sch">
+      <Header home="../" here="school" />
 
       {!sc && (
-        <section className="find">
-          <h2>학교 이름을 넣으면<br />하교 뒤 갈 수 있는 반을 가려 드려요</h2>
-          <form onSubmit={(e) => { e.preventDefault(); search(); }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="예: 서현중" inputMode="search" enterKeyHint="search" aria-label="학교 이름" />
-            <button className="btn primary" disabled={busy || q.trim().length < 2}>{busy ? '찾는 중' : '찾기'}</button>
+        <main className="wrap narrow find">
+          <p className="step">학교 맞춤 운동반 <i>1 / 2</i></p>
+          <h1>아이가 다니는 학교를<br />알려 주세요</h1>
+          <p className="lead">그 학교 시간표로 하교 시각을 계산해서, 끝나고 갈 수 있는 반만 가려 드려요.</p>
+          <form className="ask" onSubmit={(e) => { e.preventDefault(); search(); }}>
+            <label className="in"><ISearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="학교 이름 (예: 서현중)" inputMode="search" enterKeyHint="search" aria-label="학교 이름" /></label>
+            <button className="bt pri" disabled={busy || q.trim().length < 2}>{busy ? '찾는 중' : '찾기'}</button>
           </form>
           {err && <p className="warn">{err}</p>}
-          {found && found.rows.length === 0 && <p className="warn">그 이름의 학교가 없어요.</p>}
+          {found && found.rows.length === 0 && <p className="warn">그 이름의 학교가 없어요. 줄임말 대신 &lsquo;서현중학교&rsquo;처럼 넣어 보세요.</p>}
           {found && found.rows.length > 0 && (
             <ul className="slist">
               {found.rows.filter((s) => KIND[s.SCHUL_KND_SC_NM]).map((s) => (
-                <li key={s.SD_SCHUL_CODE}><button onClick={() => choose(s)}><span><b>{s.SCHUL_NM}</b><small>{s.ORG_RDNMA}</small></span><IconRight /></button></li>
+                <li key={s.SD_SCHUL_CODE}><button onClick={() => choose(s)}><span className="ic"><ISchool /></span><span><b>{s.SCHUL_NM}</b><small>{s.ORG_RDNMA}</small></span><IChev /></button></li>
               ))}
               {found.total > found.rows.length && <li className="more">같은 이름이 {found.total}곳이에요. 이름을 더 길게 넣어 주세요.</li>}
             </ul>
           )}
           {!found && (
             <>
-              <div className="label">바로 보기</div>
+              <h2 className="sub">센터 근처 학교로 먼저 보기</h2>
               <ul className="slist">
                 {EXAMPLES.map((x) => (
-                  <li key={x.code}><button disabled={busy} onClick={() => example(x.code, x.grade)}><span><b>{x.label}</b><small>{x.sub} · 실제 시간표·학사일정으로</small></span><IconRight /></button></li>
+                  <li key={x.code}><button disabled={busy} onClick={() => example(x.code, x.grade)}><span className="ic"><ISchool /></span><span><b>{x.label}</b><small>{x.sub} · 이번 주 실제 시간표로</small></span><IChev /></button></li>
                 ))}
+              </ul>
+              <ul className="assure">
+                <li><ICheck />가입·로그인 없이 바로</li>
+                <li><ICheck />교육부 NEIS 시간표·학사일정</li>
+                <li><ICheck />{mon || '이번 달'} 올림픽수영장·일산·분당 강좌표</li>
               </ul>
             </>
           )}
-        </section>
+        </main>
       )}
 
       {sc && kind && (
-        <>
-          <button className="scbar" onClick={() => { setSc(null); setQ(''); localStorage.removeItem('school'); }}>
-            <span><b>{sc.SCHUL_NM}</b><small>{sc.ORG_RDNMA}</small></span><em>바꾸기</em>
-          </button>
-          <div className="chips grades">
-            {Array.from({ length: kind.grades }, (_, i) => (
-              <button key={i} className="chip" aria-pressed={grade === i + 1} onClick={() => setGrade(i + 1)}>{i + 1}학년</button>
-            ))}
+        <main>
+          <div className="who">
+            <div className="wrap narrow">
+              <button className="scbar" onClick={() => { setSc(null); setQ(''); localStorage.removeItem('school'); }}>
+                <span className="ic"><ISchool /></span>
+                <span><b>{sc.SCHUL_NM}</b><small>{sc.ORG_RDNMA}</small></span><em>학교 바꾸기</em>
+              </button>
+              <div className="grades" role="group" aria-label="학년">
+                {Array.from({ length: kind.grades }, (_, i) => (
+                  <button key={i} aria-pressed={grade === i + 1} onClick={() => setGrade(i + 1)}>{i + 1}학년</button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {!grade && <div className="empty"><b>학년을 골라 주세요</b>학년마다 끝나는 시각이 달라요.</div>}
-          {grade > 0 && !periods && <div className="empty">시간표를 읽는 중…</div>}
+          <div className="wrap narrow">
+            {!grade && <div className="hold"><p className="step">학교 맞춤 운동반 <i>2 / 2</i></p><b>몇 학년인가요?</b>학년마다 끝나는 시각이 달라요.</div>}
+            {grade > 0 && !periods && <div className="hold"><span className="spin" /><b>이번 주 시간표를 읽고 있어요</b>교육부 NEIS에서 바로 가져와요.</div>}
 
-          {grade > 0 && periods && ends && (
-            <>
-              <section className="sec">
-                <div className="label">하교 시각 <span>추정 · {week} 주 시간표</span></div>
-                <div className="week">
-                  {ends.slice(0, 5).map((e, i) => (
-                    <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
-                  ))}
-                </div>
-                <div className="adj">
-                  <button onClick={() => setAdj(adj - 10)} aria-label="10분 이르게">−10분</button>
-                  <span>{adj === 0 ? '9시 시작·표준 수업시간으로 계산' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
-                  <button onClick={() => setAdj(adj + 10)} aria-label="10분 늦게">+10분</button>
-                </div>
-              </section>
+            {grade > 0 && periods && ends && (
+              <>
+                {result && (
+                  <section className="sum">
+                    <p className="k">{sc.SCHUL_NM} {grade}학년 · {mon} {who} 반 {result.list.length}개 가운데</p>
+                    <h1>평일 하교 뒤 갈 수 있는 반 <strong className="num">{go}</strong>개</h1>
+                    {result.list.length > 0 && (
+                      <>
+                        <div className="bar" aria-hidden="true"><i className="ok" style={{ width: pct(result.n.ok) }} /><i className="tight" style={{ width: pct(result.n.tight) }} /><i className="no" style={{ width: pct(result.n.no) }} /><i className="wk" style={{ width: pct(result.n.wk) }} /></div>
+                        <ul className="leg num">
+                          <li className="ok"><i />여유 <b>{result.n.ok}</b></li>
+                          <li className="tight"><i />빠듯 <b>{result.n.tight}</b></li>
+                          <li className="no"><i />못 감 <b>{result.n.no}</b></li>
+                          {result.n.wk > 0 && <li className="wk"><i />주말 반 <b>{result.n.wk}</b></li>}
+                        </ul>
+                      </>
+                    )}
+                  </section>
+                )}
 
-              {sched && (
-                <section className="sec">
-                  <div className="label">{mon} 이 학교만의 일정 <span>NEIS 학사일정</span></div>
-                  {own.length > 0 ? (
-                    <ul className="evs">
-                      {own.map((e, i) => (
-                        <li key={i} className={e.k}><span className="num">{md(e.AA_YMD)} {WD[wdOf(e.AA_YMD)]}</span><b>{e.EVENT_NM}</b>{KLABEL[e.k] && <em>{KLABEL[e.k]}</em>}</li>
-                      ))}
-                    </ul>
-                  ) : <p className="hint">{mon}에 평일 학교 행사·시험·휴업일이 없어요.</p>}
-                  {hol.length > 0 && <p className="hint">공휴일 {hol.map((e) => `${md(e.AA_YMD)} ${e.EVENT_NM}`).join(' · ')}</p>}
-                </section>
-              )}
-
-              <div className="chips opts">
-                <button className="chip set" onClick={() => setSheet('margin')}>이동·준비 {MARGIN.find((m) => m.v === margin)!.label}<Caret /></button>
-                <button className={`chip ${ctr ? 'set' : ''}`} onClick={() => setSheet('center')}>{ctr ? cname(ctr) : '세 센터 모두'}<Caret /></button>
-                <button className="chip" aria-pressed={mixed} onClick={() => setMixed(!mixed)}>성인과 함께 듣는 반도</button>
-              </div>
-
-              {result && (
-                <section className="sec">
-                  <div className="tally num">
-                    <span className="ok"><b>{result.n.ok}</b>여유</span>
-                    <span className="tight"><b>{result.n.tight}</b>빠듯</span>
-                    <span className="no"><b>{result.n.no}</b>못 감</span>
-                  </div>
-                  <p className="hint">{mon} {sc.SCHUL_KND_SC_NM === '초등학교' ? '어린이·청소년' : '청소년'} 반 {result.list.length}개. 하교 뒤 이동·준비 시간을 빼고 30분 넘게 남으면 여유, 그 안이면 빠듯이에요.{result.aged > 0 && ` 반 이름의 나이·학년이 안 맞는 ${result.aged}개는 뺐어요.`}</p>
-                  <div className="clist">
-                    {shown.map((c) => (
-                      <a key={c.c + c.no} className={`ccard ${c.st}`} href={`../class/?c=${c.c}#${encodeURIComponent(`c=${c.c}-${c.no}`)}`}>
-                        <div className="ct num">{c.t0}<small>~{c.t1}</small></div>
-                        <div className="cb">
-                          <b>{c.name}</b>
-                          <span>{cname(c.c)} · {c.days.split('').join('·')}{c.fees.length ? ` · ${man(c.fees[0])}원` : ''}</span>
-                          <span className="why">
-                            <i className={`st ${c.st}`}>{STL[c.st]}</i>
-                            {c.wd >= 0 ? (c.slack >= 0 ? `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${c.slack}분 뒤 시작` : `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교, 수업이 ${-c.slack}분 먼저 시작`) : '주말 반'}
-                          </span>
-                          {c.hit.length > 0 && (
-                            <span className="hits">
-                              <strong>{mon} 수업 {c.total}회 중 학교 일정과 겹침 {c.hit.length}회</strong>
-                              {c.hit.map((h, i) => <em key={i} className={h.k}>{md(h.AA_YMD)} {h.EVENT_NM}</em>)}
-                            </span>
-                          )}
-                          {c.hit.length === 0 && sched && <span className="hits none">{mon} 수업 {c.total}회, 학교 일정과 겹치는 날 없음</span>}
-                          {c.hday.length > 0 && <span className="hits none">공휴일 {c.hday.map((h) => md(h.AA_YMD)).join(' · ')}은 센터 휴강 여부 확인</span>}
-                        </div>
-                        <IconRight />
-                      </a>
+                <section className="blk">
+                  <h2>요일별 하교 시각 <span>추정 · {week} 주 시간표</span></h2>
+                  <div className="week">
+                    {ends.slice(0, 5).map((e, i) => (
+                      <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
                     ))}
-                    {result.n.no > 0 && <button className="morebtn" onClick={() => setShowNo(!showNo)}>{showNo ? '못 가는 반 접기' : `하교가 늦어 못 가는 반 ${result.n.no}개 보기`}</button>}
-                    {result.list.length === 0 && <div className="empty"><b>맞는 반이 없어요</b>'성인과 함께 듣는 반도'를 켜거나 센터를 바꿔 보세요.</div>}
+                  </div>
+                  <div className="adj">
+                    <button onClick={() => setAdj(adj - 10)} aria-label="10분 이르게">−10분</button>
+                    <span>{adj === 0 ? '실제와 다르면 10분씩 고쳐 주세요' : `${adj > 0 ? '+' : ''}${adj}분 고침`}</span>
+                    <button onClick={() => setAdj(adj + 10)} aria-label="10분 늦게">+10분</button>
                   </div>
                 </section>
-              )}
-            </>
-          )}
-        </>
+
+                {sched && (
+                  <section className="blk">
+                    <h2>{mon} 이 학교 일정 <span>NEIS 학사일정</span></h2>
+                    {own.length > 0 ? (
+                      <ul className="evs">
+                        {own.map((e, i) => (
+                          <li key={i} className={e.k}><span className="num">{md(e.AA_YMD)} {WD[wdOf(e.AA_YMD)]}</span><b>{e.EVENT_NM}</b>{KLABEL[e.k] && <em>{KLABEL[e.k]}</em>}</li>
+                        ))}
+                      </ul>
+                    ) : <p className="hint">{mon}에 평일 학교 행사·시험·휴업일이 없어요.</p>}
+                    {hol.length > 0 && <p className="hint">공휴일 {hol.map((e) => `${md(e.AA_YMD)} ${e.EVENT_NM}`).join(' · ')}</p>}
+                  </section>
+                )}
+
+                {result && (
+                  <section className="blk list">
+                    <h2>갈 수 있는 반</h2>
+                    <div className="chips opts">
+                      <button className="chip set" onClick={() => setSheet('margin')}>이동·준비 {MARGIN.find((m) => m.v === margin)!.label}<Caret /></button>
+                      <button className={`chip ${ctr ? 'set' : ''}`} onClick={() => setSheet('center')}>{ctr ? cname(ctr) : '세 센터 모두'}<Caret /></button>
+                      <button className="chip" aria-pressed={mixed} onClick={() => setMixed(!mixed)}>성인과 함께 듣는 반도</button>
+                    </div>
+                    <p className="hint">하교 뒤 이동·준비 시간을 빼고 30분 넘게 남으면 여유, 그 안이면 빠듯이에요.{result.aged > 0 && ` 반 이름의 나이·학년이 안 맞는 ${result.aged}개는 뺐어요.`}</p>
+                    <div className="clist">
+                      {shown.map((c, idx) => (<Fragment key={c.c + c.no}>
+                        {c.wd < 0 && (idx === 0 || shown[idx - 1].wd >= 0) && <h3 className="grp">주말 반 <span>학교 시간과 상관없이 갈 수 있어요</span></h3>}
+                        <a className={`ccard ${c.st}`} href={`../class/?c=${c.c}#${encodeURIComponent(`c=${c.c}-${c.no}`)}`}>
+                          <div className="ct num">{c.t0}<small>~{c.t1}</small></div>
+                          <div className="cb">
+                            <b>{c.name}</b>
+                            <span>{cname(c.c)} · {c.days.split('').join('·')}{c.fees.length ? ` · ${man(c.fees[0])}원` : ''}</span>
+                            <span className="why">
+                              <i className={`stt ${c.st}`}>{STL[c.st]}</i>
+                              {c.wd >= 0 ? (c.slack >= 0 ? `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${c.slack}분 뒤 시작` : `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교, 수업이 ${-c.slack}분 먼저 시작`) : '주말 반'}
+                            </span>
+                            {c.hit.length > 0 && (
+                              <span className="hits">
+                                <strong>{mon} 수업 {c.total}회 중 학교 일정과 겹침 {c.hit.length}회</strong>
+                                {c.hit.map((h, i) => <em key={i} className={h.k}>{md(h.AA_YMD)} {h.EVENT_NM}</em>)}
+                              </span>
+                            )}
+                            {c.hit.length === 0 && sched && <span className="hits none">{mon} 수업 {c.total}회, 학교 일정과 겹치는 날 없음</span>}
+                            {c.hday.length > 0 && <span className="hits none">공휴일 {c.hday.map((h) => md(h.AA_YMD)).join(' · ')}은 센터 휴강 여부 확인</span>}
+                          </div>
+                          <IChev />
+                        </a>
+                      </Fragment>))}
+                      {result.n.no > 0 && <button className="morebtn" onClick={() => setShowNo(!showNo)}>{showNo ? '못 가는 반 접기' : `하교가 늦어 못 가는 반 ${result.n.no}개 보기`}</button>}
+                      {result.n.wk > 0 && <button className="morebtn" onClick={() => setShowWk(!showWk)}>{showWk ? '주말 반 접기' : `주말 반 ${result.n.wk}개 보기`}</button>}
+                      {result.list.length === 0 && <div className="hold"><b>맞는 반이 없어요</b>&lsquo;성인과 함께 듣는 반도&rsquo;를 켜거나 센터를 바꿔 보세요.</div>}
+                    </div>
+                  </section>
+                )}
+
+                <section className="basis">
+                  <h2>이 결과는 이렇게 계산했어요</h2>
+                  <ul>
+                    <li><IData /><span><b>자료</b>교육부 NEIS 학교기본정보·시간표·학사일정(지금 불러옴), 공공데이터포털 한국체육산업개발 올림픽수영장·일산·분당 강좌정보{d ? `(${mon}분, ${d.built} 확인)` : ''}</span></li>
+                    <li><IClock /><span><b>하교 시각은 추정</b>NEIS에는 종 치는 시각이 없어요. 그 주 교시 수에 9시 시작, 수업 {kind.len}분, 쉬는 시간 10분, 4교시 뒤 점심을 넣어 계산했고 1반 기준이에요. 방과후 수업·돌봄은 들어 있지 않아요.</span></li>
+                  </ul>
+                  <a className="bt line" href="../class/">조건으로 전체 강좌 고르기<IArrow /></a>
+                </section>
+              </>
+            )}
+          </div>
+        </main>
       )}
 
-      <footer className="foot">
-        <p>자료: 교육부 NEIS 학교기본정보·시간표·학사일정(실시간), 공공데이터포털 한국체육산업개발 올림픽수영장·일산·분당 강좌정보{d ? `(${mon}분, ${d.built} 확인)` : ''}.</p>
-        <p>NEIS에는 종 치는 시각이 없어요. 하교 시각은 그 주 교시 수에 9시 시작, 수업 {kind ? kind.len : 45}분, 쉬는 시간 10분, 4교시 뒤 점심을 넣어 계산한 추정이고 1반 기준이에요. 방과후 수업·돌봄은 들어 있지 않아요.</p>
-        <p><a href="../class/">조건으로 전체 강좌 고르기</a></p>
-      </footer>
+      <Footer base="../" built={d?.built} />
 
       {sheet === 'margin' && <Picker title="학교에서 센터까지" opts={MARGIN} value={margin} onPick={setMargin} onClose={() => setSheet('')} />}
       {sheet === 'center' && <Picker title="어느 센터" opts={centerOpts} value={ctr} onPick={setCenter} onClose={() => setSheet('')} />}
