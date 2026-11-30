@@ -65,13 +65,13 @@ export function Footer({ base = './', built }: { base?: string; built?: string }
               <li><a href={`${K}/spm`} target="_blank" rel="noopener">스포츠센터 수강신청<IOut /></a></li>
               <li><a href="https://open.neis.go.kr" target="_blank" rel="noopener">교육부 NEIS 교육정보 개방 포털<IOut /></a></li>
               <li><a href="https://www.data.go.kr" target="_blank" rel="noopener">공공데이터포털<IOut /></a></li>
-              <li><a href="https://github.com/khw00185/olympic-park-forecast" target="_blank" rel="noopener">소스 코드<IOut /></a></li>
+              
             </ul>
           </div>
         </div>
         <p className="note">
-          <b>공공데이터 활용 서비스</b> · 한국체육산업개발이나 교육부가 운영하는 공식 서비스가 아니에요. 수강 신청과 정확한 모집 내용은 각 센터 공식 안내에서 확인해 주세요.
-          {built && <> 강좌 자료 확인 {built}.</>}
+          <b>공공데이터 활용 서비스</b> · 한국체육산업개발이나 교육부가 운영하는 공식 서비스가 아니에요. 수강 신청은 각 센터 공식 수강신청에서 할 수 있어요.
+          {built && <> 강좌 자료 {built} 기준.</>}
         </p>
       </div>
     </footer>

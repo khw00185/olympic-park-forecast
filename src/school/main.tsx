@@ -4,9 +4,15 @@ import '../shared/ui.css';
 import '../shared/brand.css';
 import './school.css';
 import { Caret, Picker, WD, man, useJson, type Opt } from '../shared/ui';
-import { Footer, Header, IArrow, ICheck, IChev, IClock, IData, ISchool, ISearch } from '../shared/brand';
+import { Footer, Header, IArrow, ICheck, IChev, IData, ISchool, ISearch } from '../shared/brand';
+import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course, type St } from '../shared/judge';
 
-type Course = { c: string; no: string; sport: string; name: string; t0: string; t1: string; days: string; target: string; tg: string; fees: number[]; hide?: number };
+/** 강좌 상세로 갔다가 돌아왔을 때 보던 그대로(조건·펼침·스크롤) 보여 주려고 이 탭에만 잠깐 남긴다. */
+type View = { code: string; grade: number; margin: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
+const V0: View | null = (() => { try { return JSON.parse(sessionStorage.getItem('schoolView') || 'null'); } catch { return null; } })();
+/** 뒤로가기로 돌아왔거나, 상세의 '학교 맞춤 결과로' 버튼으로 왔을 때만 되살린다. */
+const BACK = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward' || (() => { try { const b = sessionStorage.getItem('schoolBack') === '1'; sessionStorage.removeItem('schoolBack'); return b; } catch { return false; } })();
+
 type Center = { id: string; name: string; short: string };
 type Data = { month: string; built: string; centers: Center[]; classes: Course[] };
 type School = { ATPT_OFCDC_SC_CODE: string; SD_SCHUL_CODE: string; SCHUL_NM: string; SCHUL_KND_SC_NM: string; ORG_RDNMA: string; LCTN_SC_NM: string };
@@ -22,18 +28,6 @@ async function neis<T>(svc: string, q: Record<string, string>): Promise<{ total:
   return { total: b[0].head[0].list_total_count as number, rows: (b[1]?.row ?? []) as T[] };
 }
 
-const KIND: Record<string, { svc: string; grades: number; len: number; lunchAfter: number; lunch: number }> = {
-  초등학교: { svc: 'elsTimetable', grades: 6, len: 40, lunchAfter: 4, lunch: 50 },
-  중학교: { svc: 'misTimetable', grades: 3, len: 45, lunchAfter: 4, lunch: 60 },
-  고등학교: { svc: 'hisTimetable', grades: 3, len: 50, lunchAfter: 4, lunch: 60 },
-};
-/** 교시 수 → 끝나는 시각(분). 9시 시작, 쉬는 시간 10분, 4교시 뒤 점심. 학교마다 다르므로 화면에서 '추정'으로 적고 고칠 수 있게 한다. */
-function endMin(k: (typeof KIND)[string], p: number) {
-  if (p <= 0) return 0;
-  return 9 * 60 + p * k.len + (p - 1) * 10 + (p > k.lunchAfter ? k.lunch - 10 : 0);
-}
-const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 const iso = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
 const md = (s: string) => `${Number(s.slice(4, 6))}.${Number(s.slice(6, 8))}`;
@@ -63,12 +57,6 @@ function gradeOk(e: Sched, g: number) {
   }
   return true;
 }
-/** 자유이용: 정해진 시작 시각에 맞춰 가는 수업이 아니라 운영 시간 안에 아무 때나 가는 반(헬스 매일 06:00~21:50, 스케이트 월자유 2시간 등). */
-const isFree = (c: Course) => toMin(c.t1) - toMin(c.t0) >= 100 && /자유|헬스|매일/.test(c.name);
-/** 반 이름에 나이·학년 표기가 하나도 없는 반(대상 칸만 '청소년'). 신청 전에 확인이 필요해 아래로 내린다. */
-const noAge = (c: Course) => !/\d{2}\s*년|\d\s*세|세\s*이상|어린이|청소년|학생|초등|초\d|중등|중학|고등|중고|유아|아동|키즈|주니어/.test(c.name);
-const FREE_OK = 60; // 자유이용: 도착한 뒤 60분 넘게 남으면 여유, 30분 넘으면 빠듯
-
 const MARGIN: Opt[] = [{ v: '30', label: '30분', sub: '걸어서 가까움' }, { v: '45', label: '45분' }, { v: '60', label: '1시간' }, { v: '90', label: '1시간 30분' }];
 const GRP: Record<number, [string, string]> = {
   1: ['자유이용', '운영 시간 안에 아무 때나 가는 반이에요'],
@@ -76,14 +64,12 @@ const GRP: Record<number, [string, string]> = {
   3: ['못 가는 반', '하교가 늦어요'],
   4: ['주말 반', '학교 시간과 상관없이 갈 수 있어요'],
 };
-const TIGHT = 30; // 이동·준비 시간을 빼고 남는 여유가 30분 미만이면 '빠듯'
 // 첫 예시: 화·목 7교시라 하교가 늦은 중학교(센터 근처 실제 학교). 누르면 NEIS 에서 그 학교를 바로 읽는다.
 const EXAMPLES = [
-  { label: '서현중 2학년', sub: '분당', code: '7551020', grade: 2 },
-  { label: '오마중 1학년', sub: '일산', code: '7621026', grade: 1 },
-  { label: '방이초 3학년', sub: '송파', code: '7130128', grade: 3 },
+  { label: '중학교 2학년', sub: '분당', code: '7551020', grade: 2 },
+  { label: '중학교 1학년', sub: '일산', code: '7621026', grade: 1 },
+  { label: '초등학교 3학년', sub: '송파', code: '7130128', grade: 3 },
 ];
-type St = 'ok' | 'tight' | 'no';
 const STL: Record<St, string> = { ok: '여유', tight: '빠듯', no: '못 감' };
 
 function App() {
@@ -97,12 +83,14 @@ function App() {
   const [periods, setPeriods] = useState<(number | null)[] | null>(null);
   const [week, setWeek] = useState('');
   const [sched, setSched] = useState<Sched[] | null>(null);
-  const [margin, setMargin] = useState('45');
-  const [center, setCenter] = useState<string | null>(null); // null = 학교 주소로 자동
-  const [mixed, setMixed] = useState(false);
-  const [showNo, setShowNo] = useState(false);
-  const [showWk, setShowWk] = useState(false);
-  const [adj, setAdj] = useState(0);
+  const v0 = V0 && sc && V0.code === sc.SD_SCHUL_CODE && V0.grade === grade && !location.search && BACK ? V0 : null;
+  const [margin, setMargin] = useState(v0?.margin ?? '45');
+  const [center, setCenter] = useState<string | null>(v0 ? v0.center : null); // null = 학교 주소로 자동
+  const [mixed, setMixed] = useState(v0?.mixed ?? false);
+  const [showNo, setShowNo] = useState(v0?.showNo ?? false);
+  const [showWk, setShowWk] = useState(v0?.showWk ?? false);
+  const [adj, setAdj] = useState(v0?.adj ?? 0);
+  const restoreY = useRef(v0 ? v0.y : -1);
   const [sheet, setSheet] = useState('');
   const seq = useRef(0);
 
@@ -196,47 +184,16 @@ function App() {
     const cnt = [0, 0, 0, 0, 0, 0, 0];
     for (let i = 1; i <= lastDay; i++) cnt[(new Date(y, m - 1, i).getDay() + 6) % 7]++;
     // 학생 출생연도(학년도 기준)와 반 이름의 나이 표기('19년생~14년생', '초등3~6' 등)가 안 맞는 반은 뺀다.
-    const ay = m <= 2 ? y - 1 : y;
-    const el = sc.SCHUL_KND_SC_NM === '초등학교', mid = sc.SCHUL_KND_SC_NM === '중학교';
-    const born = el ? ay - 6 - grade : mid ? ay - 12 - grade : ay - 15 - grade;
-    const ageOk = (c: Course) => {
-      // 출생연도 범위: '19년생~14년생', '17년~08년생', '(19~14년생)', '19 ~ 14년생 ' 등(앞 숫자의 '년(생)'은 없어도 됨)
-      const r = c.name.match(/(\d{2})\s*(?:년\s*생?)?\s*[~∼～\-–]\s*(\d{2})\s*년/);
-      if (r) { const a = 2000 + Number(r[1]), z = 2000 + Number(r[2]); if (born < Math.min(a, z) || born > Math.max(a, z)) return false; }
-      // 아래로만 막힌 표기: '13년생 이상', '13세이상(13년생)', '7세이상(19년생)' → 그 해나 그보다 먼저 태어난 학생만
-      const lo = c.name.match(/(\d{2})\s*년\s*생\s*\)?\s*이상/) || c.name.match(/세\s*이상\s*[(/[]?\s*(\d{2})\s*년\s*생/);
-      if (!r && lo && born > 2000 + Number(lo[1])) return false;
-      const hasEl = /초등|초\d/.test(c.name), hasUp = /중등|중학|고등|중고/.test(c.name);
-      if (!el && hasEl && !hasUp) return false;
-      if (el && hasUp && !hasEl) return false;
-      return true;
-    };
+    const born = bornYear(y, m, sc.SCHUL_KND_SC_NM, grade);
     const cand = d.classes.filter((c) => !c.hide && c.t0 && c.days && (tgs.includes(c.tg) || (mixed && c.tg === 'all')) && (!ctr || c.c === ctr));
-    const pool = cand.filter(ageOk);
+    const pool = cand.filter((c) => ageOk(c, born, sc.SCHUL_KND_SC_NM));
     const out = pool.map((c) => {
-      const t = toMin(c.t0), free = isFree(c);
-      let slack = Infinity, wd = -1, st: St;
-      let fr: { days: number[]; all: boolean; min: number } | null = null;
-      const wds = [...c.days].map((ch) => WD.indexOf(ch)).filter((i) => i >= 0 && i < 5 && ends[i] != null);
-      if (free && wds.length) {
-        // 자유이용: 시작 시각이 아니라 '하교 + 이동 뒤 도착해서 문 닫을 때까지 남는 시간'으로 본다.
-        const rem = wds.map((i) => ({ i, r: toMin(c.t1) - Math.max(t, ends[i]! + mg) }));
-        const use = rem.filter((x) => x.r >= TIGHT);
-        const lo = use.reduce((a, x) => (x.r < a.r ? x : a), use[0] ?? rem[0]);
-        fr = { days: use.map((x) => x.i), all: use.length === rem.length, min: use.length ? lo.r : 0 };
-        wd = lo.i; slack = lo.r;
-        st = !use.length ? 'no' : fr.all && fr.min >= FREE_OK ? 'ok' : 'tight';
-      } else {
-        wds.forEach((i) => { if (t - ends[i]! < slack) { slack = t - ends[i]!; wd = i; } });
-        st = slack === Infinity || slack >= mg + TIGHT ? 'ok' : slack >= mg ? 'tight' : 'no';
-      }
+      const { st, slack, wd, fr, g } = judge(c, ends, mg);
       const total = [...c.days].reduce((a, ch) => a + (cnt[WD.indexOf(ch)] ?? 0), 0);
       const on = (k: (typeof evs)[number]) => c.days.includes(WD[wdOf(k.AA_YMD)]);
       const hit = own.filter((e) => e.k === 'trip' && on(e)); // 빠질 수 있는 날: 종일·늦게 끝나는 행사만
       const early = own.filter((e) => (e.k === 'exam' || e.k === 'vac') && on(e)); // 일찍 끝나는 날: 갈 수 있음
       const hday = hol.filter(on);
-      // 묶음: 0 수업 / 1 자유이용 / 2 이름에 나이 표기 없음 / 3 못 감 / 4 주말만
-      const g = wd < 0 ? 4 : st === 'no' ? 3 : c.tg !== 'all' && noAge(c) ? 2 : free ? 1 : 0;
       return { ...c, st, slack, wd, total, hit, early, hday, fr, g };
     });
     const rank = { ok: 0, tight: 1, no: 2 };
@@ -258,6 +215,18 @@ function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = result ? result.n.ok + result.n.tight : 0;
+
+  // 상세에서 돌아왔으면 목록이 다 그려진 뒤(학사일정까지) 보던 자리로
+  useEffect(() => {
+    if (restoreY.current < 0 || !result || !sched) return;
+    const y = restoreY.current; restoreY.current = -1;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }, [result, sched]);
+  const remember = () => {
+    if (!sc) return;
+    const v: View = { code: sc.SD_SCHUL_CODE, grade, margin, center, mixed, showNo, showWk, adj, y: window.scrollY };
+    try { sessionStorage.setItem('schoolView', JSON.stringify(v)); } catch { /* 저장 못 해도 이동은 그대로 */ }
+  };
   const pct = (n: number) => (result && result.list.length ? `${(n / result.list.length) * 100}%` : '0%');
   const who = sc?.SCHUL_KND_SC_NM === '초등학교' ? '어린이·청소년' : '청소년';
 
@@ -271,11 +240,11 @@ function App() {
           <h1>아이가 다니는 학교를<br />알려 주세요</h1>
           <p className="lead">그 학교 시간표로 하교 시각을 계산해서, 끝나고 갈 수 있는 반만 가려 드려요.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); search(); }}>
-            <label className="in"><ISearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="학교 이름 (예: 서현중)" inputMode="search" enterKeyHint="search" aria-label="학교 이름" /></label>
+            <label className="in"><ISearch /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="학교 이름" inputMode="search" enterKeyHint="search" aria-label="학교 이름" /></label>
             <button className="bt pri" disabled={busy || q.trim().length < 2}>{busy ? '찾는 중' : '찾기'}</button>
           </form>
           {err && <p className="warn">{err}</p>}
-          {found && found.rows.length === 0 && <p className="warn">그 이름의 학교가 없어요. 줄임말 대신 &lsquo;서현중학교&rsquo;처럼 넣어 보세요.</p>}
+          {found && found.rows.length === 0 && <p className="warn">그 이름의 학교가 없어요. 줄임말 대신 &lsquo;OO중학교&rsquo;처럼 전체 이름으로 넣어 보세요.</p>}
           {found && found.rows.length > 0 && (
             <ul className="slist">
               {found.rows.filter((s) => KIND[s.SCHUL_KND_SC_NM]).map((s) => (
@@ -343,7 +312,7 @@ function App() {
                 )}
 
                 <section className="blk">
-                  <h2>요일별 하교 시각 <span>추정 · {week} 주 시간표</span></h2>
+                  <h2>요일별 하교 시각 <span>{week} 주 시간표 기준</span></h2>
                   <div className="week">
                     {ends.slice(0, 5).map((e, i) => (
                       <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
@@ -382,7 +351,7 @@ function App() {
                     <div className="clist">
                       {shown.map((c, idx) => (<Fragment key={c.c + c.no}>
                         {(idx === 0 ? c.g > 0 : shown[idx - 1].g !== c.g) && GRP[c.g] && <h3 className="grp">{GRP[c.g][0]} <span>{GRP[c.g][1]}</span></h3>}
-                        <a className={`ccard ${c.st}`} href={`../class/?c=${c.c}#${encodeURIComponent(`c=${c.c}-${c.no}`)}`}>
+                        <a className={`ccard ${c.st}`} href={`../class/?c=${c.c}&from=school#${encodeURIComponent(`c=${c.c}-${c.no}`)}`} onClick={remember}>
                           <div className="ct num">{c.t0}<small>~{c.t1}</small></div>
                           <div className="cb">
                             <b>{c.name}</b>
@@ -391,9 +360,9 @@ function App() {
                               <i className={`stt ${c.st}`}>{STL[c.st]}</i>
                               {c.wd < 0 ? '주말 반'
                                 : c.fr ? (c.fr.days.length
-                                  ? `${c.fr.all ? '' : `${c.fr.days.map((i) => WD[i]).join('·')}만 · `}${WD[c.wd]} ${hm(Math.max(toMin(c.t0), ends[c.wd]! + Number(margin)))} 도착 → ${c.t1}까지 ${c.fr.min}분`
+                                  ? `${c.fr.all ? '' : `${c.fr.days.map((i) => WD[i]).join('·')}만 · `}${WD[c.wd]} ${hm(Math.max(toMin(c.t0), ends[c.wd]! + Number(margin)))} 도착 → ${c.t1}까지 ${dur(c.fr.min)}`
                                   : `도착하면 ${c.t1} 마감까지 30분이 안 남아요`)
-                                : c.slack >= 0 ? `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${c.slack}분 뒤 시작` : `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교, 수업이 ${-c.slack}분 먼저 시작`}
+                                : c.slack >= 0 ? `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교 → ${dur(c.slack)} 뒤 시작` : `${WD[c.wd]} ${hm(ends[c.wd]!)} 하교, 수업이 ${dur(-c.slack)} 먼저 시작`}
                             </span>
                             {c.hit.length > 0 && !c.fr && (
                               <span className="hits">
@@ -403,8 +372,7 @@ function App() {
                             )}
                             {c.hit.length === 0 && sched && !c.fr && <span className="hits none">{mon} 수업 {c.total}회, 학교 종일 행사와 겹치는 날 없음</span>}
                             {c.early.length > 0 && !c.fr && <span className="hits none">{[...new Set(c.early.map((h) => (h.k === 'exam' ? '시험' : h.EVENT_NM)))].join('·')} 날({c.early.map((h) => md(h.AA_YMD)).join(' · ')})은 학교가 일찍 끝나요</span>}
-                            {c.g === 2 && <span className="hits none">반 이름에 나이·학년 표기가 없어요. 신청 전에 대상을 확인해 주세요.</span>}
-                            {c.hday.length > 0 && <span className="hits none">공휴일 {c.hday.map((h) => md(h.AA_YMD)).join(' · ')}은 센터 휴강 여부 확인</span>}
+                            {c.g === 2 && <span className="hits none">반 이름에 나이·학년 표기가 없는 청소년 반이에요.</span>}
                           </div>
                           <IChev />
                         </a>
@@ -417,10 +385,10 @@ function App() {
                 )}
 
                 <section className="basis">
-                  <h2>이 결과는 이렇게 계산했어요</h2>
+                  <h2>이 결과는 이렇게 나왔어요</h2>
                   <ul>
-                    <li><IData /><span><b>자료</b>교육부 NEIS 학교기본정보·시간표·학사일정(지금 불러옴), 공공데이터포털 한국체육산업개발 올림픽수영장·일산·분당 강좌정보{d ? `(${mon}분, ${d.built} 확인)` : ''}</span></li>
-                    <li><IClock /><span><b>하교 시각은 추정</b>NEIS에는 종 치는 시각이 없어요. 그 주 교시 수에 9시 시작, 수업 {kind.len}분, 쉬는 시간 10분, 4교시 뒤 점심을 넣어 계산했고 1반 기준이에요. 방과후 수업·돌봄은 들어 있지 않아요.</span></li>
+                    <li><ISchool /><span><b>교육부 학교 시간표·학사일정</b>NEIS에서 이 학교의 이번 주 시간표와 {mon} 학사일정을 바로 불러와요.</span></li>
+                    <li><IData /><span><b>한국체육산업개발 공식 강좌 정보</b>올림픽수영장·일산·분당 스포츠센터의 {mon} 강좌를 매일 아침 새로 받아요.</span></li>
                   </ul>
                   <a className="bt line" href="../class/">조건으로 전체 강좌 고르기<IArrow /></a>
                 </section>

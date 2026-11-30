@@ -195,7 +195,7 @@ function ApplySheet({ center, c, onClose }: { center: Center; c: Course; onClose
   );
 }
 
-function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
+function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () => void; backLabel?: string }) {
   const center = d.centers.find((x) => x.id === c.c)!;
   const [apply, setApply] = useState(false);
   const evs = (c.ev ?? []).map((day) => ({ day, list: d.events.filter((e) => e.date === day) }));
@@ -204,7 +204,7 @@ function Detail({ d, c, onBack }: { d: Data; c: Course; onBack: () => void }) {
     <div className="cl detail">
       <Header home="../" school="../school/" here="sub" />
       <main className="cmain">
-      <button className="backrow" onClick={onBack}><IconBack />{center.short === center.name ? center.name : `${center.short} 스포츠센터`} 강좌 목록</button>
+      <button className="backrow" onClick={onBack}><IconBack />{backLabel ?? `${center.short === center.name ? center.name : `${center.short} 스포츠센터`} 강좌 목록`}</button>
       <section className="dhead">
         <div className="dsport">{c.sport}{c.lv && ` · ${c.lv}`}</div>
         <h2>{shortName(c)}</h2>
@@ -287,6 +287,9 @@ function EventSheet({ d, onClose }: { d: Data; onClose: () => void }) {
 }
 
 const Q0 = readQuery();
+/** 학교 맞춤 결과에서 강좌를 눌러 왔으면 상세의 뒤로가기는 그 결과 화면으로. (주소의 from 은 첫 동기화 때 지워지므로 처음에 읽어 둔다) */
+const FROM_SCHOOL = Q0.get('from') === 'school';
+const toSchool = () => { if (document.referrer && new URL(document.referrer).pathname.endsWith('/school/')) history.back(); else { try { sessionStorage.setItem('schoolBack', '1'); } catch { /* 없음 */ } location.href = '../school/'; } };
 const pickOpt = (opts: Opt[], v: string | null) => (v && opts.some((o) => o.v === v) ? v : '');
 
 function App() {
@@ -323,7 +326,7 @@ function App() {
 
   if (hash.startsWith('c=')) {
     const c = d.classes.find((x) => `c=${x.c}-${x.no}` === hash);
-    if (c) return <Detail d={d} c={c} onBack={back} />;
+    if (c) return FROM_SCHOOL && !history.state?.fromList ? <Detail d={d} c={c} onBack={toSchool} backLabel="학교 맞춤 결과로" /> : <Detail d={d} c={c} onBack={back} />;
   }
 
   const ce = d.centers.find((x) => x.id === center) ?? d.centers[0];
