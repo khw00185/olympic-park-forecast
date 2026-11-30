@@ -23,8 +23,9 @@ const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
 const wdKey = (iso: string) => { const g = new Date(iso + 'T00:00:00+09:00').getDay(); return g === 6 ? 'sat' : g === 0 ? 'sun' : 'wk'; };
 const WDN: Record<string, string> = { wk: '평일', sat: '토요일', sun: '일요일' };
+const hmin = (m: number) => `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`;
 
-/** 그 밤, 시작 뒤 off 분에 나서면: 몰림 전(-1) / 몰림 중(앞에 남은 차 수) / 풀린 뒤(0) */
+/** 그 밤, 공연 시작 뒤 off 분에 나서면: 몰림 전 / 몰림 중(그때부터 몰림이 끝날 때까지 나간 차 수) / 풀린 뒤 */
 function ahead(n: Night, off: number, d: Exit) {
   if (!n.surge) return { st: 'none' as const, cars: 0 };
   if (off < n.surge[0]) return { st: 'before' as const, cars: 0 };
@@ -35,46 +36,44 @@ function ahead(n: Night, off: number, d: Exit) {
   return { st: 'in' as const, cars };
 }
 function level(n: Night, i: number, d: Exit) {
-  const off = i * d.bin - d.pre, v = n.bins[i];
+  const off = i * d.bin - d.pre, v = n.bins[i] ?? 0;
   if (v >= 0.8 * d.cap * d.bin) return 3;
   if (n.surge && off >= n.surge[0] && off < n.surge[1]) return 2;
-  if (v >= 1.5 * Math.max(n.base[i], 1) && v >= 0.3 * d.cap * d.bin) return 1;
+  if (v >= 1.5 * Math.max(n.base[i] ?? 0, 1) && v >= 0.3 * d.cap * d.bin) return 1;
   return 0;
 }
+
+const WAITS = [0, 10, 20, 30, 40, 50];
 
 function App() {
   const { data: d, error } = useJson<Exit>('../data/exit.json');
   const { data: r } = useJson<Rent>('../data/rent.json');
   const [pick, setPick] = useState('');
   const [sheet, setSheet] = useState('');
-  const [off, setOff] = useState<number | null>(null);
+  const [w, setW] = useState(0);
 
   const shows = useMemo(() => (r ? r.events.filter((e) => e.v === 'dome' && e.s && e.s >= '14:00' && e.d >= todayKST()).slice(0, 12) : []), [r]);
   const show = shows.find((s) => s.d === pick) ?? shows[0];
-  const s0 = show ? toMin(show.s) : 18 * 60;
-  const lo = 120, hi = 330;
-  const live = !!show && show.d === todayKST();
-  useEffect(() => {
-    if (!show) return;
-    const n = nowKST(); const cur = n.getUTCHours() * 60 + n.getUTCMinutes() - s0;
-    setOff(live && cur >= lo && cur <= hi ? Math.round(cur / 5) * 5 : 180);
-  }, [show?.d]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <div className="page"><Top title="퇴장 길잡이" /><div className="empty"><b>자료를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div></div>;
-  if (!d || !r || off === null && shows.length > 0) return <div className="page"><Top title="퇴장 길잡이" /></div>;
-  const o = off ?? 180;
-  const N = d.nights.length;
-  const res = d.nights.map((n) => ahead(n, o, d));
-  const inN = res.filter((x) => x.st === 'in');
-  const before = res.filter((x) => x.st === 'before').length;
-  const after = res.filter((x) => x.st === 'after' || x.st === 'none').length;
-  const cars = Math.round(med(inN.map((x) => x.cars)) / 10) * 10;
-  const mins = Math.max(1, Math.round(cars / d.cap));
-  const tone = inN.length * 2 >= N ? 'bad' : inN.length > 0 ? 'mid' : 'good';
-  const surges = d.nights.filter((n) => n.surge).map((n) => n.surge!);
-  const s1 = Math.min(...surges.map((x) => x[0])), e1 = Math.max(...surges.map((x) => x[1]));
-  const cells = (hi - lo) / d.bin;
-  const iOf = (m: number) => (m + d.pre) / d.bin;
+  if (!d || !r) return <div className="page"><Top title="퇴장 길잡이" /></div>;
+  const nights = d.nights.filter((n) => n.surge);
+  const N = nights.length;
+  const s0 = show ? toMin(show.s) : 18 * 60;
+  // 공연이 끝난 시각은 기록에 없다. 지난 공연 밤마다 '차가 몰려 나오기 시작한 때'(몰림 시작)를 0분으로 놓고 줄을 세운다.
+  const starts = nights.map((n) => n.surge![0]);
+  const outAt = Math.round(med(starts) / 5) * 5, outLo = Math.min(...starts), outHi = Math.max(...starts);
+  const at = (x: number) => {
+    const res = nights.map((n) => ahead(n, n.surge![0] + x, d));
+    const inN = res.filter((q) => q.st === 'in');
+    const cars = Math.round(med(inN.map((q) => q.cars)) / 10) * 10;
+    return { k: inN.length, cars, mins: Math.max(1, Math.round(cars / d.cap)), tone: inN.length * 2 > N ? 'bad' : inN.length > 0 ? 'mid' : 'good' };
+  };
+  const rows = WAITS.map((x) => ({ x, ...at(x) }));
+  const cur = rows.find((q) => q.x === w)!;
+  const maxCars = Math.max(...rows.map((q) => q.cars), 1);
+  const easy = rows.find((q) => q.tone !== 'bad');
+  const lo = -20, hi = 70, cells = (hi - lo) / d.bin;
   const src = d.sources.map((s) => s.name.replace('한국체육산업개발_', '')).join(' · ');
 
   return (
@@ -86,39 +85,54 @@ function App() {
           <span className="stitle">{show.t}</span>
           <Caret />
         </button>
-      ) : <div className="showbar"><span className="stitle">앞으로 잡힌 KSPO DOME 저녁 공연이 없어요. 18:00 시작으로 볼게요.</span></div>}
+      ) : <div className="showbar"><span className="stitle">앞으로 잡힌 KSPO DOME 저녁 공연이 없어요.</span></div>}
 
-      <section className={`ans ${tone}`}>
-        <div className="q">{live ? '지금' : ''} <b className="num">{hm(s0 + o)}</b>에 차를 빼면</div>
-        {tone === 'good' ? (
-          <div className="big">{after >= before ? '출구 풀림' : '몰리기 전'}</div>
-        ) : (
-          <div className="big num">앞에 약 {cars.toLocaleString()}<small>대</small></div>
-        )}
+      <section className={`ans ${cur.tone}`}>
+        <div className="q">공연 끝나고 <b>{w === 0 ? '바로' : `${w}분 뒤`}</b> 차를 빼면</div>
+        {cur.tone === 'good' ? <div className="big">출구 풀림</div> : <div className="big num">앞에 약 {cur.cars.toLocaleString()}<small>대</small></div>}
         <div className="sub">
-          {tone === 'good'
-            ? (after >= before ? `지난 DOME 저녁 공연 ${N}번 모두 이 시각엔 몰림이 끝나 있었어요` : `지난 ${N}번 중 ${before}번은 이 시각에 아직 몰리기 전이었어요`)
-            : <>다 빠지는 데 <b className="num">약 {mins}분</b> · 지난 DOME 저녁 공연 {N}번 중 <b className="num">{inN.length}번</b>이 이 시각에 몰림</>}
+          {cur.tone === 'good'
+            ? `지난 DOME 저녁 공연 ${N}번 모두 이때는 몰림이 끝나 있었어요`
+            : <>다 빠지는 데 <b className="num">약 {cur.mins}분</b>(추정) · 지난 DOME 저녁 공연 {N}번 중 <b className="num">{cur.k}번</b>이 이때 몰림</>}
         </div>
-        <input className="slider" type="range" min={lo} max={hi} step={5} value={o} onChange={(e) => setOff(Number(e.target.value))} aria-label="차를 빼는 시각" />
-        <div className="ticks num"><span>{hm(s0 + lo)}</span><span>공연 시작 {show ? show.s : '18:00'} 기준</span><span>{hm(s0 + hi)}</span></div>
       </section>
 
       <section className="sec">
-        <div className="label">지난 KSPO DOME 저녁 공연 {N}번, 출구가 몰린 시각</div>
+        <div className="label">끝나고 몇 분 뒤에 나갈까</div>
+        <div className="waits">
+          {rows.map((q) => (
+            <button key={q.x} className={`wrow ${q.tone}`} aria-pressed={q.x === w} onClick={() => setW(q.x)}>
+              <span className="wl">{q.x === 0 ? '바로' : `${q.x}분 뒤`}</span>
+              <span className="wbar"><i style={{ width: `${q.tone === 'good' ? 0 : Math.max(4, (q.cars / maxCars) * 100)}%` }} /></span>
+              <b className="num">{q.tone === 'good' ? '풀림' : `약 ${q.mins}분`}</b>
+              <small className="num">{q.k}/{N}</small>
+            </button>
+          ))}
+        </div>
+        <p className="note">
+          {easy && easy.x > 0 && <><b className="num">{easy.x}분</b> 기다리면 지난 {N}번 중 <b className="num">{N - easy.k}번</b>은 줄 없이 나갔어요. </>}
+          오른쪽 작은 숫자는 그때 몰렸던 밤 수예요.
+        </p>
+        {show && <p className="note">이 공연은 <b className="num">{hm(s0 + outAt)}</b>쯤 차가 나오기 시작할 거예요(추정). 지난 {N}번은 공연 시작 {hmin(outLo)}~{hmin(outHi)} 뒤였어요.</p>}
+      </section>
+
+      <section className="sec">
+        <div className="label">지난 KSPO DOME 저녁 공연 {N}번의 출구</div>
         <div className="strip">
-          {d.nights.map((n) => (
+          {nights.map((n) => (
             <div className="srow" key={n.date}>
               <span className="sd num">{Number(n.date.slice(5, 7))}.{Number(n.date.slice(8, 10))} {WD[(new Date(n.date + 'T00:00:00+09:00').getDay() + 6) % 7]}</span>
               <div className="cells">
-                {Array.from({ length: cells }, (_, k) => <i key={k} className={`l${level(n, iOf(lo) + k, d)}`} />)}
-                <em style={{ left: `${((o - lo) / (hi - lo)) * 100}%` }} />
+                {Array.from({ length: cells }, (_, k) => <i key={k} className={`l${level(n, (n.surge![0] + lo + d.pre) / d.bin + k, d)}`} />)}
+                <em style={{ left: `${((w - lo) / (hi - lo)) * 100}%` }} />
               </div>
             </div>
           ))}
+          <div className="axis num">
+            {[0, 30, 60].map((x) => <span key={x} style={{ left: `${((x - lo) / (hi - lo)) * 100}%` }}>{x === 0 ? '끝' : `${x}분`}</span>)}
+          </div>
           <div className="legend"><span><i className="l3" />꽉 참(1분 {Math.round(d.cap * 0.8)}대 이상)</span><span><i className="l2" />몰림</span><span><i className="l0" />평소</span></div>
         </div>
-        <p className="note">몰림은 공연 시작 <b className="num">{Math.floor(s1 / 60)}시간 {s1 % 60 ? `${s1 % 60}분` : ''}</b> 뒤부터 시작됐고, 늦어도 <b className="num">{hm(s0 + e1)}</b>({Math.floor(e1 / 60)}시간 {e1 % 60}분 뒤)에는 풀렸어요. 출구는 1분에 최대 <b className="num">{Math.round(d.cap)}대</b>까지 나갔어요.</p>
         <button className="linkbtn" onClick={() => setSheet('why')}>어떻게 계산했나요</button>
       </section>
 
@@ -139,12 +153,13 @@ function App() {
       {sheet === 'why' && (
         <Sheet title="어떻게 계산했나요" onClose={() => setSheet('')}>
           <div className="why">
-            <p>공사가 연 입출차 기록은 차 1대가 들어온 시각·나간 시각 1줄이에요. 줄을 선 시간은 기록에 없어서, 출구로 <b>실제 나간 차 수</b>로 봤어요.</p>
+            <p>공사가 연 입출차 기록은 차 1대가 들어온 시각·나간 시각 1줄이에요. 공연이 끝난 시각과 줄 선 시간은 기록에 없어서, 출구로 <b>실제 나간 차 수</b>로 봤어요.</p>
             <ul>
+              <li><b>끝(0분)</b>: 공연 뒤 출차가 몰리기 시작한 때. 실제 끝난 시각보다 주차장까지 걸어 나오는 만큼 늦어요.</li>
               <li><b>평소</b>: DOME 공연이 없는 날 같은 시각 5분 동안 나간 차의 중앙값(공연 없는 밤 최대 5분 {Math.round(d.quietPeak)}대).</li>
               <li><b>몰림</b>: 평소의 2배 이상이면서 5분 {Math.round(d.cap * 0.45 * d.bin)}대 이상.</li>
               <li><b>꽉 참</b>: 5분 {Math.round(d.cap * 0.8 * d.bin)}대 이상. 기록에서 가장 많이 나간 속도(1분 {d.cap}대)의 80%.</li>
-              <li><b>앞에 약 n대</b>: 그 시각부터 몰림이 끝날 때까지 실제로 나간 차(몰렸던 날의 중앙값). <b>약 n분</b>은 그걸 1분 {d.cap}대로 나눈 추정이에요.</li>
+              <li><b>앞에 약 n대</b>: 그때부터 몰림이 끝날 때까지 실제로 나간 차(몰렸던 밤의 중앙값). <b>약 n분</b>은 그걸 1분 {d.cap}대로 나눈 추정이에요.</li>
             </ul>
             <table className="ntab num">
               <thead><tr><th>날짜</th><th>시작</th><th>몰린 시각</th><th>5분 최대</th><th>꽉 참</th></tr></thead>
@@ -155,7 +170,7 @@ function App() {
                 ))}
               </tbody>
             </table>
-            <p className="dim">문(북2·남2·동2) 구분은 2024년 7월 파일에 없어요. 2025년 전체구역 기록이 연결되면 공연 날 수가 늘고 문별로 나눠져요.</p>
+            <p className="dim">시작 시각은 공연마다 그날 실제 시작(금 19시, 토 17·18시, 일 16·17시)으로 맞췄어요. 문(북2·남2·동2) 구분은 2024년 7월 파일에 없어요.</p>
           </div>
         </Sheet>
       )}

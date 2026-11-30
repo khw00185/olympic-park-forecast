@@ -50,3 +50,25 @@
 .cb span { display: block; font-size: 13px; color: var(--ink2); margin-top: 2px; }
 .cb em { display: inline-block; font-style: normal; font-size: 12px; font-weight: 700; margin: 6px 6px 0 0; padding: 3px 7px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); }
 .ccard svg { color: var(--ink3); flex: none; }
+.find .label { margin-top: 26px; }
+.week .late b { color: var(--warn); }
+.tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 22px; }
+.tally span { background: var(--card); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.tally b { display: block; font-size: 26px; font-weight: 800; line-height: 1.1; }
+.tally .ok b { color: var(--accent); } .tally .tight b { color: var(--fee); } .tally .no b { color: var(--ink3); }
+.sec > .hint { margin-bottom: 12px; }
+.ccard { align-items: flex-start; }
+.ccard.no { opacity: .62; }
+.ccard > svg { margin-top: 4px; }
+.cb .why { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 13px; color: var(--ink2); padding: 0; }
+.st { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+.st.ok { background: var(--accent-soft); color: var(--accent); }
+.st.tight { background: var(--fee-soft); color: var(--fee); }
+.st.no { background: #eceef1; color: var(--ink2); }
+.cb .hits { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12.5px; }
+.cb .hits strong { display: block; font-weight: 700; color: var(--warn); }
+.cb .hits em { margin-top: 5px; }
+.cb .hits em.off, .cb .hits em.vac { background: var(--accent-soft); color: var(--accent); }
+.cb .hits.none { color: var(--ink3); border-top: 0; padding-top: 0; margin-top: 4px; }
+.morebtn { height: 48px; border-radius: 14px; background: var(--card); font-size: 14px; font-weight: 600; color: var(--ink2); }
+.evs .holiday em { background: var(--bg); color: var(--ink3); }
