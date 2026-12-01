@@ -1,6 +1,6 @@
 """세 센터 강좌 파일을 한 형식으로 정리해 화면용 JSON 과 공사에 돌려줄 통합 CSV 를 만든다.
 
-입력: data/hub/raw/<번호>.csv(fetch_courses.py), data/hub/events/YYYYMM.json(fetch_events_hub.py)
+입력: data/hub/raw/<번호>.csv(fetch_courses.py)
 출력: public/data/courses.json, public/data/courses-latest.csv, public/data/courses-YYYY-MM.csv
 
 정리 규칙(봇 셋이 세 파일 전체 행을 돌려 확인한 것):
@@ -15,12 +15,14 @@
  7) 수강료 빈칸은 '문의'(0원으로 두지 않음).
  8) 신청 링크는 세 파일 모두 https://www.ksponco.or.kr/spm 하나뿐(반별 링크 없음).
  화면에서는 학교 단체 전용 반(강좌명에 '단체')만 뺀다. 통합 CSV 에는 모두 남긴다.
+ 9) 화면용 반 이름(nm)·나이(age)·장소(place)·강사(tch)·안내(notes)는 tidy_names.py 규칙으로 원문에서 나눈다(원문 name 은 그대로).
 """
 import csv, json, re, sys, pathlib, statistics, collections, datetime as dt
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from tidy_names import tidy  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAW = ROOT / 'data' / 'hub' / 'raw'
-EV = ROOT / 'data' / 'hub' / 'events'
 PUB = ROOT / 'public' / 'data'
 APPLY = 'https://www.ksponco.or.kr/spm'
 WD = '월화수목금토일'
@@ -40,13 +42,6 @@ def read(i):
 def clean_name(s):
     s = re.sub(r'^[★☆\s]+|[★☆\s]+$', '', s or '')
     return re.sub(r'\s+', ' ', s).strip()
-
-
-TAGS = re.compile(r'폐강\.?|\(재등록만\)|\(\d*월?\s*신설\)|\(신설\)|\[할인없음\]|\(할인없음\)|\(할인제외\)')
-
-
-def compare_name(s):
-    return re.sub(r'\s+', ' ', TAGS.sub('', s)).strip()
 
 
 FIN = re.compile(r'오리발\s*=?\s*((?:[월화수목금토일][.,·/\s]?)+)')
@@ -110,6 +105,7 @@ def to_int(s):
 
 
 LEVELS = ['기초', '초급', '중급', '고급', '상급', '연수', '자유수영', '자유', '소수정예']
+LEVELS_ORDER = [('자유수영' if lv == '자유' else lv) for lv in LEVELS]
 
 
 def level_of(sport, name):
@@ -216,46 +212,26 @@ def target_group(t):
     return 'adult'
 
 
-# 수업이 없는 공휴일(공연 겹침 날짜 셀 때 뺌). 매년 새로 적는다.
-HOLIDAYS = {
-    '2026-12-25', '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01',
-    '2027-05-05', '2027-05-13', '2027-06-06', '2027-08-15', '2027-08-16', '2027-09-14', '2027-09-15',
-    '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25',
-}
-EV_BEFORE, EV_LEN, EV_AFTER = 180, 180, 60   # 공연 시작 3시간 전 ~ (공연 3시간 가정) 끝난 뒤 1시간
-EV_UNKNOWN = '17:00'                          # 공지에 시각이 없을 때(주말 공연 대개 16~18시)
-
-
-def ev_overlap(t0, t1, et):
-    m = lambda t: int(t[:2]) * 60 + int(t[3:5])
-    s = m(et or EV_UNKNOWN)
-    return m(t0) < s + EV_LEN + EV_AFTER and m(t1) > s - EV_BEFORE
+def target_label(t):
+    """대상 칸 값을 화면 말로: '성인남여'→'성인', '성인남여및청소년'→'성인·청소년', '전체'→'누구나', '성인여성'→'성인 여성'.
+    특정 대상(주부·어린이·유아 등)은 그대로 둔다."""
+    out = []
+    for p in re.split(r'및|,|/', t or ''):
+        p = p.strip()
+        if not p:
+            continue
+        if p in ('전체', '누구나'):
+            p = '누구나'
+        p = re.sub(r'(남여|남녀)$', '', p) or p
+        p = re.sub(r'^성인(여성|남성)$', r'성인 \1', p)
+        if p not in out:
+            out.append(p)
+    return '·'.join(out)
 
 
 def prev_month(m):
     d = dt.date(int(m[:4]), int(m[5:7]), 1) - dt.timedelta(days=1)
     return d.strftime('%Y-%m')
-
-
-def load_events(m):
-    """KSPO DOME·티켓링크 라이브 아레나(핸드볼경기장) 공연 날짜(그 달). 시작 시각은 공지 문구에서 뽑을 수 있을 때만."""
-    sys.path.insert(0, str(pathlib.Path(__file__).parent))
-    from event_days import event_days
-    p = EV / (m.replace('-', '') + '.json')
-    if not p.exists():
-        return []
-    out = {}
-    for part in json.load(open(p, encoding='utf-8')):
-        for it in part:
-            plc = it.get('plc', '').replace(' ', '').upper()
-            venue = 'KSPO DOME' if ('KSPODOME' in plc or '체조경기장' in plc) else \
-                '티켓링크 라이브 아레나' if ('핸드볼' in plc or '라이브아레나' in plc) else ''
-            if not venue:
-                continue
-            for d, t in event_days(it).items():
-                if d[:7] == m:
-                    out[(d, venue, it['evtSeq'])] = dict(date=d, venue=venue, title=it['title'].strip(), time=t)
-    return sorted(out.values(), key=lambda e: (e['date'], e['venue']))
 
 
 def main():
@@ -272,14 +248,6 @@ def main():
     # 보여 줄 달 = 수영장 파일의 마지막 개설월(매달 다음 달 분이 미리 올라옴)
     M = max(r['month'] for r in allrows['pool'] if r['month'])
     P = prev_month(M)
-    events = load_events(M)
-    ev_dates = collections.defaultdict(list)
-    for e in events:
-        ev_dates[e['date']].append(e)
-
-    y, mo = int(M[:4]), int(M[5:7])
-    ndays = (dt.date(y + (mo == 12), mo % 12 + 1, 1) - dt.timedelta(days=1)).day
-    month_dates = [dt.date(y, mo, d) for d in range(1, ndays + 1)]
 
     classes, gone_all, centers_out, csv_rows, log = [], [], [], [], {}
     for c in CENTERS:
@@ -295,7 +263,7 @@ def main():
         med = statistics.median([h for h in hist if h] or [0])
         compare = bool(prv) and (not med or len(prv) >= 0.7 * med)
         pmap = {r['no']: r for r in prv}
-        n_new = n_fee = n_sched = n_name = 0
+        n_new = n_fee = n_sched = 0
         intro_map = intro.get(c['intro'], {})
         for r in cur:
             r_old = pmap.get(r['no'])
@@ -308,20 +276,27 @@ def main():
                         ch.append('fee'); n_fee += 1
                     if (r_old['days'], r_old['t0'], r_old['t1']) != (r['days'], r['t0'], r['t1']):
                         ch.append('sched'); n_sched += 1
-                    if compare_name(r_old['name']) != compare_name(r['name']):
-                        ch.append('name'); n_name += 1
             hidden = '단체' in r['name']
             link = intro_map.get(r['sport']) or next((v for k, v in intro_map.items() if k and (k in r['sport'] or r['sport'] in k)), '')
             item = dict(c=c['id'], no=r['no'], sport=r['sport'], name=r['name'], lv=level_of(r['sport'], r['name']),
                         t0=r['t0'], t1=r['t1'], band=time_band(r['t0']), days=r['days'], extra=r['extra'], fin=fin_days(r['name']),
                         target=r['target'], tg=target_group(r['target']), cap=r['cap'], fees=r['fees'], ch=ch, intro=link)
             if ch and r_old:
-                item['was'] = dict(name=r_old['name'], fees=r_old['fees'], days=r_old['days'], t0=r_old['t0'], t1=r_old['t1'])
-            if c['id'] == 'pool' and r['days'] and r['t0']:
-                hit = [d.isoformat() for d in month_dates if WD[d.weekday()] in r['days'] and d.isoformat() not in HOLIDAYS
-                       and any(ev_overlap(r['t0'], r['t1'] or r['t0'], e['time']) for e in ev_dates.get(d.isoformat(), []))]
-                if hit:
-                    item['ev'] = hit
+                item['was'] = dict(fees=r_old['fees'], days=r_old['days'], t0=r_old['t0'], t1=r_old['t1'])
+            # 화면용: 다듬은 이름·대상 말, 원문에서 나눈 나이·장소·강사·안내
+            td = tidy(r['name'], r['sport'])
+            item['nm'] = td['nm']
+            item['tl'] = target_label(r['target'])
+            for k, v in (('age', td['age']), ('place', td['place']), ('tch', td['teacher']), ('notes', td['notes']), ('st', td['status'])):
+                if v:
+                    item[k] = v
+            # 강좌명에 '(토.자유수영)'·'토일자유'처럼 자유 이용만 하는 요일이 있으면 수업 요일과 나눠 보여 준다
+            fr = ''.join(ch for ch in td['free'] if ch in r['days']) if not r['extra'] else ''
+            if fr and fr != r['days']:
+                item['dd'] = ''.join(ch for ch in r['days'] if ch not in fr)
+                item['dx'] = fr
+            if r['extra'] or fr:
+                item['xl'] = '자유수영' if (c['id'] == 'pool' or '수영' in r['sport']) else '자유 이용'
             if hidden:
                 item['hide'] = 1
             classes.append(item)
@@ -333,15 +308,16 @@ def main():
                                  '대상': r['target'], '정원': '' if r['cap'] is None else r['cap'],
                                  '월수강료': '문의' if fee is None else fee, '신청링크': APPLY})
         cur_nos = {r['no'] for r in cur}
-        gone = [dict(c=c['id'], no=r['no'], sport=r['sport'], name=r['name'], t0=r['t0'], days=r['days']) for r in prv if r['no'] not in cur_nos] if compare else []
+        gone = [dict(c=c['id'], no=r['no'], sport=r['sport'], name=r['name'], nm=tidy(r['name'], r['sport'])['nm'], t0=r['t0'], days=r['days']) for r in prv if r['no'] not in cur_nos] if compare else []
         gone_all += gone
         shown = [x for x in classes if x['c'] == c['id'] and not x.get('hide')]
         fees = [x['fees'][0] for x in shown if x['fees']]
         centers_out.append(dict(id=c['id'], name=c['name'], short=c.get('short', c['name']), area=c['area'], apply=APPLY,
                                 n=len(shown), compare=compare, prevRows=len(prv), medianRows=med,
-                                changes=dict(new=n_new, fee=n_fee, sched=n_sched, name=n_name, gone=len(gone)),
-                                # 화면 '달라진 반'과 같은 기준: 이름 말고 바뀐 것이 있는 반 수(수강료·요일이 함께 바뀐 반도 한 번)
-                                changed=sum(1 for x in shown if any(k != 'name' for k in x['ch'])) if compare else 0,
+                                changes=dict(new=n_new, fee=n_fee, sched=n_sched, gone=len(gone)),
+                                changed=sum(1 for x in shown if x['ch']) if compare else 0,
+                                # 수영 단계 칩: 이 센터 수영 반에 실제로 있는 단계만, 단계 순서대로
+                                levels=[lv for lv in dict.fromkeys(LEVELS_ORDER) if any(x['sport'] == '수영' and x['lv'] == lv for x in shown)],
                                 feeMedian=statistics.median(fees) if fees else None,
                                 sports=[s for s, _ in collections.Counter(x['sport'] for x in shown).most_common()]))
         log[c['id']] = dict(rows=len(cur), prev=len(prv), mixed=mixed, hidden=sum(1 for x in classes if x['c'] == c['id'] and x.get('hide')))
@@ -351,7 +327,7 @@ def main():
         p = RAW / f'{i}.json'
         srcmeta[i] = json.load(open(p, encoding='utf-8')) if p.exists() else {}
     out = dict(month=M, prev=P, built=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y-%m-%d'),
-               centers=centers_out, classes=classes, gone=gone_all, events=events, sources=srcmeta,
+               centers=centers_out, classes=classes, gone=gone_all, sources=srcmeta,
                csv=f'data/courses-{M}.csv')
     PUB.mkdir(parents=True, exist_ok=True)
     (PUB / 'courses.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -361,7 +337,7 @@ def main():
     for old in PUB.glob('courses-20*.csv'):
         if old.name != f'courses-{M}.csv':
             old.unlink()
-    print('courses month', M, 'prev', P, 'events', len(events), 'csv rows', len(csv_rows))
+    print('courses month', M, 'prev', P, 'csv rows', len(csv_rows))
     for c in centers_out:
         print(' ', c['id'], c['n'], 'compare', c['compare'], c['changes'], 'fee median', c['feeMedian'], log[c['id']])
 

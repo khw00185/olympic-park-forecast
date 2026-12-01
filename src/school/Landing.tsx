@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import './landing.css';
 import { WD, man } from '../shared/ui';
-import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course } from '../shared/judge';
+import { KIND, ageOk, bornYear, dur, endMin, hm, judge, showDays, showName, toMin, type Course } from '../shared/judge';
 import { IArrow, ICal, ICheck, IChev, IClock, IData, ISchool, ISearch } from '../shared/brand';
 
 type Courses = { month: string; built: string; centers: { id: string; short: string; n: number }[]; classes: Course[] };
@@ -23,7 +23,6 @@ function Ask({ id, cta = '맞는 반 찾기', onSearch, busy }: { id: string; ct
 const EXK = '중학교', EXG = 2, EXC = 'bundang', EXM = 30, EXP = [6, 7, 6, 7, 6];
 const LATE = EXP.indexOf(Math.max(...EXP)); // 하교가 늦은 첫 요일(화)
 const days = (c: Course) => [...c.days].join('·');
-const short = (n: string) => n.replace(/\)\s.*$/, ')').replace(/\]\s.*$/, ']');
 
 function example(c: Courses) {
   const y = Number(c.month.slice(0, 4)), m = Number(c.month.slice(5, 7)), last = new Date(y, m, 0).getDate();
@@ -161,7 +160,7 @@ export function Landing({ c, onSearch, busy, below }: { c: Courses | null; onSea
             const card = (x: NonNullable<typeof tight>, st: 'ok' | 'tight') => (
               <div className="card">
                 <p className="t num">{x.t0}<small>~{x.t1}</small></p>
-                <div><b>{short(x.name)}</b><span>{ctrName} · {days(x)} · {man(x.fees[0])}원</span><p className="w"><i className={`stt ${st}`}>{st === 'ok' ? '여유' : '빠듯'}</i>{WD[x.wd]} {hm(ex.ends[x.wd] ?? 0)} 하교 → {dur(x.slack)} 뒤 시작</p>
+                <div><b>{showName(x)}</b><span>{ctrName} · {showDays(x)}{x.age?.length ? ` · ${x.age.join(' · ')}` : ''} · {man(x.fees[0])}원</span><p className="w"><i className={`stt ${st}`}>{st === 'ok' ? '여유' : '빠듯'}</i>{WD[x.wd]} {hm(ex.ends[x.wd] ?? 0)} 하교 → {dur(x.slack)} 뒤 시작</p>
                   {st === 'tight' && ex.fest && <p className="hit"><strong>{mon} 수업 {ex.times}회 중 학교 종일 행사와 겹칠 수 있는 날 1회</strong><em>{ex.fest} 축제</em></p>}
                   {st === 'tight' && ex.exam.length > 0 && <p className="early">시험 날({ex.exam.join(' · ')})은 학교가 일찍 끝나요</p>}</div>
               </div>

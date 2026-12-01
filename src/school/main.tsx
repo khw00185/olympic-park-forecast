@@ -6,7 +6,7 @@ import './school.css';
 import { Landing } from './Landing';
 import { Caret, Picker, WD, man, useJson, type Opt } from '../shared/ui';
 import { Footer, Header, IArrow, ICheck, IChev, IData, ISchool, ISearch } from '../shared/brand';
-import { KIND, ageOk, bornYear, dur, endMin, hm, judge, toMin, type Course, type St } from '../shared/judge';
+import { KIND, ageOk, bornYear, dur, endMin, hm, judge, showDays, showName, toMin, type Course, type St } from '../shared/judge';
 
 /** 강좌 상세로 갔다가 돌아왔을 때 보던 그대로(조건·펼침·스크롤) 보여 주려고 이 탭에만 잠깐 남긴다. */
 type View = { sc: School; grade: number; margin: string; mode?: Mode; prep?: string; center: string | null; mixed: boolean; showNo: boolean; showWk: boolean; adj: number; y: number };
@@ -464,8 +464,8 @@ function App() {
                         <a className={`ccard ${c.st}`} href={`${BASE}class/?c=${c.c}&from=school#${encodeURIComponent(`c=${c.c}-${c.no}`)}`} onClick={remember}>
                           <div className="ct num">{c.t0}<small>~{c.t1}</small></div>
                           <div className="cb">
-                            <b>{c.name}</b>
-                            <span>{cname(c.c)} · {c.days.split('').join('·')}{c.fees.length ? ` · ${man(c.fees[0])}원` : ''}</span>
+                            <b>{showName(c)}</b>
+                            <span>{cname(c.c)} · {showDays(c)}{c.age?.length ? ` · ${c.age.join(' · ')}` : ''}{c.fees.length ? ` · ${man(c.fees[0])}원` : ''}</span>
                             <span className="why">
                               <i className={`stt ${c.st}`}>{STL[c.st]}</i>
                               {c.wd < 0 ? '주말 반'

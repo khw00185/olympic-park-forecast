@@ -1,7 +1,18 @@
 // 학교 맞춤 운동반 판정 규칙. 학교 맞춤 화면과 첫 화면의 예시가 같은 규칙으로 계산되게 한 곳에 둔다.
 import { WD } from './ui';
 
-export type Course = { c: string; no: string; sport: string; name: string; t0: string; t1: string; days: string; target: string; tg: string; fees: number[]; hide?: number };
+export type Course = {
+  c: string; no: string; sport: string; name: string; t0: string; t1: string; days: string; extra?: string; target: string; tg: string; fees: number[]; hide?: number;
+  /** 화면용(파이프라인 tidy_names.py): 다듬은 이름, 대상 말, 나이, 자유 이용 요일을 나눈 요일(dd·dx)과 그 이름(xl). 판정은 원문 name·days 로 한다. */
+  nm?: string; tl?: string; age?: string[]; dd?: string; dx?: string; xl?: string;
+};
+/** 화면에 보일 반 이름 */
+export const showName = (c: Course) => c.nm || c.name;
+/** 화면에 보일 요일: '화·목 · 토 자유수영' */
+export const showDays = (c: Course) => {
+  const x = c.dx ?? c.extra ?? '';
+  return [...(c.dd ?? c.days)].join('·') + (x ? ` · ${[...x].join('·')} ${c.xl ?? '자유 이용'}` : '');
+};
 export type St = 'ok' | 'tight' | 'no';
 
 export const KIND: Record<string, { svc: string; grades: number; len: number; lunchAfter: number; lunch: number }> = {
