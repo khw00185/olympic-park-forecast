@@ -501,8 +501,14 @@ function App() {
                           <div className={`ccard ecard ${c.st}`}>
                             <div className="erow">{body}</div>
                             {c.g < 3 && <div className="eapply">
-                              <p>신청 화면에서 <b>{d?.centers.find((x) => x.id === c.c)?.name ?? cname(c.c)}</b> · <b>{c.sport}</b> · <b className="num">{c.t0}</b> 반을 고르세요</p>
-                              <a className="eapply-bt" href={LESSON} target="_blank" rel="noopener">수강신청 하러 가기<IArrow /></a>
+                              <p className="efind-h">신청 화면에서 이 반을 고르세요</p>
+                              <dl className="efind">
+                                <div><dt>센터</dt><dd>{d?.centers.find((x) => x.id === c.c)?.name ?? cname(c.c)}</dd></div>
+                                <div><dt>종목</dt><dd>{c.sport}</dd></div>
+                                <div><dt>요일</dt><dd>{showDays(c)}</dd></div>
+                                <div><dt>시간</dt><dd className="num">{c.t0}~{c.t1}</dd></div>
+                              </dl>
+                              <a className="eapply-bt" href={LESSON} target="_blank" rel="noopener">공사 수강신청에서 이 반 신청하기<IArrow /></a>
                             </div>}
                           </div>
                         ) : (

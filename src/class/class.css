@@ -139,7 +139,7 @@
 /* 신청 화면에서 찾는 법 */
 .findby { padding: 14px 16px; border-radius: var(--r-s); background: var(--band); margin-bottom: 4px; }
 .findby p { margin: 0 0 10px; font-size: 13.5px; font-weight: 650; color: var(--ink2); }
-.findby dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 6px 18px; margin: 0; }
+.findby dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
 .findby dl div { min-width: 0; }
 .findby dt { font-size: 12px; color: var(--ink3); }
-.findby dd { margin: 2px 0 0; font-size: 15px; font-weight: 750; color: var(--navy); }
+.findby dd { margin: 2px 0 0; font-size: 18px; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; word-break: keep-all; }

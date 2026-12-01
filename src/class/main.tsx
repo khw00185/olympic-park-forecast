@@ -232,14 +232,15 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
       )}
       <section className="sec dact">
         <div className="findby">
-          <p>신청 화면에서 이렇게 검색하세요</p>
+          <p>신청 화면에서 이 반을 고르세요</p>
           <dl>
             <div><dt>센터</dt><dd>{center.name}</dd></div>
             <div><dt>종목</dt><dd>{c.sport}</dd></div>
-            <div><dt>시간</dt><dd className="num">{c.t0}</dd></div>
+            <div><dt>요일</dt><dd>{daysText(days)}</dd></div>
+            <div><dt>시간</dt><dd className="num">{c.t0}~{c.t1}</dd></div>
           </dl>
         </div>
-        <a className="btn primary" href={LESSON} target="_blank" rel="noopener">수강신청 하러 가기 <IconOut /></a>
+        <a className="btn primary" href={LESSON} target="_blank" rel="noopener">공사 수강신청에서 이 반 신청하기 <IconOut /></a>
         <a className="btn ghost" href={c.intro || `https://www.ksponco.or.kr/sports/courses?mid=${SPORT_LIST[c.c]}`} target="_blank" rel="noopener">{center.short} {c.intro ? c.sport : '종목'} 시간표·요금 보기 <IconOut /></a>
       </section>
       </main>
