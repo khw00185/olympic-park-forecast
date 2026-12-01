@@ -22,6 +22,8 @@ export default defineConfig({
         class: resolve(__dirname, 'class/index.html'),
         lost: resolve(__dirname, 'lost/index.html'),
         school: resolve(__dirname, 'school/index.html'),
+        card: resolve(__dirname, 'card/index.html'),
+        module: resolve(__dirname, 'module/index.html'),
       },
     },
   },

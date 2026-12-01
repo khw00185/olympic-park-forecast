@@ -138,3 +138,23 @@
 .chip.loading { color: var(--t3); background: transparent; border-style: dashed; }
 .chip.loading::before { content: ''; width: 10px; height: 10px; border: 2px solid #c9d2e3; border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* 카드(/card/)에서 온 결과(?embed=1): 공사 수강신청 톤(파랑 #0189ff), 머리·바닥 메뉴 없음 */
+html.emb { --blue: #0189ff; --blue-d: #0070d8; --blue-soft: #e8f4ff; }
+.emb .eback { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 var(--gut); border-bottom: 1px solid var(--ln); font-size: 15.5px; font-weight: 600; color: var(--t1); background: #fff; position: sticky; top: 0; z-index: 30; }
+.emb .eback svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.emb .etitle { padding-top: 22px; padding-bottom: 14px; }
+.emb .etitle p { font-size: 14px; color: var(--t2); }
+.emb .etitle h1 { margin-top: 4px; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.3; color: var(--blue); }
+.emb .find { padding-top: 12px; }
+.emb .who { background: #fff; border-bottom: 0; padding-top: 4px; }
+.emb .who .scbar { background: var(--band); border-radius: 12px; padding: 10px 12px; }
+.ecard { flex-direction: column; align-items: stretch; gap: 0; padding: 16px; }
+.eapply { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--ln); }
+.eapply p { font-size: 13.5px; color: var(--t2); margin-bottom: 10px; }
+.eapply p b { color: var(--t1); font-weight: 700; }
+.eapply-bt { display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; border: 1.5px solid var(--blue); border-radius: 12px; color: var(--blue-d); font-weight: 700; font-size: 15.5px; background: #fff; }
+.eapply-bt:hover { background: var(--blue-soft); }
+.eapply-bt svg { width: 18px; height: 18px; }
+.erow { display: flex; align-items: flex-start; gap: 14px; }
+.emb .ecard:not(.no) .ct { color: var(--blue); }

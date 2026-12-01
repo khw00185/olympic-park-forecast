@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; }
+body { font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #111827; -webkit-font-smoothing: antialiased; word-break: keep-all; letter-spacing: -0.012em; }
+button, input { font: inherit; color: inherit; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card { margin: 0; padding: 22px 20px 20px; background: #fff; border: 1px solid #dce6f3; border-radius: 16px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; background: #e8f4ff; color: #0070d8; font-size: 13.5px; font-weight: 700; }
+.badge svg { width: 17px; height: 17px; }
+h1 { margin: 12px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.35; }
+.lead { margin: 6px 0 16px; font-size: 14.5px; color: #4b5563; line-height: 1.55; }
+.in { position: relative; display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 14px; border: 1px solid #cfd6e0; border-radius: 12px; background: #fff; }
+.in:focus-within { border-color: #0189ff; box-shadow: 0 0 0 3px rgba(1, 137, 255, .15); }
+.in svg { width: 20px; height: 20px; color: #9aa3b2; flex: none; }
+.in input { flex: 1; min-width: 0; border: 0; outline: 0; font-size: 16px; background: transparent; }
+.spin { width: 16px; height: 16px; border: 2px solid #cfe6ff; border-top-color: #0189ff; border-radius: 50%; animation: r .7s linear infinite; }
+@keyframes r { to { transform: rotate(360deg); } }
+.pick { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid #dce6f3; border-radius: 12px; overflow: hidden; }
+.pick li + li { border-top: 1px solid #edf1f6; }
+.pick button { display: block; width: 100%; text-align: left; padding: 9px 14px; background: #fff; border: 0; cursor: pointer; }
+.pick button:hover { background: #f3f8ff; }
+.pick b { display: block; font-size: 15px; font-weight: 700; }
+.pick small { display: block; font-size: 12.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick .none { padding: 9px 14px; font-size: 13px; color: #6b7280; background: #f8fafc; }
+.gl { margin: 16px 0 8px; font-size: 14px; font-weight: 700; }
+.grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grades button { height: 44px; border: 1px solid #cfd6e0; border-radius: 10px; background: #fff; font-size: 15px; color: #374151; cursor: pointer; }
+.grades button[aria-pressed="true"] { border-color: #0189ff; background: #e8f4ff; color: #0070d8; font-weight: 700; }
+.msg { margin: 10px 2px 0; font-size: 14px; color: #c0262d; }
+.go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; margin-top: 16px; border: 0; border-radius: 12px; background: #0189ff; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.go:hover { background: #0077e6; }
+.go svg { width: 20px; height: 20px; }
+:focus-visible { outline: 3px solid rgba(1, 137, 255, .45); outline-offset: 2px; }

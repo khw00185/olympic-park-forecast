@@ -6,6 +6,7 @@ import './school.css';
 import { Landing } from './Landing';
 import { Caret, Picker, WD, man, useJson, type Opt } from '../shared/ui';
 import { Footer, Header, IArrow, ICheck, IChev, IData, ISchool, ISearch } from '../shared/brand';
+import { neis, type School } from '../shared/neis';
 import { KIND, ageOk, bornYear, dur, endMin, hm, judge, showDays, showName, toMin, type Course, type St } from '../shared/judge';
 
 /** 강좌 상세로 갔다가 돌아왔을 때 보던 그대로(조건·펼침·스크롤) 보여 주려고 이 탭에만 잠깐 남긴다. */
@@ -17,13 +18,17 @@ const MODE_L: Record<Mode, string> = { transit: '대중교통', walk: '도보', 
 const PREP: Opt[] = [{ v: '0', label: '바로 출발' }, { v: '10', label: '10분' }, { v: '20', label: '20분' }];
 /** 첫 화면(/)과 /school/ 둘 다 이 화면. 다른 화면·자료로 가는 경로의 기준. */
 const BASE = /\/school\/?$/.test(location.pathname) ? '../' : './';
+/** 공사 수강신청 페이지의 카드(/card/)에서 왔을 때: 머리·바닥 메뉴 없이 결과만, 돌아가기는 수강신청으로. */
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+const SPM = 'https://www.ksponco.or.kr/spm';
+const LESSON = 'https://www.ksponco.or.kr/spm/lesson/index.do';
+if (EMBED) document.documentElement.classList.add('emb');
 const V0: View | null = (() => { try { return JSON.parse(sessionStorage.getItem('schoolView') || 'null'); } catch { return null; } })();
 /** 뒤로가기로 돌아왔거나, 상세의 '학교 맞춤 결과로' 버튼으로 왔을 때만 되살린다. */
 const BACK = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward' || (() => { try { const b = sessionStorage.getItem('schoolBack') === '1'; sessionStorage.removeItem('schoolBack'); return b; } catch { return false; } })();
 
 type Center = { id: string; name: string; short: string };
 type Data = { month: string; built: string; centers: Center[]; classes: Course[] };
-type School = { ATPT_OFCDC_SC_CODE: string; SD_SCHUL_CODE: string; SCHUL_NM: string; SCHUL_KND_SC_NM: string; ORG_RDNMA: string; LCTN_SC_NM: string };
 type Sched = { AA_YMD: string; EVENT_NM: string; SBTR_DD_SC_NM: string; [k: string]: string };
 /** 사용자가 직접 고른 학교만 최근 목록(이 기기, 3곳)에 남긴다. 예전에 자동으로 다시 열던 저장값은 지운다. */
 type Recent = { s: School; g: number };
@@ -34,16 +39,6 @@ function saveRecent(s: School, g: number): Recent[] {
   const next = [{ s, g }, ...readRecent().filter((x) => x.s.SD_SCHUL_CODE !== s.SD_SCHUL_CODE)].slice(0, 3);
   try { localStorage.setItem('recentSchools', JSON.stringify(next)); } catch { /* 기억 못 해도 그대로 */ }
   return next;
-}
-
-const NEIS = 'https://open.neis.go.kr/hub/';
-/** 교육부 NEIS 공개 API. 인증키 없이 부르면 한 번에 5줄까지만 주므로, 줄 대신 '전체 건수'를 읽거나 날짜를 좁혀 부른다. */
-async function neis<T>(svc: string, q: Record<string, string>): Promise<{ total: number; rows: T[] }> {
-  const u = NEIS + svc + '?' + new URLSearchParams({ Type: 'json', pIndex: '1', pSize: '5', ...q });
-  const j = await fetch(u).then((r) => r.json());
-  const b = j[svc];
-  if (!b) return { total: 0, rows: [] };
-  return { total: b[0].head[0].list_total_count as number, rows: (b[1]?.row ?? []) as T[] };
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
@@ -111,7 +106,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   // 학교는 자동으로 다시 열지 않는다. 강좌 상세에서 뒤로 돌아온 때만 보던 결과를 되살린다.
-  const b0 = BACK && V0?.sc && !location.search ? V0 : null;
+  const b0 = BACK && V0?.sc && !location.search && !EMBED ? V0 : null;
   const [sc, setSc] = useState<School | null>(b0 ? b0.sc : null);
   const [grade, setGrade] = useState(b0 ? b0.grade : 0);
   const [mine, setMine] = useState(!!b0); // 사용자가 직접 고른 학교인가(예시 버튼은 아님)
@@ -287,7 +282,7 @@ function App() {
     const p = new URLSearchParams(location.search);
     const ex = p.get('ex'), name = (p.get('q') || '').trim();
     if (ex) { setSc(null); example(ex, Number(p.get('g') || 0)); } else if (name.length >= 2) { setSc(null); setQ(name); search(name); }
-    if (ex || name) history.replaceState(null, '', location.pathname);
+    if (ex || name) history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : ''));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = result ? result.n.ok + result.n.tight : 0;
@@ -308,9 +303,14 @@ function App() {
 
   return (
     <div className="sch">
-      <Header home={BASE} />
+      {EMBED ? (
+        <>
+          <a className="eback" href={SPM}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>수강신청으로 돌아가기</a>
+          <div className="wrap narrow etitle"><p>올림픽수영장 · 일산 · 분당 스포츠센터</p><h1>학교 끝나고 갈 수 있는 반</h1></div>
+        </>
+      ) : <Header home={BASE} />}
 
-      {!sc && !found && (
+      {!sc && !found && !EMBED && (
         <Landing c={d as unknown as Parameters<typeof Landing>[0]['c']} busy={busy} onSearch={(n) => { setQ(n); search(n); }} below={<>
           {recent.length > 0 && (
             <div className="recent">
@@ -323,7 +323,8 @@ function App() {
           {err && <p className="warn">{err}</p>}
         </>} />
       )}
-      {!sc && found && (
+      {!sc && EMBED && busy && !found && <main className="wrap narrow"><div className="hold"><span className="spin" /><b>학교를 불러오고 있어요</b></div></main>}
+      {!sc && (found || (EMBED && !busy)) && (
         <main className="wrap narrow find">
           <p className="step">학교 맞춤 운동반 <i>1 / 2</i></p>
           <h1>다니는 학교를<br />알려 주세요</h1>
@@ -350,7 +351,7 @@ function App() {
               {found.total > found.rows.length && <li className="more">같은 이름이 {found.total}곳이에요. 이름을 더 길게 넣어 주세요.</li>}
             </ul>
           )}
-          {!found && (
+          {!found && !EMBED && (
             <>
               <h2 className="sub">센터 근처 학교로 먼저 보기</h2>
               <ul className="slist">
@@ -470,7 +471,7 @@ function App() {
                     <div className="clist">
                       {shown.map((c, idx) => (<Fragment key={c.c + c.no}>
                         {(idx === 0 ? c.g > 0 : shown[idx - 1].g !== c.g) && GRP[c.g] && <h3 className="grp">{GRP[c.g][0]} <span>{GRP[c.g][1]}</span></h3>}
-                        <a className={`ccard ${c.st}`} href={`${BASE}class/?c=${c.c}&from=school#${encodeURIComponent(`c=${c.c}-${c.no}`)}`} onClick={remember}>
+                        {(() => { const body = (<>
                           <div className="ct num">{c.t0}<small>~{c.t1}</small></div>
                           <div className="cb">
                             <b>{showName(c)}</b>
@@ -494,8 +495,21 @@ function App() {
                             {c.early.length > 0 && !c.fr && <span className="hits none">{[...new Set(c.early.map((h) => (h.k === 'exam' ? '시험' : evName(h.EVENT_NM))))].join('·')} 날({runsOf(c.early).map(span).join(' · ')})은 학교가 일찍 끝나요</span>}
                             {c.lateOn.length > 0 && <span className="hits none">평소보다 늦게 끝나는 날 {c.lateOn.map(md).join(" · ")}</span>}
                           </div>
-                          <IChev />
-                        </a>
+                        </>);
+                        return EMBED ? (
+                          <div className={`ccard ecard ${c.st}`}>
+                            <div className="erow">{body}</div>
+                            {c.g < 3 && <div className="eapply">
+                              <p>신청 화면에서 <b>{d?.centers.find((x) => x.id === c.c)?.name ?? cname(c.c)}</b> · <b>{c.sport}</b> · <b className="num">{c.t0}</b> 반을 고르세요</p>
+                              <a className="eapply-bt" href={LESSON} target="_blank" rel="noopener">수강신청 하러 가기<IArrow /></a>
+                            </div>}
+                          </div>
+                        ) : (
+                          <a className={`ccard ${c.st}`} href={`${BASE}class/?c=${c.c}&from=school#${encodeURIComponent(`c=${c.c}-${c.no}`)}`} onClick={remember}>
+                            {body}
+                            <IChev />
+                          </a>
+                        ); })()}
                       </Fragment>))}
                       {result.n.no > 0 && <button className="morebtn" onClick={() => setShowNo(!showNo)}>{showNo ? '못 가는 반 접기' : `하교가 늦어 못 가는 반 ${result.n.no}개 보기`}</button>}
                       {result.n.wk > 0 && <button className="morebtn" onClick={() => setShowWk(!showWk)}>{showWk ? '주말 반 접기' : `주말 반 ${result.n.wk}개 보기`}</button>}
@@ -505,21 +519,21 @@ function App() {
                   </section>
                 )}
 
-                <section className="basis">
+                {!EMBED && <section className="basis">
                   <h2>이 결과는 이렇게 나왔어요</h2>
                   <ul>
                     <li><ISchool /><span><b>교육부 학교 시간표·학사일정</b>NEIS에서 이 학교의 이번 주 시간표와 {mon} 학사일정을 바로 불러와요.</span></li>
                     <li><IData /><span><b>한국체육산업개발 공식 수업 정보</b>올림픽수영장·일산·분당 스포츠센터의 {mon} 수업을 매일 아침 새로 받아요.</span></li>
                   </ul>
                   <a className="bt line" href={`${BASE}class/`}>조건으로 전체 수업 고르기<IArrow /></a>
-                </section>
+                </section>}
               </>
             )}
           </div>
         </main>
       )}
 
-      <Footer base={BASE} built={d?.built} />
+      {!EMBED && <Footer base={BASE} built={d?.built} />}
 
       {sheet === 'prep' && <Picker title="출발 전 준비 시간" opts={PREP} value={prep} onPick={setPrep} onClose={() => setSheet('')} />}
       {sheet === 'margin' && <Picker title="학교에서 센터까지" opts={MARGIN} value={margin} onPick={setMargin} onClose={() => setSheet('')} />}

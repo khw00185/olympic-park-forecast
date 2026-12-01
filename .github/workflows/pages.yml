@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['public/**', 'src/**', 'index.html', 'class/**', 'lost/**', 'exit/**', 'rent/**', 'school/**', 'functions/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'site.config.json', '.github/workflows/pages.yml']
+    paths: ['public/**', 'src/**', 'index.html', 'class/**', 'lost/**', 'exit/**', 'rent/**', 'school/**', 'card/**', 'module/**', 'functions/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'site.config.json', '.github/workflows/pages.yml']
   workflow_dispatch:
   workflow_call:
 permissions:
