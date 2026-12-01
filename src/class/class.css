@@ -141,5 +141,6 @@
 .findby p { margin: 0 0 10px; font-size: 13.5px; font-weight: 650; color: var(--ink2); }
 .findby dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
 .findby dl div { min-width: 0; }
+.findby dl div:first-child { grid-column: 1 / -1; }
 .findby dt { font-size: 12px; color: var(--ink3); }
 .findby dd { margin: 2px 0 0; font-size: 18px; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; word-break: keep-all; }
