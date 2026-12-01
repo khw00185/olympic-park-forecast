@@ -25,17 +25,12 @@ export const ICal = () => <I><rect x="4" y="5.500" width="16" height="14.500" rx
 export const IData = () => <I><ellipse cx="12" cy="6.500" rx="7" ry="3" /><path d="M5 6.500v5.500c0 1.700 3.100 3 7 3s7-1.300 7-3V6.500M5 12v5.500c0 1.700 3.100 3 7 3s7-1.300 7-3V12" /></I>;
 export const IChev = () => <I><path d="M9 5l7 7-7 7" /></I>;
 
-const TABS = [['', '운동반 찾기'], ['class/', '수업 고르기'], ['lost/', '분실물 찾기']];
 /** 머리줄: 로고 + 도구 탭(모든 화면에서 같은 탭). 운동반 찾기는 첫 화면. 지금 화면은 주소로 표시. */
 export function Header({ home = './' }: { home?: string; school?: string; here?: 'school' | 'sub' }) {
-  const at = typeof location === 'undefined' ? '' : location.pathname;
   return (
     <header className="bhead">
       <div className="wrap">
         <a className="logo" href={home} aria-label={`${site.name} 첫 화면`}><Mark />{site.name}</a>
-        <nav aria-label="도구">
-          {TABS.map(([p, t]) => <a key={p} href={home + p} aria-current={(p ? at.endsWith('/' + p) : !/\/(class|lost)\/?$/.test(at)) ? 'page' : undefined}>{t}</a>)}
-        </nav>
       </div>
     </header>
   );
@@ -50,14 +45,6 @@ export function Footer({ base = './' }: { base?: string; built?: string }) {
           <div>
             <a className="logo" href={base}><Mark />{site.name}</a>
             <p style={{ marginTop: 12 }}>학교 시간표와 올림픽수영장·일산·분당 스포츠센터 수업표를 이어, 학교 끝나고 다닐 수 있는 운동반을 찾아 드려요.</p>
-          </div>
-          <div>
-            <h3>이 사이트의 도구</h3>
-            <ul>
-              <li><a href={base}>운동반 찾기</a></li>
-              <li><a href={`${base}class/`}>조건으로 수업 고르기</a></li>
-              <li><a href={`${base}lost/`}>분실물 찾기</a></li>
-            </ul>
           </div>
           <div>
             <h3>수강 신청</h3>

@@ -525,7 +525,6 @@ function App() {
                     <li><ISchool /><span><b>교육부 학교 시간표·학사일정</b>NEIS에서 이 학교의 이번 주 시간표와 {mon} 학사일정을 바로 불러와요.</span></li>
                     <li><IData /><span><b>한국체육산업개발 공식 수업 정보</b>올림픽수영장·일산·분당 스포츠센터의 {mon} 수업을 매일 아침 새로 받아요.</span></li>
                   </ul>
-                  <a className="bt line" href={`${BASE}class/`}>조건으로 전체 수업 고르기<IArrow /></a>
                 </section>}
               </>
             )}

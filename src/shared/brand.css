@@ -52,7 +52,6 @@ h1, h2, h3, p { margin: 0; }
 .bhead nav a:hover { color: var(--navy); }
 .bhead nav a[aria-current="page"] { color: var(--blue-d); background: var(--blue-soft); }
 @media (max-width: 719px) {
-  :root { --hh: 94px; }
   .bhead .wrap { flex-wrap: wrap; height: auto; padding-top: 10px; }
   .bhead .logo { height: 36px; }
   .bhead nav { width: calc(100% + 2 * var(--gut)); margin: 4px calc(-1 * var(--gut)) 0; padding: 0 calc(var(--gut) - 8px) 8px; overflow-x: auto; scrollbar-width: none; }
