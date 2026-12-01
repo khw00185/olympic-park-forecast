@@ -129,7 +129,11 @@ function App() {
   const [mixed, setMixed] = useState(v0?.mixed ?? false);
   const [showNo, setShowNo] = useState(v0?.showNo ?? false);
   const [showWk, setShowWk] = useState(v0?.showWk ?? false);
-  const [adj, setAdj] = useState(v0?.adj ?? 0);
+  const [adj, setAdjRaw] = useState(v0?.adj ?? 0);
+  const akey = sc ? `adj:${sc.SD_SCHUL_CODE}:${grade}` : '';
+  // ±10분 맞춘 값은 그 학교·학년으로 이 기기에 기억(새로고침·다음 방문에도 그대로)
+  useEffect(() => { if (!akey) return; try { setAdjRaw(Number(localStorage.getItem(akey) || 0)); } catch { setAdjRaw(0); } }, [akey]);
+  const setAdj = (v: number) => { setAdjRaw(v); try { if (v) localStorage.setItem(akey, String(v)); else localStorage.removeItem(akey); } catch { /* 저장 못 해도 화면은 그대로 */ } };
   const restoreY = useRef(v0 ? v0.y : -1);
   const [sheet, setSheet] = useState('');
   const seq = useRef(0);
@@ -145,7 +149,7 @@ function App() {
     setBusy(false);
   }
   function choose(s: School, g = 0, own = true) {
-    setSc(s); setGrade(g); setMine(own); setPeriods(null); setSched(null); setFound(null); setCenter(null); setShowNo(false); setAdj(0);
+    setSc(s); setGrade(g); setMine(own); setPeriods(null); setSched(null); setFound(null); setCenter(null); setShowNo(false);
     if (own) setRecent(saveRecent(s, g));
   }
   async function example(code: string, g: number) {
@@ -410,6 +414,11 @@ function App() {
                     {ends.slice(0, 5).map((e, i) => (
                       <div key={i} className={`${e ? '' : 'na'} ${periods[i] === 7 ? 'late' : ''}`}><span>{WD[i]}</span><b className="num">{e ? hm(e) : '–'}</b><small>{periods[i] ? `${periods[i]}교시` : '수업 없음'}</small></div>
                     ))}
+                  </div>
+                  <div className="adj">
+                    <button onClick={() => setAdj(adj - 10)} aria-label="10분 이르게">−10분</button>
+                    <span>{adj === 0 ? '하교 시각 맞추기' : `${adj > 0 ? '+' : ''}${adj}분 맞춤`}</span>
+                    <button onClick={() => setAdj(adj + 10)} aria-label="10분 늦게">+10분</button>
                   </div>
                 </section>
 
