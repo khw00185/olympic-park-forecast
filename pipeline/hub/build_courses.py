@@ -20,6 +20,7 @@
 import csv, json, re, sys, pathlib, statistics, collections, datetime as dt
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from tidy_names import tidy  # noqa: E402
+from holidays import HOLIDAYS  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAW = ROOT / 'data' / 'hub' / 'raw'
@@ -328,7 +329,9 @@ def main():
         srcmeta[i] = json.load(open(p, encoding='utf-8')) if p.exists() else {}
     out = dict(month=M, prev=P, built=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y-%m-%d'),
                centers=centers_out, classes=classes, gone=gone_all, sources=srcmeta,
-               csv=f'data/courses-{M}.csv')
+               csv=f'data/courses-{M}.csv',
+               # 그 달 공휴일(수업 횟수에서 뺌)
+               holidays=sorted(h for h in HOLIDAYS if h.startswith(M)))
     PUB.mkdir(parents=True, exist_ok=True)
     (PUB / 'courses.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     for fn in (f'courses-{M}.csv', 'courses-latest.csv'):

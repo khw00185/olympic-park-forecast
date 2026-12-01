@@ -28,7 +28,7 @@ const V0: View | null = (() => { try { return JSON.parse(sessionStorage.getItem(
 const BACK = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward' || (() => { try { const b = sessionStorage.getItem('schoolBack') === '1'; sessionStorage.removeItem('schoolBack'); return b; } catch { return false; } })();
 
 type Center = { id: string; name: string; short: string };
-type Data = { month: string; built: string; centers: Center[]; classes: Course[] };
+type Data = { month: string; built: string; centers: Center[]; classes: Course[]; holidays?: string[] };
 type Sched = { AA_YMD: string; EVENT_NM: string; SBTR_DD_SC_NM: string; [k: string]: string };
 /** 사용자가 직접 고른 학교만 최근 목록(이 기기, 3곳)에 남긴다. 예전에 자동으로 다시 열던 저장값은 지운다. */
 type Recent = { s: School; g: number };
@@ -245,7 +245,8 @@ function App() {
     };
     const y = Number(d.month.slice(0, 4)), m = Number(d.month.slice(5, 7)), lastDay = new Date(y, m, 0).getDate();
     const cnt = [0, 0, 0, 0, 0, 0, 0];
-    for (let i = 1; i <= lastDay; i++) cnt[(new Date(y, m - 1, i).getDay() + 6) % 7]++;
+    const off = new Set(d.holidays ?? []); // 공휴일은 수업 없음
+    for (let i = 1; i <= lastDay; i++) if (!off.has(`${d.month}-${String(i).padStart(2, '0')}`)) cnt[(new Date(y, m - 1, i).getDay() + 6) % 7]++;
     // 학생 출생연도(학년도 기준)와 반 이름의 나이 표기('19년생~14년생', '초등3~6' 등)가 안 맞는 반은 뺀다.
     const born = bornYear(y, m, sc.SCHUL_KND_SC_NM, grade);
     const cand = d.classes.filter((c) => !c.hide && c.t0 && c.days && (tgs.includes(c.tg) || (mixed && c.tg === 'all')) && (!ctr || c.c === ctr));

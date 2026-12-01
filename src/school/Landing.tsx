@@ -4,7 +4,7 @@ import { WD, man } from '../shared/ui';
 import { KIND, ageOk, bornYear, dur, endMin, hm, judge, showDays, showName, toMin, type Course } from '../shared/judge';
 import { IArrow, ICal, ICheck, IChev, IClock, IData, ISchool, ISearch } from '../shared/brand';
 
-type Courses = { month: string; built: string; centers: { id: string; short: string; n: number }[]; classes: Course[] };
+type Courses = { month: string; built: string; centers: { id: string; short: string; n: number }[]; classes: Course[]; holidays?: string[] };
 
 type Search = (name: string) => void;
 /** 학교 이름을 받아 바로 찾는다. */
@@ -36,7 +36,7 @@ function example(c: Courses) {
   const tight = out.filter((x) => x.g === 0 && x.st === 'tight' && x.wd === LATE).sort(byT)[0];
   const ok = out.filter((x) => x.g === 0 && x.st === 'ok' && x.wd === LATE).sort(byT)[0];
   // 그 달 날짜: 빠듯한 반 요일의 수업 횟수, 마지막 수업일(예시 축제), 둘째 주 수업일(예시 시험)
-  const dates = (d: string) => Array.from({ length: last }, (_, i) => i + 1).filter((i) => d.includes(WD[(new Date(y, m - 1, i).getDay() + 6) % 7]));
+  const dates = (d: string) => Array.from({ length: last }, (_, i) => i + 1).filter((i) => d.includes(WD[(new Date(y, m - 1, i).getDay() + 6) % 7]) && !(c.holidays ?? []).includes(`${c.month}-${String(i).padStart(2, '0')}`));
   const td = tight ? dates(tight.days) : [];
   const fest = tight ? dates(tight.days[0]).pop() : undefined;
   const exam = tight ? [...tight.days].slice(0, 2).map((ch) => dates(ch)[1]).filter(Boolean) : [];
