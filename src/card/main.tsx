@@ -43,7 +43,7 @@ function Card() {
   // 바깥 페이지가 iframe 높이를 맞추고 싶을 때 쓰는 알림
   useEffect(() => {
     if (parent === window || typeof ResizeObserver === 'undefined') return;
-    const send = () => parent.postMessage({ type: 'school-card-height', height: document.documentElement.scrollHeight }, '*');
+    const send = () => parent.postMessage({ type: 'school-card-height', height: Math.ceil(document.querySelector('form')?.getBoundingClientRect().height ?? 0) + 2 }, '*');
     const ro = new ResizeObserver(send); ro.observe(document.body);
     return () => ro.disconnect();
   }, []);

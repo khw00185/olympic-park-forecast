@@ -22,7 +22,7 @@ function App() {
   const fr = useRef<HTMLIFrameElement>(null);
   const [h, setH] = useState(460);
   useEffect(() => {
-    const on = (e: MessageEvent) => { if (e.source === fr.current?.contentWindow && e.data?.type === 'school-card-height') setH(Math.max(300, Math.ceil(e.data.height))); };
+    const on = (e: MessageEvent) => { if (e.source === fr.current?.contentWindow && e.data?.type === 'school-card-height') setH(Math.max(320, Math.ceil(e.data.height))); };
     addEventListener('message', on); return () => removeEventListener('message', on);
   }, []);
   return (
