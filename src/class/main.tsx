@@ -231,7 +231,6 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
         <section className="dbox"><h4>{mon(d.month)}에 새로 생긴 반</h4><p className="muted">{mon(d.prev)}에는 없던 반이에요.</p></section>
       )}
       <section className="sec dact">
-        <a className="btn primary" href={LESSON} target="_blank" rel="noopener">수강신청 하러 가기 <IconOut /></a>
         <div className="findby">
           <p>신청 화면에서 이렇게 검색하세요</p>
           <dl>
@@ -240,6 +239,7 @@ function Detail({ d, c, onBack, backLabel }: { d: Data; c: Course; onBack: () =>
             <div><dt>시간</dt><dd className="num">{c.t0}</dd></div>
           </dl>
         </div>
+        <a className="btn primary" href={LESSON} target="_blank" rel="noopener">수강신청 하러 가기 <IconOut /></a>
         <a className="btn ghost" href={c.intro || `https://www.ksponco.or.kr/sports/courses?mid=${SPORT_LIST[c.c]}`} target="_blank" rel="noopener">{center.short} {c.intro ? c.sport : '종목'} 시간표·요금 보기 <IconOut /></a>
       </section>
       </main>
