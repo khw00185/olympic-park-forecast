@@ -87,7 +87,7 @@
 .hint { font-size: 14px; color: var(--t2); margin: 10px 0 0; }
 
 /* 반 목록 */
-.sch .chips.opts { padding: 0; margin: 0 calc(var(--gut) * -1); padding: 2px var(--gut); }
+.sch .chips.opts { margin: 14px calc(var(--gut) * -1) 18px; padding: 2px var(--gut); }
 .sch .chip { height: 38px; border-color: var(--ln); }
 .sch .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); }
 .list > .hint { margin: 12px 0 14px; font-size: 13.5px; color: var(--t3); }
