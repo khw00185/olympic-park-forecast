@@ -235,8 +235,16 @@ def prev_month(m):
     return d.strftime('%Y-%m')
 
 
+SRC = ['15101610', '15114776', '15118652', '15144839', '15147992']
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
+    # 원본이 하나라도 없으면(받기 실패, 러너에는 이전 원본이 없음) 아무것도 쓰지 않고 이전 courses.json·CSV 를 그대로 둔다
+    missing = [i for i in SRC if not (RAW / f'{i}.csv').exists()]
+    if missing:
+        print(f"::warning::강좌 원본 없음 {','.join(missing)}: 이전 courses.json 유지(이번에는 만들지 않음)")
+        return
     code_rows = read('15144839')
     sports_known = sorted({r['종목명'].strip() for r in code_rows}, key=len, reverse=True)
     intro = collections.defaultdict(dict)
@@ -324,7 +332,7 @@ def main():
         log[c['id']] = dict(rows=len(cur), prev=len(prv), mixed=mixed, hidden=sum(1 for x in classes if x['c'] == c['id'] and x.get('hide')))
 
     srcmeta = {}
-    for i in ['15101610', '15114776', '15118652', '15144839', '15147992']:
+    for i in SRC:
         p = RAW / f'{i}.json'
         srcmeta[i] = json.load(open(p, encoding='utf-8')) if p.exists() else {}
     out = dict(month=M, prev=P, built=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y-%m-%d'),
