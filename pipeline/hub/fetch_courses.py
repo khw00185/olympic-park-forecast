@@ -1,5 +1,7 @@
 """공공데이터포털 파일데이터(로그인 불필요)를 내려받아 data/hub/raw/<번호>.csv 로 둔다(원본 그대로, CP949).
-원본 CSV 는 저장소에 올리지 않는다(.gitignore). 실패하면 이전 파일을 그대로 두고 종료코드 0.
+원본 CSV 는 저장소에 올리지 않는다(.gitignore). 끊기면(RemoteDisconnected·SSL 시간 초과 등) 한 파일당 3번까지
+점점 길게 쉬며(20초, 60초) 다시 받는다. 그래도 실패하면 경고만 남기고 종료코드 0(러너에는 이전 원본이 없으므로
+build_courses.py 가 원본이 모자라면 이전 courses.json 을 그대로 둔다).
 
   15101610 올림픽수영장 강좌정보 / 15114776 일산스포츠센터 강좌정보 / 15118652 분당스포츠센터 강좌정보
   15144839 스포츠센터 종목정보 / 15147992 스포츠센터 강좌 정보(종목 소개)
@@ -9,6 +11,7 @@ import re, sys, json, time, random, pathlib, urllib.request, urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAW = ROOT / 'data' / 'hub' / 'raw'
 IDS = ['15101610', '15114776', '15118652', '15144839', '15147992']
+TRIES, WAITS = 3, (20, 60)  # 한 파일당 시도 횟수, 다시 받기 전 쉬는 초(점점 길게)
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; olympicpark-hub/1.0; public data contest demo)'}
 
 
@@ -60,7 +63,14 @@ if __name__ == '__main__':
     for k, i in enumerate(ids):
         if k:
             nap()
-        try:
-            print('courses', fetch(i))
-        except Exception as e:
-            print('courses', i, 'FAIL(이전 파일 유지)', type(e).__name__, e)
+        for t in range(TRIES):
+            try:
+                print('courses', fetch(i))
+                break
+            except Exception as e:
+                if t + 1 < TRIES:
+                    w = WAITS[t]
+                    print('courses', i, f'retry {t + 1}/{TRIES - 1} in {w}s', type(e).__name__, e)
+                    time.sleep(w)
+                else:
+                    print(f'::warning::courses {i} 받기 {TRIES}번 실패(이전 결과 유지) {type(e).__name__} {e}')
